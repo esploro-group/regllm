@@ -47,7 +47,9 @@ NeMo Customizer DPO (`prompt`/`chosen`/`rejected`), Databricks AI Runtime,
 Snowflake Cortex Training and Red Hat `training_hub`. Azure Programmed Training
 and Together's GRPO post-training run your own training loop. regllm's RL
 environments cover those (see [environments.md](environments.md)); `trl-grpo`'s
-`reward.py` can serve as the reward there.
+`reward.py` can serve as the reward there. NVIDIA NeMo Gym is covered there
+too. Both routes are Supported: `verifiers_agent` with `regllm-env`, and
+regllm's own Gym resources server and environment (`integrations/nemo-gym`).
 
 ### Retired by the vendor
 

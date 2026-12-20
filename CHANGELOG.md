@@ -87,6 +87,18 @@ All notable changes to this project are recorded here.
   "Languages" section and a "Middle East" section with guidance for Gulf
   firms.
 
+- NeMo Gym: the `regllm` resources server and environment are Supported.
+  They were run inside Gym at `227e117`: `gym env validate`, `gym env test`,
+  HTTP `/verify` calls and a `gym eval run` with an offline stub policy, with
+  every reward equal to `grade`. `integrations/nemo-gym/gym/` now mirrors the
+  Gym tree (`resources_servers/regllm`, `environments/regllm`), with a
+  manifest, a row schema, verifier fixture cases and the server's tests.
+  `install.py` replaces `make_data.py`: it copies the tree into a Gym checkout
+  and writes the rows and the embedded scoring core. Its `--nvidia-header`
+  option prepares the upstream contribution. Rows now carry `task_type`,
+  `reference`, `citations` and `citation_hashes` as top-level fields instead
+  of a nested `regllm_record`.
+
 ### Changed
 
 - Text is normalised to Unicode NFC when read, and provenance hashes ignore

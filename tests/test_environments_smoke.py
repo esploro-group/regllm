@@ -191,20 +191,11 @@ def test_tinker_env_smoke_with_library(records):
 
 @pytest.mark.parametrize("policy", POLICIES)
 def test_nemo_gym_resources_server_smoke(corpus, records, policy, tmp_path):
-    make_data = _load(INTEGRATIONS / "nemo-gym" / "make_data.py", "regllm_nemo_make_data")
-    server_dir = tmp_path / "regllm"
-    make_data.make_data(corpus, server_dir)
-    # Import the server's scoring with the generated core next to it, as in Gym.
-    sys.path.insert(0, str(server_dir))
-    try:
-        sys.modules.pop("regllm_scoring_core", None)
-        scoring = _load(
-            INTEGRATIONS / "nemo-gym" / "resources_server" / "regllm" / "scoring.py",
-            "regllm_nemo_scoring",
-        )
-        assert scoring.score.__module__ == "regllm_scoring_core"
-    finally:
-        sys.path.remove(str(server_dir))
+    install = _load(INTEGRATIONS / "nemo-gym" / "install.py", "regllm_nemo_install")
+    install.install(corpus, tmp_path, commit="test")
+    server_dir = tmp_path / "resources_servers" / "regllm"
+    # The server scores with the generated scoring_core.py, which needs only the standard library.
+    core = _load(server_dir / "scoring_core.py", "regllm_nemo_scoring_core")
     rows = [
         json.loads(line)
         for name in ("train.jsonl", "validation.jsonl")
@@ -212,18 +203,11 @@ def test_nemo_gym_resources_server_smoke(corpus, records, policy, tmp_path):
     ]
     assert len(rows) == len(records)
     for row in rows:
-        record = Record.from_dict(row["regllm_record"])
+        record = next(r for r in records if r.id == row["record_id"])
         reply = POLICIES[policy](record)
-        response = {
-            "output": [
-                {
-                    "type": "message",
-                    "role": "assistant",
-                    "content": [{"type": "output_text", "text": reply, "annotations": []}],
-                }
-            ]
-        }
-        assert scoring.score_response(row["regllm_record"], response) == _expected(record, reply)
+        # app.py passes exactly these row fields and the reply's output text.
+        got = core.score(row["task_type"], row["reference"], row["citations"], reply)
+        assert got == grade(record, reply).to_dict()
 
 
 @pytest.mark.parametrize("policy", POLICIES)

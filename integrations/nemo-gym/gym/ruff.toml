@@ -1,0 +1,14 @@
+# These files are copied into a NeMo Gym checkout, so they follow Gym's ruff settings, not regllm's.
+line-length = 119
+target-version = "py313"
+
+[lint]
+select = ["F541", "F841", "F401", "E741", "F821", "I"]
+
+[lint.isort]
+known-first-party = ["nemo_gym", "resources_servers"]
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+lines-after-imports = 2
+
+[format]
+quote-style = "double"

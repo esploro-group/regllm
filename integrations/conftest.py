@@ -50,3 +50,8 @@ def records_dir(tmp_path_factory) -> Path:
 def script():
     """``script(relative_path, module_name)`` imports a standalone integration script."""
     return load_script
+
+
+# ``nemo-gym/gym/`` mirrors a NeMo Gym checkout: its tests import ``nemo_gym`` and the
+# ``resources_servers`` package, so they run inside Gym (``gym env test``), not here.
+collect_ignore = ["nemo-gym/gym"]

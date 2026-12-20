@@ -72,7 +72,7 @@ itself needs your account on the service, and we did not run paid jobs.
 | Together AI post-training | Tinker-style loop | `grade` | Planned | Not run. Together describes Tinker-compatible scripts; we have not verified the import swap |
 | Microsoft Foundry Programmed Training (preview) | Tinker-style loop | `grade` | Planned | Not run. Preview with an access form; API unverified |
 | NVIDIA NeMo Gym | `verifiers_agent` + `regllm-env` | `grade` | Supported | verifiers `b2e4e81`, the commit Gym's `verifiers_agent` pins |
-| NVIDIA NeMo Gym | native resources server | `grade` (embedded core) | Planned | Needs a run inside Gym, `example_rollouts.jsonl` from a real model, and licence metadata |
+| NVIDIA NeMo Gym | `regllm` resources server and environment (`integrations/nemo-gym/gym`) | `grade` (embedded core) | Supported | Gym `227e117`: `gym env validate`, `gym env test` (fixture and server tests), 156 HTTP `/verify` calls and a 26-row `gym eval run` with an offline stub policy, all equal to `grade`. Not yet upstream; no real-model rollout |
 | AWS Nova Forge multi-turn RL (HyperPod) | `integrations/aws-nova-forge` bundle | `grade` | Planned | Layout checked against the sample at `5a60e86` and the `amzn-nova-forge` 1.4.11 validator; installs with `pip` and loads with verifiers 0.1.9. Needs one real deployment with the starter kit's own verifiers build |
 | SageMaker AI Nova RL / Bedrock RFT | reward Lambda | `grade` | see [integrations.md](integrations.md) | Same Lambda contract as Bedrock RFT; use `regllm export --to bedrock-rft`. HyperPod BYOO is the Nova Forge row above |
 | OpenPipe ART / W&B Training (Serverless RL) | `integrations/openpipe-art` | `grade` | Supported | openpipe-art 0.5.24 (`Trajectory`, `TrajectoryGroup`, `ServerlessBackend.train`) |
@@ -133,12 +133,20 @@ To run through `verifiers_agent` (Supported):
 3. Create task rows with Gym's `scripts/create_dataset.py --env-id regllm-env`.
 4. Run `gym env start` and then `gym eval run`.
 
-The native resources server (Planned) is `integrations/nemo-gym/resources_server/regllm`.
-Its `verify()` returns the grade from a generated, standard-library copy of the
-scoring core (`regllm.export.scoring_source`), so it runs inside Gym without
-regllm installed. `make_data.py` writes its task rows. See
-[integrations/nemo-gym/README.md](../integrations/nemo-gym/README.md) for the
-exact commands and what is missing.
+To run the `regllm` resources server and environment (Supported):
+
+1. Build records with `regllm build`.
+2. Run `uv run python integrations/nemo-gym/install.py out --gym-dir <Gym>`.
+   This copies `resources_servers/regllm` and `environments/regllm` into your
+   Gym checkout. It also writes the task rows and `scoring_core.py`, a
+   generated, standard-library copy of the scoring core
+   (`regllm.export.scoring_source`), so the server runs without regllm
+   installed.
+3. Run `gym env test regllm`, then `gym env start --environment regllm` and
+   `gym eval run`.
+
+See [integrations/nemo-gym/README.md](../integrations/nemo-gym/README.md) for
+the exact commands and what was tested.
 
 ## AWS Nova Forge multi-turn RL on SageMaker HyperPod
 

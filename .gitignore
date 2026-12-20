@@ -25,3 +25,5 @@ out/
 
 # Offline install bundle (scripts/build-wheelhouse.sh)
 wheelhouse/
+# Verifier fixture cases shipped with the NeMo Gym resources server
+!integrations/nemo-gym/gym/resources_servers/regllm/tests/verifier_cases.jsonl
