@@ -104,14 +104,20 @@ def source_commit() -> str:
     return out.stdout.strip() or "unknown"
 
 
+ESPLORO_COPYRIGHT = "# SPDX-FileCopyrightText: Copyright (c) 2026 Esploro Group\n"
+
+
 def scoring_core_file(header: str, commit: str) -> str:
+    # The core is regllm code: Esploro Group's copyright line always stays first.
+    if not header.startswith(ESPLORO_COPYRIGHT):
+        header = ESPLORO_COPYRIGHT + header
     return (
         header
         + "#\n"
         + "# Generated from regllm's grader (regllm.graders.grade)\n"
         + "# by regllm.export.scoring_source.\n"
         + f"# Source: https://github.com/esploro-group/regllm at commit {commit} (MIT licence),\n"
-        + "# contributed by its copyright holder. Regenerate it with regllm's\n"
+        + "# contributed by its copyright holder, Esploro Group. Regenerate it with regllm's\n"
         + "# integrations/nemo-gym/install.py rather than editing it, so that rewards stay\n"
         + "# identical to regllm.graders.grade.\n"
         + scoring_core_source()

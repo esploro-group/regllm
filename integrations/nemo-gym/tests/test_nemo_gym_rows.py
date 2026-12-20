@@ -67,7 +67,9 @@ def test_install_copies_tree_and_swaps_header(records_dir, tmp_path, script):
             assert dest == install.NVIDIA_HEADER + text[len(install.REGLLM_HEADER) :]
         else:
             assert dest == text
-    assert (tmp_path / SERVER / "scoring_core.py").read_text().startswith(install.NVIDIA_HEADER)
+    assert (tmp_path / SERVER / "scoring_core.py").read_text().startswith(
+        install.ESPLORO_COPYRIGHT + install.NVIDIA_HEADER
+    )
     for path in (tmp_path / SERVER).rglob("*.py"):
         assert "MIT" not in path.read_text().splitlines()[1], path
 
