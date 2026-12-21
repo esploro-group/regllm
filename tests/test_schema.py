@@ -127,6 +127,31 @@ def test_invalid_jsonl_reports_line(tmp_path):
         read_records(path)
 
 
+def test_missing_fields_error_names_fields(provision):
+    data = provision.to_dict()
+    data.pop("title", None)
+    data.pop("source_url", None)
+
+    with pytest.raises(SchemaError) as excinfo:
+        Provision.from_dict(data)
+
+    message = str(excinfo.value)
+    assert message.endswith("missing required field(s): title, source_url")
+    assert "__init__" not in message
+
+
+def test_missing_record_field_error_names_field(provision):
+    data = make_record(provision).to_dict()
+    data.pop("reference")
+
+    with pytest.raises(SchemaError) as excinfo:
+        Record.from_dict(data)
+
+    message = str(excinfo.value)
+    assert message.endswith("missing required field(s): reference")
+    assert "__init__" not in message
+
+
 def test_record_id_is_deterministic():
     a = make_record_id("qa", ["B", "A"], "prompt")
     assert a == make_record_id("qa", ["A", "B"], "prompt")
