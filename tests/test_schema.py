@@ -6,6 +6,7 @@ from regllm.errors import SchemaError
 from regllm.schema import (
     Provision,
     Record,
+    iter_jsonl,
     make_record_id,
     read_provisions,
     read_records,
@@ -44,6 +45,31 @@ def test_record_round_trip(tmp_path, provision):
     loaded = read_records(path)
     assert loaded == [record]
     assert loaded[0].prompt == "What does it require?"
+
+
+def test_record_jsonl_with_utf8_bom(tmp_path, provision):
+    record = make_record(provision)
+    path = tmp_path / "records.jsonl"
+    write_jsonl(path, [record])
+    path.write_text("\ufeff" + path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    assert read_records(path) == [record]
+
+
+def test_provision_jsonl_with_utf8_bom(tmp_path, provision):
+    path = tmp_path / "provisions.jsonl"
+    write_jsonl(path, [provision])
+    path.write_text("\ufeff" + path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    assert read_provisions(path) == [provision]
+
+
+def test_prediction_jsonl_with_utf8_bom(tmp_path):
+    prediction = {"id": "qa-1", "prediction": "The firm must file."}
+    path = tmp_path / "predictions.jsonl"
+    path.write_text("\ufeff" + json.dumps(prediction) + "\n", encoding="utf-8")
+
+    assert list(iter_jsonl(path)) == [prediction]
 
 
 def test_hash_ignores_whitespace_layout():

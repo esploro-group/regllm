@@ -61,6 +61,35 @@ def test_reads_markdown_json_and_jsonl(tmp_path):
     assert provs["X 3"].text_ref == "body.txt"
 
 
+def test_reads_utf8_bom_from_local_sources(tmp_path):
+    (tmp_path / "a.md").write_text(
+        "\ufeff" + FRONT.format(pid="X 1", body="A firm shall file."), encoding="utf-8"
+    )
+    base = {
+        "jurisdiction": "US",
+        "regulator": "SEC",
+        "instrument": "I",
+        "title": "T",
+        "source_url": "https://www.ecfr.gov/x",
+        "source_licence": "Public domain",
+    }
+    (tmp_path / "b.json").write_text(
+        "\ufeff" + json.dumps(base | {"provision_id": "X 2", "text": "A firm must report."}),
+        encoding="utf-8",
+    )
+    (tmp_path / "c.jsonl").write_text(
+        "\ufeff" + json.dumps(base | {"provision_id": "X 3", "text_ref": "body.txt"}) + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "body.txt").write_text("\ufeffA firm may not delay.", encoding="utf-8")
+
+    provs = {p.provision_id: p for p in LocalTextAdapter(tmp_path).provisions()}
+    assert set(provs) == {"X 1", "X 2", "X 3"}
+    assert provs["X 1"].text == "A firm shall file."
+    assert provs["X 2"].text == "A firm must report."
+    assert provs["X 3"].text == "A firm may not delay."
+
+
 def test_hidden_folders_are_skipped(tmp_path):
     (tmp_path / "a.md").write_text(FRONT.format(pid="X 1", body="A shall b."))
     hidden = tmp_path / ".hidden"
