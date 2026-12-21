@@ -60,6 +60,13 @@ def test_compliance_checks_have_yes_and_no(records):
         assert r.reference.startswith("Yes." if r.metadata["expected"] == "yes" else "No.")
 
 
+def test_compliance_checks_flip_capitalised_obligation():
+    p = make_provision(text="(1) Shall retain each record for five years.")
+    checks = TemplateGenerator(TemplateConfig(templates=("compliance_check",))).generate([p])
+    assert len(checks) == 2
+    assert {r.metadata["expected"] for r in checks} == {"yes", "no"}
+
+
 def test_deterministic(corpus):
     a = [r.to_dict() for r in TemplateGenerator().generate(corpus)]
     b = [r.to_dict() for r in TemplateGenerator().generate(corpus)]
