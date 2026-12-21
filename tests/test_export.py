@@ -34,6 +34,28 @@ def many_records(records):
     return out
 
 
+def test_export_warns_about_stale_files_from_earlier_export(records, tmp_path):
+    out = tmp_path / "repeat"
+
+    export(records, "trl-sft", out, split="all")
+    export(records, "trl-sft", out, split="train")
+
+    ctx = export(records, "trl-sft", out, split="train")
+    assert any("eval.jsonl" in w for w in ctx.warnings)
+
+
+def test_export_same_options_twice_has_no_stale_warning(records, tmp_path):
+    out = tmp_path / "same"
+    export(records, "trl-sft", out, split="train")
+    ctx = export(records, "trl-sft", out, split="train")
+    assert not [w for w in ctx.warnings if "earlier export" in w]
+
+
+def test_export_new_folder_has_no_stale_warning(records, tmp_path):
+    ctx = export(records, "trl-sft", tmp_path / "fresh", split="train")
+    assert not [w for w in ctx.warnings if "earlier export" in w]
+
+
 def rows(path):
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
 
