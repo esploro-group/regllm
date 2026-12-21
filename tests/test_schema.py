@@ -152,6 +152,19 @@ def test_missing_record_field_error_names_field(provision):
     assert "__init__" not in message
 
 
+def test_duplicate_record_id_rejected(tmp_path, provision):
+    path = tmp_path / "dup.jsonl"
+    record = make_record(provision).to_dict()
+    path.write_text(json.dumps(record) + "\n" + json.dumps(record) + "\n")
+
+    with pytest.raises(SchemaError, match="duplicate") as excinfo:
+        read_records(path)
+
+    message = str(excinfo.value)
+    assert "record 2" in message
+    assert "record 1" in message
+
+
 def test_record_id_is_deterministic():
     a = make_record_id("qa", ["B", "A"], "prompt")
     assert a == make_record_id("qa", ["A", "B"], "prompt")
