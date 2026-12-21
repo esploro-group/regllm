@@ -251,6 +251,17 @@ export(result.records, "trl-sft", "export/trl-sft")
 - [Record schema](docs/schema.md)
 - [Legal position by jurisdiction](docs/legal-positions.md)
 
+<!-- contributors:start -->
+## Contributors
+
+Thank you to everyone who has contributed:
+
+<a href="https://github.com/charanreddy0006" title="charanreddy0006"><img src="https://github.com/charanreddy0006.png?size=96" width="48" height="48" alt="charanreddy0006"></a> <a href="https://github.com/laozhej" title="laozhej"><img src="https://github.com/laozhej.png?size=96" width="48" height="48" alt="laozhej"></a> <a href="https://github.com/dantebo3010" title="dantebo3010"><img src="https://github.com/dantebo3010.png?size=96" width="48" height="48" alt="dantebo3010"></a>
+
+Want to join them? Pick a [good first issue](https://github.com/esploro-group/regllm/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee), comment to claim it, and see [CONTRIBUTING.md](https://github.com/esploro-group/.github/blob/main/CONTRIBUTING.md).
+Your merged work also counts toward **[Esploro talent](https://github.com/esploro-group/talent)**, the hub where organisations find and hire people who have shipped esploro-group projects.
+<!-- contributors:end -->
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
