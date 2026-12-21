@@ -210,6 +210,8 @@ class Record:
             raise SchemaError(f"{where}: reference answer must be non-empty")
         if not self.citations or not all(isinstance(c, str) and c.strip() for c in self.citations):
             raise SchemaError(f"{where}: must cite at least one provision")
+        if not isinstance(self.metadata, dict):
+            raise SchemaError(f"{where}: metadata must be a JSON object")
         missing = [c for c in self.citations if c not in self.provenance]
         if missing:
             raise SchemaError(f"{where}: no provenance hash for citation(s) {missing}")

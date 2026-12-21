@@ -132,3 +132,14 @@ def test_console_entry_point_runs(examples_dir, tmp_path):
     )
     assert proc.returncode == 1
     assert "error" in proc.stderr
+
+
+def test_stats_rejects_non_object_metadata(examples_dir, tmp_path, capsys):
+    out = tmp_path / "out"
+    assert main(["build", str(examples_dir), "-o", str(out)]) == 0
+    record = json.loads((out / "records.jsonl").read_text().splitlines()[0])
+    record["metadata"] = None
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(json.dumps(record) + "\n")
+    assert main(["stats", str(bad)]) == 1
+    assert "metadata must be a JSON object" in capsys.readouterr().err
