@@ -84,7 +84,7 @@ class LocalTextAdapter:
             merged["retrieved_at"] = str(merged["retrieved_at"])
         if not merged.get("text") and merged.get("text_ref"):
             target = self._resolve_ref(merged["text_ref"], path)
-            merged["text"] = target.read_text(encoding="utf-8").strip()
+            merged["text"] = target.read_text(encoding="utf-8-sig").strip()
             if referenced is not None:
                 referenced.add(target)
         try:
@@ -101,7 +101,7 @@ class LocalTextAdapter:
         return target
 
     def _from_text_file(self, path: Path) -> Provision:
-        raw = path.read_text(encoding="utf-8")
+        raw = path.read_text(encoding="utf-8-sig")
         meta: dict[str, Any] = {}
         body = raw
         if raw.startswith("---"):
@@ -120,7 +120,7 @@ class LocalTextAdapter:
         return self._build(meta, path)
 
     def _from_json_file(self, path: Path, referenced: set[Path]) -> Iterator[Provision]:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
         try:
             if path.suffix.lower() == ".jsonl":
                 rows = [json.loads(line) for line in text.splitlines() if line.strip()]
