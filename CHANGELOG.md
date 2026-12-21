@@ -6,6 +6,8 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Records, predictions and provision files saved with a UTF-8 byte order mark
+  (common on Windows) are read normally instead of failing (#20).
 - Records whose metadata is not a JSON object are rejected by the schema instead of crashing stats and export (#5).
 
 ### Added
