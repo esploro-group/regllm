@@ -193,8 +193,11 @@ class Record:
         if self.split not in SPLITS:
             raise SchemaError(f"{where}: split must be one of {SPLITS}, got {self.split!r}")
         if not (
-            self.generator == "template"
-            or (self.generator.startswith("llm:") and len(self.generator) > 4)
+            isinstance(self.generator, str)
+            and (
+                self.generator == "template"
+                or (self.generator.startswith("llm:") and len(self.generator) > 4)
+            )
         ):
             raise SchemaError(f"{where}: generator must be 'template' or 'llm:<model>'")
         if not isinstance(self.messages, list) or not self.messages:
@@ -210,11 +213,18 @@ class Record:
             raise SchemaError(f"{where}: reference answer must be non-empty")
         if not self.citations or not all(isinstance(c, str) and c.strip() for c in self.citations):
             raise SchemaError(f"{where}: must cite at least one provision")
+        if not isinstance(self.provenance, dict) or not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in self.provenance.items()
+        ):
+            raise SchemaError(f"{where}: provenance must map provision ids to text hashes")
         missing = [c for c in self.citations if c not in self.provenance]
         if missing:
             raise SchemaError(f"{where}: no provenance hash for citation(s) {missing}")
         if self.difficulty is not None and not (
-            isinstance(self.difficulty, int) and 1 <= self.difficulty <= 5
+            isinstance(self.difficulty, int)
+            and not isinstance(self.difficulty, bool)
+            and 1 <= self.difficulty <= 5
         ):
             raise SchemaError(f"{where}: difficulty must be an integer from 1 to 5")
         if self.schema_version != SCHEMA_VERSION:

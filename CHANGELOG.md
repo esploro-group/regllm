@@ -135,3 +135,8 @@ All notable changes to this project are recorded here.
 - Web dashboard, REST API, Hugging Face hub sync and registry export,
   knowledge-base search (FAISS, BM25, graph), duplicate and placeholder
   modules, the FCA PDF downloader and the old documentation trees.
+
+### Fixed
+
+- Records with a null or wrongly typed generator, provenance or difficulty fail
+  with a schema error instead of a traceback (#4).
