@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Records files with the same record id twice are rejected instead of being exported twice or scored against the wrong record (#19).
 - regllm eval scores only the last assistant turn when an answer is a list of chat messages, instead of the prompt and the answer together (#3).
 - Records whose message content is not text, or whose citations are not a list, fail with a clear schema error instead of a traceback or a misleading message (#21).
 - Compliance-check generation flips capitalised obligation words (Shall, MUST), so those sentences get a "No" item too (#7).
