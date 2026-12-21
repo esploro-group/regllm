@@ -362,6 +362,19 @@ def create_adapter(
         raise SourceError(
             f"--law-text-ships applies only to {' and '.join(LAW_TEXT_SHIPS)}, not {name}"
         )
+    # Source-specific flags must not be silently ignored by other sources.
+    source_flags = {
+        "--select": ("ecfr",),
+        "--date": ("ecfr",),
+        "--celex": ("eurlex",),
+        "--articles": ("eurlex", "jp-egov"),
+    }
+    for flag, allowed in source_flags.items():
+        attr = flag[2:].replace("-", "_")
+        if getattr(options, attr, None) and name not in allowed:
+            raise SourceError(
+                f"{flag} applies only to {' and '.join(allowed)}, not {name}"
+            )
     if options.offline and spec.network and not options.path:
         raise SourceError(
             f"--offline: --source {name} would fetch over the network; pass --path with "
