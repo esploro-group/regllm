@@ -76,6 +76,9 @@ def assign_splits(records: list[Record], eval_fraction: float) -> None:
     # provision out for evaluation whenever that still leaves training data.
     if eval_fraction > 0 and not eval_set and len(citations) > 1:
         eval_set = {min(citations, key=bucket)}
+    # Mirror the guard: a high fraction must still leave training data.
+    if eval_fraction < 1 and len(eval_set) == len(citations) and len(citations) > 1:
+        eval_set = eval_set - {max(citations, key=bucket)}
     for r in records:
         r.split = "eval" if any(c in eval_set for c in r.citations) else "train"
 
