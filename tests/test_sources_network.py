@@ -219,6 +219,20 @@ def test_eurlex_article_filter(fixtures_dir):
     ]
 
 
+def test_eurlex_article_filter_names_missing_articles(fixtures_dir):
+    from regllm.errors import SourceError
+
+    for requested in (["99"], ["6", "99"]):
+        adapter = EurLexAdapter(
+            ["32022R2554"],
+            articles=requested,
+            client=client(cellar_fetch(fixtures_dir)),
+            clock=CLOCK,
+        )
+        with pytest.raises(SourceError, match="99"):
+            list(adapter.provisions())
+
+
 def test_eurlex_shortcuts_and_names():
     assert eurlex.resolve_celex("dora") == "32022R2554"
     assert eurlex.resolve_celex("MiFID2") == "32014L0065"
