@@ -51,6 +51,7 @@ def test_every_source_declares_a_position():
         "sg-statutes": "ships",
         "fca": "user-files",
         "mas": "user-files",
+        "lexcore": "user-files",
         "india-code": "fetch-for-user",
         "sebi": "user-files",
         "rbi": "user-files",

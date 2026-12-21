@@ -10,6 +10,7 @@ All notable changes to this project are recorded here.
 
 ### Added
 - Four offline demo walkthroughs in `docs/demos`, with expected output; `scripts/demo.sh` runs demos 1 to 3 in CI and `tests/test_demos.py` covers demo 4.
+- `lexcore` source: reads lexcore's pinned corpus from a local checkout into provisions, keeping lexcore's ids and refusing any row whose text does not match its lexcore sha256 pin (#31).
 - Tests for the min_length check and the LLM grounding threshold (#12).
 - Canonical schema (`regllm/schema.py`): `Provision` and `Record`, with
   citations and per-citation provenance hashes on every record, plus JSONL

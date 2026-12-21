@@ -1,0 +1,61 @@
+{
+  "schema": "lexcore-corpus-manifest/1",
+  "docs": [
+    {
+      "path": "ecfr/17-CFR-230.999.jsonl",
+      "source": "ecfr",
+      "doc": "17 CFR 230.999",
+      "as_of": "2026-01-01",
+      "checked_at": "2026-12-01",
+      "licence": "public-domain",
+      "store_text": true,
+      "attribution": "US Government work (synthetic test fixture); public domain.",
+      "lang": "en",
+      "authoritative": true,
+      "provisions": 3
+    },
+    {
+      "path": "eurlex/32099R0001.jsonl",
+      "source": "eurlex",
+      "doc": "32099R0001",
+      "as_of": "2026-01-01",
+      "checked_at": "2026-12-01",
+      "licence": "EUR-Lex-reuse",
+      "store_text": true,
+      "attribution": "European Union (synthetic test fixture); reuse under Commission Decision 2011/833/EU.",
+      "lang": "en",
+      "authoritative": true,
+      "provisions": 1
+    },
+    {
+      "path": "hkel/zh-Hant-cap999-section-1.jsonl",
+      "source": "hkel",
+      "doc": "zh-Hant/cap999/section/1",
+      "as_of": "2026-01-01",
+      "checked_at": "2026-12-01",
+      "licence": "DATA.GOV.HK-terms",
+      "store_text": true,
+      "attribution": "Synthetic test fixture in the form of an HKeL attribution; not real legislation.",
+      "lang": "zh-Hant",
+      "authoritative": true,
+      "provisions": 1
+    },
+    {
+      "path": "legislation-au/C2099A00001-section-1.jsonl",
+      "source": "legislation-au",
+      "doc": "C2099A00001/section/1",
+      "as_of": "2026-01-01",
+      "checked_at": "2026-12-01",
+      "licence": "restricted-test-licence",
+      "store_text": false,
+      "attribution": "Synthetic entry whose text may not be stored.",
+      "lang": "en",
+      "authoritative": true,
+      "provisions": 0
+    }
+  ],
+  "totals": {
+    "docs": 4,
+    "provisions": 5
+  }
+}

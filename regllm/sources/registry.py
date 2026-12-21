@@ -19,6 +19,7 @@ from regllm.sources import (
     india,
     japan,
     legislation_uk,
+    lexcore,
     mas,
     saudi,
     sg_statutes,
@@ -111,6 +112,10 @@ def _mas(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
     return MasAdapter(_need(o.path, "--path", "mas"), instrument=o.instrument)
 
 
+def _lexcore(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
+    return lexcore.LexcoreCorpusAdapter(_need(o.path, "--path", "lexcore"))
+
+
 def _files(spec: DocumentSource) -> Callable[[SourceOptions, HttpClient, Clock], SourceAdapter]:
     """Factory for a your-files-only source: the HTTP client is never passed on."""
 
@@ -192,6 +197,9 @@ SOURCES: dict[str, SourceSpec] = {
             _sg,
         ),
         SourceSpec("mas", "MAS notices and guidelines, local files", False, mas.POSITION, _mas),
+        SourceSpec(
+            "lexcore", "lexcore pinned corpus, local files", False, lexcore.POSITION, _lexcore
+        ),
         # India
         SourceSpec("india-code", "India Code central Acts", True, india.POSITION, _india_code),
         SourceSpec("sebi", "SEBI, local files", False, "user-files", _files(india.SEBI)),

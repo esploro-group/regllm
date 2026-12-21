@@ -18,6 +18,7 @@ Pick a source with `--source NAME` on `regllm fetch` (writes
 | `fca` | FCA Handbook rules and guidance | `user-files`: the Handbook site's terms forbid bots and republication; regllm never fetches it | FCA Handbook material © Financial Conduct Authority; supplied by the user. Check the FCA Handbook terms before redistributing. | No network access at all; the CLI warns that output must not be redistributed without checking the FCA terms |
 | `sg-statutes` | Singapore Acts on Singapore Statutes Online (sso.agc.gov.sg) | `ships`, with conditions set by the Attorney-General's Chambers | © Government of Singapore, reproduced with the permission of the Attorney-General's Chambers. Unofficial text from Singapore Statutes Online; check https://sso.agc.gov.sg for the latest version. | Fetches only between 03:00 and 07:00 Singapore Time and refuses otherwise; a saved local copy (`--path`) can be read at any time |
 | `mas` | MAS notices and guidelines | `user-files`: MAS terms forbid redistribution; regllm never fetches them | MAS material © Monetary Authority of Singapore; supplied by the user. Do not redistribute without MAS permission. | No network access at all; the CLI warns that output must not be redistributed without MAS permission |
+| `lexcore` | lexcore's pinned corpus (US, EU, UK, Japan, Canada, Australia, Hong Kong), from a local checkout | Per document: `ships` for `public-domain`, `OGL-3.0`, `EUR-Lex-reuse` and `PDL-1.0`; `user-files` for any other licence | The manifest's `attribution` for each document | No network access; every row's hash must match its lexcore pin |
 | `india-code` | Sections of Indian central Acts on India Code | `fetch-for-user`: the portal forbids copying and systematic extraction without permission | IndiaCode Portal, Legislative Department, Ministry of Law and Justice, Government of India, {url}. Fetched for the user's own use; ... | One Act per run; one request every 2 seconds |
 | `sebi`, `rbi`, `ifsca` | SEBI, RBI and IFSCA regulations, directions and circulars | `user-files`: SEBI needs permission, RBI blocks honest bots (and allows only unmodified quotes), IFSCA reserves all rights | e.g. Source: Reserve Bank of India, {url}. Reproduced without modification. | No network access at all |
 | `br-planalto` | Brazilian laws and decrees on planalto.gov.br | `ships`: official acts are not protected (Lei 9.610/1998, art. 8, IV) | Fonte: Planalto – Presidência da República, {url}. Texto não substitui o publicado no DOU. | Pages you name only; one request every 2 seconds |
@@ -84,7 +85,7 @@ Everything can then run from local files:
 - `india-code`, `jp-egov` and `br-bcb` read the JSON responses they would
   fetch (save them from the API URLs in the sections below); `br-planalto`,
   `uae-cma`, `vara` and `ksa-cma` read saved HTML pages.
-- `fca`, `mas`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`,
+- `lexcore`, `fca`, `mas`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`,
   `uae-federal`, `cbuae`, `dfsa`, `difc`, `adgm`, `ksa-boe` and `sama` only
   ever read local files.
 
@@ -182,6 +183,45 @@ regllm fetch --source sg-statutes --act SFA2001 --path sfa.html -o corpus/
 - The parser was tested against a reconstruction of SSO markup. During
   development SSO refused requests from the test machine with HTTP 403, so the
   live fetch path has not been verified end to end.
+
+## lexcore pinned corpus (`lexcore`), local files
+
+```sh
+git clone --depth 1 https://github.com/esploro-group/lexcore
+regllm fetch --source lexcore --path lexcore/corpus -o out/lexcore
+regllm build out/lexcore -o out/lexcore-records
+```
+
+- `--path` is a lexcore `corpus/` directory (or carveout's
+  `vendor/lexcore/corpus/`, or a lexcore checkout root). regllm reads
+  `MANIFEST.json` (schema `lexcore-corpus-manifest/1`) and the JSONL file of
+  each document it lists. Nothing is fetched.
+- Each row becomes a provision: lexcore's `id` is kept exactly as the
+  `provision_id` (so records join back to lexcore and carveout), `doc` is the
+  instrument, `heading` the title (the `id` when the heading is empty), and the
+  manifest's `attribution` goes into `source_licence`.
+- Jurisdiction comes from lexcore's `source`: `ecfr` and `uscode` are US,
+  `eurlex` EU, `legislation-uk` UK, `egov` JP, `justice-ca` CA,
+  `legislation-au` AU and `hkel` HK. The regulator is inferred from the CFR
+  title and part for `ecfr` (as for the `ecfr` source) and from the document
+  type for `legislation-uk`; other sources get the body that enacts the Acts
+  lexcore pins (US Congress, European Union, National Diet of Japan,
+  Parliament of Canada, Parliament of Australia, Legislative Council of Hong
+  Kong).
+- `language` is the manifest's `lang` cut to two letters (`zh-Hant` becomes
+  `zh`); `translation` is true when the manifest says the document is not
+  authoritative.
+- `position` is `ships` only for the licences [legal-positions.md](legal-positions.md)
+  already ships (`public-domain`, `OGL-3.0`, `EUR-Lex-reuse`, `PDL-1.0`). Any
+  other licence (for example `CC-BY-4.0`, `OGL-Canada-2.0` or
+  `DATA.GOV.HK-terms`) stays `user-files` until legal-positions.md covers it.
+- Heading-only rows (empty `text`) and documents or rows with
+  `store_text: false` are skipped.
+- **Hashes.** regllm's provenance hash NFC-normalises the text and adds a
+  `sha256:` prefix; lexcore's does neither. regllm refuses a row, naming the
+  provision, unless `sha256:` plus lexcore's `sha256` equals regllm's hash of
+  the text. So every record's provenance is the lexcore pin, and edited text
+  (or text lexcore did not store in NFC form) is never read silently.
 
 ## MAS notices and guidelines (`mas`), user-supplied only
 
