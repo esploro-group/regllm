@@ -9,6 +9,7 @@ All notable changes to this project are recorded here.
 - Records whose metadata is not a JSON object are rejected by the schema instead of crashing stats and export (#5).
 
 ### Added
+- Four offline demo walkthroughs in `docs/demos`, with expected output; `scripts/demo.sh` runs demos 1 to 3 in CI and `tests/test_demos.py` covers demo 4.
 - Tests for the min_length check and the LLM grounding threshold (#12).
 - Canonical schema (`regllm/schema.py`): `Provision` and `Record`, with
   citations and per-citation provenance hashes on every record, plus JSONL

@@ -12,7 +12,8 @@ regllm prepares the data and scores the answers. Training runs on your chosen se
   <a href="docs/scope.md">Scope</a> ·
   <a href="docs/integrations.md">Integrations</a> ·
   <a href="docs/legal-positions.md">Legal positions</a> ·
-  <a href="docs/architects/overview.md">For architects</a>
+  <a href="docs/architects/overview.md">For architects</a> ·
+  <a href="docs/demos/README.md">Demos</a>
 </p>
 
 ---
@@ -101,6 +102,8 @@ make try
 This builds records from the example regulations, exports them for Hugging
 Face TRL and scores a set of sample answers. The steps are in
 [examples/try/README.md](examples/try/README.md).
+
+For guided walkthroughs with expected output, see [docs/demos](docs/demos/README.md).
 
 ## Where regllm sits
 
