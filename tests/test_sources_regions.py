@@ -318,6 +318,15 @@ def test_india_code_fetches_sections_in_order():
     assert min(timer.sleeps) >= 2.0 - 1e-9
 
 
+def test_source_specific_flags_rejected_by_other_sources():
+    with pytest.raises(SourceError, match="--articles"):
+        create_adapter("ecfr", SourceOptions(articles=["1010.311"]))
+    with pytest.raises(SourceError, match="--select"):
+        create_adapter("eurlex", SourceOptions(celex=["DORA"], select=["title=17"]))
+    with pytest.raises(SourceError, match="--date"):
+        create_adapter("eurlex", SourceOptions(date="2026-12-01"))
+
+
 def test_india_code_act_id_and_errors(tmp_path):
     a = adapter("india-code", act="AC_CEN_0_0_00000_203001_1")
     assert "dc.identifier.act_id:" in unquote(a.url(0))
