@@ -18,7 +18,7 @@ import json
 import re
 import unicodedata
 from collections.abc import Iterable, Iterator
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import MISSING, asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +71,13 @@ def _from_dict(cls: type, data: dict[str, Any], kind: str) -> Any:
     unknown = sorted(set(data) - known)
     if unknown:
         raise SchemaError(f"{kind} has unknown field(s): {', '.join(unknown)}")
+    missing = [
+        f.name
+        for f in fields(cls)
+        if f.default is MISSING and f.default_factory is MISSING and f.name not in data
+    ]
+    if missing:
+        raise SchemaError(f"{kind} is missing required field(s): {', '.join(missing)}")
     try:
         obj = cls(**data)
     except TypeError as exc:
@@ -293,11 +300,19 @@ def iter_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
 
 def read_records(path: str | Path) -> list[Record]:
     out = []
+    seen: dict[str, int] = {}
     for lineno, data in enumerate(iter_jsonl(path), start=1):
         try:
-            out.append(Record.from_dict(data))
+            record = Record.from_dict(data)
         except SchemaError as exc:
             raise SchemaError(f"{path}: record {lineno}: {exc}") from exc
+        if record.id in seen:
+            raise SchemaError(
+                f"{path}: record {lineno}: duplicate record id {record.id!r} "
+                f"(first seen at record {seen[record.id]})"
+            )
+        seen[record.id] = lineno
+        out.append(record)
     return out
 
 

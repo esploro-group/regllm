@@ -58,9 +58,7 @@ def export(
     ctx.out_dir.mkdir(parents=True, exist_ok=True)
     # Snapshot existing files so we can warn about leftovers from an earlier
     # export (e.g. a stale eval.jsonl after re-exporting with --split train).
-    before = {
-        p.resolve() for p in ctx.out_dir.rglob("*") if p.is_file()
-    }
+    before = {p.resolve() for p in ctx.out_dir.rglob("*") if p.is_file()}
     spec.write(ctx)
     written = {Path(p).resolve() for p in ctx.written}
     stale = sorted(p.relative_to(ctx.out_dir.resolve()) for p in before - written)
