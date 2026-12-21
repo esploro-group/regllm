@@ -243,6 +243,17 @@ export(result.records, "trl-sft", "export/trl-sft")
 
 `make test` runs the test suite and `make lint` runs ruff.
 
+## Related projects
+
+regllm is part of [Esploro Group](https://github.com/esploro-group)'s open-source work on AI in regulated finance.
+
+- **[lexcore](https://github.com/esploro-group/lexcore)**: regulation word for word, each provision pinned by a hash of its text. `--source lexcore` reads its corpus and refuses any provision whose text no longer matches ([#31](https://github.com/esploro-group/regllm/issues/31)).
+- **[carveout](https://github.com/esploro-group/carveout)**: allow, block or escalate decisions that cite the exact clause. Its compliant and violation scenarios will become regllm eval cases ([#32](https://github.com/esploro-group/regllm/issues/32), planned).
+- **[Governed by Design](https://github.com/esploro-group/governed-by-design)**: the open book series on AI agents in finance; regllm is on its [tools page](https://esploro-group.github.io/governed-by-design/tools/) under model risk and validation.
+- **Curated lists:** [regulation as code](https://github.com/esploro-group/awesome-regulation-as-code) and [AI governance in finance](https://github.com/esploro-group/awesome-ai-governance-finance).
+
+Read the [announcement](https://github.com/orgs/esploro-group/discussions/19) for the background, and ask questions in [Discussions](https://github.com/orgs/esploro-group/discussions).
+
 ## More documentation
 
 - [Training integrations](docs/integrations.md): every service, its status and the steps
