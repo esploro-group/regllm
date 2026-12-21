@@ -4,7 +4,7 @@ import pytest
 
 from regllm.cli import main
 from regllm.errors import RegllmError
-from regllm.evaluate import evaluate
+from regllm.evaluate import ANSWER_KEYS, ID_KEYS, evaluate
 from regllm.graders import grade
 from regllm.schema import read_records
 
@@ -28,6 +28,34 @@ def test_evaluate_matches_grader(built):
     assert set(report.by_task) == {r.task for r in evals}
     assert report.by_task["qa"]["verdict"] is None
     assert report.by_task["compliance_check"]["verdict"] == 1.0
+
+
+@pytest.mark.parametrize("id_key", ID_KEYS)
+@pytest.mark.parametrize("answer_key", ANSWER_KEYS)
+def test_evaluate_accepts_every_id_and_answer_key(built, id_key, answer_key):
+    records = read_records(built / "records.jsonl")
+    record = next(r for r in records if r.split == "eval")
+    report = evaluate(records, [{id_key: record.id, answer_key: record.reference}])
+    assert report.scored == 1
+    assert report.overall["score"] == 1.0
+
+
+def test_evaluate_skips_null_answer_key(built):
+    records = read_records(built / "records.jsonl")
+    record = next(r for r in records if r.split == "eval")
+    report = evaluate(records, [{"id": record.id, "answer": None, "output": record.reference}])
+    assert report.scored == 1
+    assert report.overall["score"] == 1.0
+
+
+def test_evaluate_accepts_single_chat_message_dict(built):
+    records = read_records(built / "records.jsonl")
+    record = next(r for r in records if r.split == "eval")
+    plain = evaluate(records, [{"id": record.id, "answer": record.reference}])
+    chat = evaluate(
+        records, [{"id": record.id, "answer": {"role": "assistant", "content": record.reference}}]
+    )
+    assert chat.overall["score"] == plain.overall["score"]
 
 
 def test_evaluate_rejects_bad_predictions(built):

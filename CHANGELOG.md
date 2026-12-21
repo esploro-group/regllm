@@ -10,6 +10,7 @@ All notable changes to this project are recorded here.
 - Records whose metadata is not a JSON object are rejected by the schema instead of crashing stats and export (#5).
 
 ### Added
+- Tests for every id and answer key that regllm eval accepts; docs/integrations.md lists record_id too (#25).
 - Four offline demo walkthroughs in `docs/demos`, with expected output; `scripts/demo.sh` runs demos 1 to 3 in CI and `tests/test_demos.py` covers demo 4.
 - `lexcore` source: reads lexcore's pinned corpus from a local checkout into provisions, keeping lexcore's ids and refusing any row whose text does not match its lexcore sha256 pin (#31).
 - Tests for the min_length check and the LLM grounding threshold (#12).
