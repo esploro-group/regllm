@@ -18,7 +18,7 @@ import json
 import re
 import unicodedata
 from collections.abc import Iterable, Iterator
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import MISSING, asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +71,13 @@ def _from_dict(cls: type, data: dict[str, Any], kind: str) -> Any:
     unknown = sorted(set(data) - known)
     if unknown:
         raise SchemaError(f"{kind} has unknown field(s): {', '.join(unknown)}")
+    missing = [
+        f.name
+        for f in fields(cls)
+        if f.default is MISSING and f.default_factory is MISSING and f.name not in data
+    ]
+    if missing:
+        raise SchemaError(f"{kind} is missing required field(s): {', '.join(missing)}")
     try:
         obj = cls(**data)
     except TypeError as exc:
