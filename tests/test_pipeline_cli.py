@@ -31,6 +31,23 @@ def test_splits_hold_out_whole_provisions(examples_dir):
     assert not train & evals
 
 
+def test_assign_splits_keeps_train_when_fraction_is_high(examples_dir):
+    result = build([LocalTextAdapter(examples_dir)], BuildConfig(eval_fraction=0.9))
+    splits = {r.split for r in result.records}
+    assert "train" in splits and "eval" in splits
+    train = {c for r in result.records if r.split == "train" for c in r.citations}
+    evals = {c for r in result.records if r.split == "eval" for c in r.citations}
+    assert not train & evals
+
+
+def test_cli_build_names_eval_fraction_flag(examples_dir, tmp_path, capsys):
+    result = main(
+        ["build", str(examples_dir), "-o", str(tmp_path / "out"), "--eval-fraction", "1"]
+    )
+    assert result == 1
+    assert "--eval-fraction" in capsys.readouterr().err
+
+
 def test_assign_splits_rejects_bad_fraction(examples_dir):
     with pytest.raises(ValueError):
         assign_splits([], 1.5)
