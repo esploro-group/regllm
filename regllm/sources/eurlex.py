@@ -254,6 +254,13 @@ class EurLexAdapter:
         for celex, body, retrieved in self._documents():
             provs = parse_act(body, celex, retrieved)
             if self.articles:
+                found = {_article_of(p.provision_id) for p in provs}
+                missing = sorted(self.articles - found)
+                if missing:
+                    raise SourceError(
+                        f"CELEX {celex} has no Article {', '.join(missing)} "
+                        f"(requested with --articles)"
+                    )
                 provs = [p for p in provs if _article_of(p.provision_id) in self.articles]
             if not provs:
                 raise SourceError(f"no articles parsed from CELEX {celex}")
