@@ -252,6 +252,7 @@ regllm is part of [Esploro Group](https://github.com/esploro-group)'s open-sourc
 
 - **[lexcore](https://github.com/esploro-group/lexcore)**: regulation word for word, each provision pinned by a hash of its text. `--source lexcore` reads its corpus and refuses any provision whose text no longer matches ([#31](https://github.com/esploro-group/regllm/issues/31)).
 - **[carveout](https://github.com/esploro-group/carveout)**: allow, block or escalate decisions that cite the exact clause. Its compliant and violation scenarios will become regllm eval cases ([#32](https://github.com/esploro-group/regllm/issues/32), planned).
+- **[shadowdesk](https://github.com/esploro-group/shadowdesk)**: trading-desk software for your own account. `shadowdesk kb export-regllm` writes the lexcore provisions a desk has pinned, when lexcore stored their text, as regllm provision files, checking each text's SHA-256 against its pin first, so a team can build records for exactly the rules its desk cites.
 - **[Governed by Design](https://github.com/esploro-group/governed-by-design)**: the open book series on AI agents in finance; regllm is on its [tools page](https://esploro-group.github.io/governed-by-design/tools/) under model risk and validation.
 - **Curated lists:** [regulation as code](https://github.com/esploro-group/awesome-regulation-as-code) and [AI governance in finance](https://github.com/esploro-group/awesome-ai-governance-finance).
 
