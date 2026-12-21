@@ -293,11 +293,19 @@ def iter_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
 
 def read_records(path: str | Path) -> list[Record]:
     out = []
+    seen: dict[str, int] = {}
     for lineno, data in enumerate(iter_jsonl(path), start=1):
         try:
-            out.append(Record.from_dict(data))
+            record = Record.from_dict(data)
         except SchemaError as exc:
             raise SchemaError(f"{path}: record {lineno}: {exc}") from exc
+        if record.id in seen:
+            raise SchemaError(
+                f"{path}: record {lineno}: duplicate record id {record.id!r} "
+                f"(first seen at record {seen[record.id]})"
+            )
+        seen[record.id] = lineno
+        out.append(record)
     return out
 
 
