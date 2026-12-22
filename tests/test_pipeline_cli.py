@@ -91,6 +91,23 @@ def test_cli_build_empty_dir_exits_nonzero(tmp_path, capsys):
     assert not (tmp_path / "out" / "records.jsonl").exists()
 
 
+@pytest.mark.parametrize("limit", ["-1", "0"])
+def test_cli_build_rejects_non_positive_max_items(examples_dir, tmp_path, capsys, limit):
+    out = tmp_path / "out"
+    assert main(["build", str(examples_dir), "-o", str(out), "--max-items", limit]) == 1
+    assert f"max_items_per_template must be an integer of at least 1, got {limit}" in (
+        capsys.readouterr().err
+    )
+    assert not (out / "records.jsonl").exists()
+
+
+def test_cli_build_rejects_empty_templates(examples_dir, tmp_path, capsys):
+    out = tmp_path / "out"
+    assert main(["build", str(examples_dir), "-o", str(out), "--templates", ","]) == 1
+    assert "at least one template" in capsys.readouterr().err
+    assert not (out / "records.jsonl").exists()
+
+
 def test_cli_validate_empty_file_exits_nonzero(tmp_path, capsys):
     path = tmp_path / "records.jsonl"
     path.write_text("")
@@ -132,3 +149,14 @@ def test_console_entry_point_runs(examples_dir, tmp_path):
     )
     assert proc.returncode == 1
     assert "error" in proc.stderr
+
+
+def test_stats_rejects_non_object_metadata(examples_dir, tmp_path, capsys):
+    out = tmp_path / "out"
+    assert main(["build", str(examples_dir), "-o", str(out)]) == 0
+    record = json.loads((out / "records.jsonl").read_text().splitlines()[0])
+    record["metadata"] = None
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(json.dumps(record) + "\n")
+    assert main(["stats", str(bad)]) == 1
+    assert "metadata must be a JSON object" in capsys.readouterr().err

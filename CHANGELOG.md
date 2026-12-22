@@ -4,8 +4,23 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
-### Added
+### Fixed
 
+- regllm export warns when the output folder still holds files from an earlier export, so a stale eval file is not uploaded by mistake (#18).
+- Missing-field errors for provision files and records list the field names instead of a Python message (#22).
+- Records files with the same record id twice are rejected instead of being exported twice or scored against the wrong record (#19).
+- regllm eval scores only the last assistant turn when an answer is a list of chat messages, instead of the prompt and the answer together (#3).
+- Records whose message content is not text, or whose citations are not a list, fail with a clear schema error instead of a traceback or a misleading message (#21).
+- Compliance-check generation flips capitalised obligation words (Shall, MUST), so those sentences get a "No" item too (#7).
+- Records whose metadata is not a JSON object are rejected by the schema instead of crashing stats and export (#5).
+- regllm build rejects `--max-items` below 1 and an empty `--templates` list instead of silently dropping records or blaming the source text (#6).
+
+### Added
+- Installed packages can add sources through the `regllm.sources` entry-point group; `--help` lists them with their package name (#79).
+- Tests for every id and answer key that regllm eval accepts; docs/integrations.md lists record_id too (#25).
+- Four offline demo walkthroughs in `docs/demos`, with expected output; `scripts/demo.sh` runs demos 1 to 3 in CI and `tests/test_demos.py` covers demo 4.
+- `lexcore` source: reads lexcore's pinned corpus from a local checkout into provisions, keeping lexcore's ids and refusing any row whose text does not match its lexcore sha256 pin (#31).
+- Tests for the min_length check and the LLM grounding threshold (#12).
 - Canonical schema (`regllm/schema.py`): `Provision` and `Record`, with
   citations and per-citation provenance hashes on every record, plus JSONL
   read and write helpers.
@@ -135,3 +150,8 @@ All notable changes to this project are recorded here.
 - Web dashboard, REST API, Hugging Face hub sync and registry export,
   knowledge-base search (FAISS, BM25, graph), duplicate and placeholder
   modules, the FCA PDF downloader and the old documentation trees.
+
+### Fixed
+
+- Local sources skip files inside hidden folders (such as
+  `.ipynb_checkpoints`) and README files in any letter case (#9).
