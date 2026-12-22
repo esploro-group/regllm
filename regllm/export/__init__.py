@@ -56,7 +56,18 @@ def export(
         records=list(records), out_dir=Path(out_dir), split=split, ignore_limits=ignore_limits
     )
     ctx.out_dir.mkdir(parents=True, exist_ok=True)
+    # Snapshot existing files so we can warn about leftovers from an earlier
+    # export (e.g. a stale eval.jsonl after re-exporting with --split train).
+    before = {p.resolve() for p in ctx.out_dir.rglob("*") if p.is_file()}
     spec.write(ctx)
+    written = {Path(p).resolve() for p in ctx.written}
+    stale = sorted(p.relative_to(ctx.out_dir.resolve()) for p in before - written)
+    if stale:
+        ctx.warn(
+            f"{ctx.out_dir} also holds files this export did not write "
+            f"({', '.join(str(p) for p in stale)}); they may be from an earlier "
+            f"export, so delete them before uploading"
+        )
     return ctx
 
 

@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
+from regllm.environments import response_text
 from regllm.errors import RegllmError
 from regllm.graders import Grade, grade
 from regllm.schema import Record
@@ -50,9 +51,13 @@ def _answer_text(value: Any) -> str:
     if isinstance(value, str):
         return value
     if isinstance(value, list):  # chat messages
-        return "".join(str(m.get("content") or "") for m in value if isinstance(m, dict))
+        # Without an assistant turn, response_text falls back to the last message,
+        # which would score the prompt as if the model had written it.
+        if not any(isinstance(m, dict) and m.get("role") == "assistant" for m in value):
+            return ""
+        return response_text(value)
     if isinstance(value, dict) and "content" in value:
-        return str(value["content"] or "")
+        return response_text(value)
     return str(value)
 
 

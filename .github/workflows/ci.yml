@@ -49,3 +49,5 @@ jobs:
           uv run regllm build examples/corpus -o out
           uv run regllm validate out
           uv run regllm stats out
+      - name: Demo walkthroughs (docs/demos), offline
+        run: scripts/demo.sh

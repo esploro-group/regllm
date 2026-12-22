@@ -9,9 +9,10 @@ from regllm.sources.fca import FcaHandbookAdapter
 from regllm.sources.india import IndiaCodeAdapter
 from regllm.sources.japan import EgovAdapter
 from regllm.sources.legislation_uk import UkLegislationAdapter
+from regllm.sources.lexcore import LexcoreCorpusAdapter
 from regllm.sources.local import LocalTextAdapter
 from regllm.sources.mas import MasAdapter
-from regllm.sources.registry import SOURCES, SourceOptions, create_adapter
+from regllm.sources.registry import SOURCES, SourceOptions, SourceSpec, create_adapter
 from regllm.sources.sg_statutes import SgStatutesAdapter
 
 __all__ = [
@@ -27,12 +28,14 @@ __all__ = [
     "FcaHandbookAdapter",
     "FetchedPagesAdapter",
     "IndiaCodeAdapter",
+    "LexcoreCorpusAdapter",
     "LocalTextAdapter",
     "MasAdapter",
     "PlanaltoAdapter",
     "SgStatutesAdapter",
     "SourceAdapter",
     "SourceOptions",
+    "SourceSpec",
     "UkLegislationAdapter",
     "create_adapter",
 ]

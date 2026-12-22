@@ -40,3 +40,20 @@ def test_negate_obligation():
     assert negate_obligation("It shall be unlawful to lie.") == "It shall not be unlawful to lie."
     assert negate_obligation("No person shall lie.") is None
     assert negate_obligation("Records are kept.") is None
+
+
+def test_negate_obligation_preserves_case():
+    assert (
+        negate_obligation("(2) Shall retain each record for five years.")
+        == "(2) Shall not retain each record for five years."
+    )
+    assert (
+        negate_obligation("Each dealer MUST retain each record.")
+        == "Each dealer NEED NOT retain each record."
+    )
+    assert (
+        negate_obligation("Each dealer must retain each record.")
+        == "Each dealer need not retain each record."
+    )
+    assert negate_obligation("Must not destroy records.") == "Must destroy records."
+    assert negate_obligation("(2) No person shall lie.") is None

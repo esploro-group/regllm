@@ -27,7 +27,7 @@ from regllm.schema import Provision
 
 TEXT_SUFFIXES = (".md", ".txt")
 JSON_SUFFIXES = (".json", ".jsonl")
-IGNORED_NAMES = {"README.md", "readme.md", "README.txt"}
+IGNORED_NAMES = {"readme.md", "readme.txt"}
 
 
 class LocalTextAdapter:
@@ -42,11 +42,13 @@ class LocalTextAdapter:
     def provisions(self) -> Iterator[Provision]:
         if not self.root.is_dir():
             raise SourceError(f"source directory not found: {self.root}")
-        files = [
-            p
-            for p in sorted(self.root.rglob("*"))
-            if p.is_file() and p.name not in IGNORED_NAMES and not p.name.startswith(".")
-        ]
+        files = []
+        for p in sorted(self.root.rglob("*")):
+            if not p.is_file() or p.name.lower() in IGNORED_NAMES:
+                continue
+            if any(part.startswith(".") for part in p.relative_to(self.root).parts):
+                continue
+            files.append(p)
         # Parse JSON first so files used as text_ref targets are not read as
         # provisions in their own right.
         parsed: dict[Path, list[Provision]] = {}

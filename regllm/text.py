@@ -75,16 +75,16 @@ _DEFINITION_PATTERNS = (
 
 # Pairs of (pattern, replacement) used to flip the polarity of an obligation.
 _NEGATIONS = (
-    (re.compile(r"\bshall not\b"), "shall"),
-    (re.compile(r"\bmust not\b"), "must"),
-    (re.compile(r"\bmay not\b"), "may"),
-    (re.compile(r"\bshall\b"), "shall not"),
-    (re.compile(r"\bmust\b"), "need not"),
-    (re.compile(r"\bis required to\b"), "is not required to"),
-    (re.compile(r"\bare required to\b"), "are not required to"),
-    (re.compile(r"\bis prohibited\b"), "is permitted"),
-    (re.compile(r"\bare prohibited\b"), "are permitted"),
-    (re.compile(r"\bunlawful\b"), "lawful"),
+    (re.compile(r"\bshall not\b", re.IGNORECASE), "shall"),
+    (re.compile(r"\bmust not\b", re.IGNORECASE), "must"),
+    (re.compile(r"\bmay not\b", re.IGNORECASE), "may"),
+    (re.compile(r"\bshall\b", re.IGNORECASE), "shall not"),
+    (re.compile(r"\bmust\b", re.IGNORECASE), "need not"),
+    (re.compile(r"\bis required to\b", re.IGNORECASE), "is not required to"),
+    (re.compile(r"\bare required to\b", re.IGNORECASE), "are not required to"),
+    (re.compile(r"\bis prohibited\b", re.IGNORECASE), "is permitted"),
+    (re.compile(r"\bare prohibited\b", re.IGNORECASE), "are permitted"),
+    (re.compile(r"\bunlawful\b", re.IGNORECASE), "lawful"),
 )
 
 
@@ -196,7 +196,9 @@ def negate_obligation(sentence: str) -> str | None:
         return None
     _, match, replacement = best
     original = match.group(0)
-    if original[:1].isupper():
+    if original.isupper():
+        replacement = replacement.upper()
+    elif original[:1].isupper():
         replacement = replacement[:1].upper() + replacement[1:]
     return sentence[: match.start()] + replacement + sentence[match.end() :]
 

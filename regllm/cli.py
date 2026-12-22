@@ -28,7 +28,7 @@ from regllm.schema import (
 from regllm.sources.base import SourceAdapter
 from regllm.sources.http import offline_from_env
 from regllm.sources.local import LocalTextAdapter
-from regllm.sources.registry import SOURCES, SourceOptions, create_adapter
+from regllm.sources.registry import SOURCES, SourceOptions, create_adapter, plugin_packages
 
 SOURCE_HELP = """\
 sources (--source NAME), with their redistribution position (docs/legal-positions.md):
@@ -104,11 +104,19 @@ examples:
 """
 
 
-def _add_source_args(p: argparse.ArgumentParser, required: bool) -> None:
+def _source_help(plugins: dict[str, str]) -> str:
+    """``SOURCE_HELP``, plus the sources that installed plug-in packages add."""
+    if not plugins:
+        return SOURCE_HELP
+    lines = [f"  {name:<15} from package {package}" for name, package in plugins.items()]
+    return "\n".join([SOURCE_HELP, "plug-in sources (docs/sources.md):", *lines, ""])
+
+
+def _add_source_args(p: argparse.ArgumentParser, required: bool, plugins: dict[str, str]) -> None:
     g = p.add_argument_group("source selection (see 'sources' below)")
     g.add_argument(
         "--source",
-        choices=list(SOURCES),
+        choices=[*SOURCES, *plugins],
         required=required,
         help="named source adapter",
     )
@@ -225,28 +233,30 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"regllm {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+    plugins = plugin_packages()
+    source_help = _source_help(plugins)
 
     f = sub.add_parser(
         "fetch",
         help="fetch provisions from a named source into a JSONL file",
         description="Fetch provisions from a named source and write <out>/<source>.jsonl, "
         "which 'regllm build <out>' can read.",
-        epilog=SOURCE_HELP,
+        epilog=source_help,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    _add_source_args(f, required=True)
+    _add_source_args(f, required=True, plugins=plugins)
     f.add_argument("-o", "--out", type=Path, required=True, help="output directory")
 
     b = sub.add_parser(
         "build",
         help="read provisions from directories and/or a named source and write records",
-        epilog=SOURCE_HELP,
+        epilog=source_help,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     b.add_argument(
         "sources", nargs="*", type=Path, help="directories of provision files (optional)"
     )
-    _add_source_args(b, required=False)
+    _add_source_args(b, required=False, plugins=plugins)
     b.add_argument(
         "-o",
         "--out",

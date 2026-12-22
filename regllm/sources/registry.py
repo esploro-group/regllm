@@ -1,16 +1,20 @@
 """Registry of named sources, so the CLI (or a script) can pick one by name.
 
 Each entry says whether regllm may fetch and ship the text, or whether the
-source is read from user-supplied files only.
+source is read from user-supplied files only. Installed packages can add sources
+through the :data:`PLUGIN_GROUP` entry-point group (docs/sources.md).
 """
 
 from __future__ import annotations
 
+import importlib.metadata
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from regllm.errors import SourceError
+from regllm.schema import POSITIONS
 from regllm.sources import (
     brazil,
     ecfr,
@@ -19,6 +23,7 @@ from regllm.sources import (
     india,
     japan,
     legislation_uk,
+    lexcore,
     mas,
     saudi,
     sg_statutes,
@@ -111,6 +116,10 @@ def _mas(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
     return MasAdapter(_need(o.path, "--path", "mas"), instrument=o.instrument)
 
 
+def _lexcore(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
+    return lexcore.LexcoreCorpusAdapter(_need(o.path, "--path", "lexcore"))
+
+
 def _files(spec: DocumentSource) -> Callable[[SourceOptions, HttpClient, Clock], SourceAdapter]:
     """Factory for a your-files-only source: the HTTP client is never passed on."""
 
@@ -192,6 +201,9 @@ SOURCES: dict[str, SourceSpec] = {
             _sg,
         ),
         SourceSpec("mas", "MAS notices and guidelines, local files", False, mas.POSITION, _mas),
+        SourceSpec(
+            "lexcore", "lexcore pinned corpus, local files", False, lexcore.POSITION, _lexcore
+        ),
         # India
         SourceSpec("india-code", "India Code central Acts", True, india.POSITION, _india_code),
         SourceSpec("sebi", "SEBI, local files", False, "user-files", _files(india.SEBI)),
@@ -261,6 +273,65 @@ SOURCES: dict[str, SourceSpec] = {
 }
 
 
+#: Entry-point group in which other packages register a :class:`SourceSpec`.
+PLUGIN_GROUP = "regllm.sources"
+
+
+def _plugin_entry_points() -> list[tuple[str, importlib.metadata.EntryPoint]]:
+    """``(package name, entry point)`` pairs in a fixed order. Runs no plug-in code."""
+    found = [
+        (ep.dist.name if ep.dist else "unknown package", ep)
+        for ep in importlib.metadata.entry_points(group=PLUGIN_GROUP)
+    ]
+    return sorted(found, key=lambda pair: (pair[0], pair[1].name))
+
+
+def plugin_packages() -> dict[str, str]:
+    """Plug-in source name -> package that registers it. Runs no plug-in code."""
+    packages: dict[str, str] = {}
+    for package, ep in _plugin_entry_points():
+        if ep.name not in SOURCES:
+            packages.setdefault(ep.name, package)
+    return packages
+
+
+def _warn(message: str) -> None:
+    print(f"regllm: warning: {message}", file=sys.stderr)
+
+
+def _load_plugins() -> tuple[dict[str, SourceSpec], dict[str, str]]:
+    """Load every plug-in source: specs by name, and error messages by name.
+
+    A name that is already taken keeps its first owner, so a plug-in can never
+    replace a built-in source.
+    """
+    specs: dict[str, SourceSpec] = {}
+    errors: dict[str, str] = {}
+    owners = dict.fromkeys(SOURCES, "regllm")
+    for package, ep in _plugin_entry_points():
+        if ep.name in owners:
+            _warn(
+                f"ignoring source {ep.name!r} from package {package}: "
+                f"{owners[ep.name]} already provides it"
+            )
+            continue
+        owners[ep.name] = package
+        try:
+            spec = ep.load()
+            if not isinstance(spec, SourceSpec):
+                raise TypeError(f"expected a SourceSpec, got {type(spec).__name__}")
+            if spec.position not in POSITIONS:
+                raise ValueError(f"position must be one of {POSITIONS}, got {spec.position!r}")
+        except Exception as exc:  # a plug-in can fail in any way while it is imported
+            errors[ep.name] = (
+                f"source {ep.name!r} from package {package} failed to load: "
+                f"{type(exc).__name__}: {exc}"
+            )
+        else:
+            specs[ep.name] = spec
+    return specs, errors
+
+
 def create_adapter(
     name: str,
     options: SourceOptions | None = None,
@@ -273,10 +344,18 @@ def create_adapter(
 
     Sources read only from user-supplied files (``fca``, ``mas``, ``sebi``,
     ``rbi``, ``cbuae``, ...) are never given the client at all.
+
+    A plug-in source that fails to load is an error only if it is the one asked
+    for; otherwise it is skipped with a warning.
     """
-    spec = SOURCES.get(name)
+    plugins, errors = _load_plugins()
+    if name in errors:
+        raise SourceError(errors[name])
+    for message in errors.values():
+        _warn(f"{message}; skipped")
+    spec = SOURCES.get(name) or plugins.get(name)
     if spec is None:
-        raise SourceError(f"unknown source {name!r}; choose from {', '.join(SOURCES)}")
+        raise SourceError(f"unknown source {name!r}; choose from {', '.join([*SOURCES, *plugins])}")
     options = options or SourceOptions()
     options.language = check_language(options.language)
     if options.law_text_ships and name not in LAW_TEXT_SHIPS:

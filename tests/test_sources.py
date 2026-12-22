@@ -61,6 +61,23 @@ def test_reads_markdown_json_and_jsonl(tmp_path):
     assert provs["X 3"].text_ref == "body.txt"
 
 
+def test_hidden_folders_are_skipped(tmp_path):
+    (tmp_path / "a.md").write_text(FRONT.format(pid="X 1", body="A shall b."))
+    hidden = tmp_path / ".hidden"
+    hidden.mkdir()
+    (hidden / "a-copy.md").write_text(FRONT.format(pid="X 1", body="A shall b."))
+    provs = list(LocalTextAdapter(tmp_path).provisions())
+    assert [p.provision_id for p in provs] == ["X 1"]
+
+
+def test_readme_in_any_letter_case_is_ignored(tmp_path):
+    (tmp_path / "a.md").write_text(FRONT.format(pid="X 1", body="A shall b."))
+    (tmp_path / "Readme.md").write_text("# Notes")
+    (tmp_path / "readme.txt").write_text("Notes")
+    provs = list(LocalTextAdapter(tmp_path).provisions())
+    assert [p.provision_id for p in provs] == ["X 1"]
+
+
 def test_defaults_fill_missing_metadata(tmp_path):
     (tmp_path / "a.txt").write_text("---\nprovision_id: X 1\ntitle: T\n---\nA firm shall file.\n")
     adapter = LocalTextAdapter(

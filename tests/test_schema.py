@@ -71,12 +71,29 @@ def test_record_requires_provenance_for_each_citation(provision):
         ("generator", "llm:"),
         ("difficulty", 9),
         ("reference", "  "),
+        ("citations", "17 CFR 240.10b-5"),
         ("messages", [{"role": "assistant", "content": "hi"}]),
     ],
 )
 def test_record_rejects_bad_fields(provision, field, value):
     with pytest.raises(SchemaError):
         make_record(provision, **{field: value}).validate()
+
+
+@pytest.mark.parametrize("content", [123, None])
+def test_record_rejects_non_string_content(provision, content):
+    with pytest.raises(SchemaError, match="message content must be a string"):
+        make_record(provision, messages=[{"role": "user", "content": content}]).validate()
+
+
+def test_record_rejects_non_string_role(provision):
+    with pytest.raises(SchemaError, match="message role must be a string"):
+        make_record(provision, messages=[{"role": ["user"], "content": "Hi"}]).validate()
+
+
+def test_record_rejects_string_citation_even_when_it_matches_provenance(provision):
+    with pytest.raises(SchemaError, match="citations must be a list of provision ids"):
+        make_record(provision, citations="X", provenance={"X": provision.content_hash}).validate()
 
 
 def test_llm_generator_name_accepted(provision):
@@ -110,8 +127,52 @@ def test_invalid_jsonl_reports_line(tmp_path):
         read_records(path)
 
 
+def test_missing_fields_error_names_fields(provision):
+    data = provision.to_dict()
+    data.pop("title", None)
+    data.pop("source_url", None)
+
+    with pytest.raises(SchemaError) as excinfo:
+        Provision.from_dict(data)
+
+    message = str(excinfo.value)
+    assert message.endswith("missing required field(s): title, source_url")
+    assert "__init__" not in message
+
+
+def test_missing_record_field_error_names_field(provision):
+    data = make_record(provision).to_dict()
+    data.pop("reference")
+
+    with pytest.raises(SchemaError) as excinfo:
+        Record.from_dict(data)
+
+    message = str(excinfo.value)
+    assert message.endswith("missing required field(s): reference")
+    assert "__init__" not in message
+
+
+def test_duplicate_record_id_rejected(tmp_path, provision):
+    path = tmp_path / "dup.jsonl"
+    record = make_record(provision).to_dict()
+    path.write_text(json.dumps(record) + "\n" + json.dumps(record) + "\n")
+
+    with pytest.raises(SchemaError, match="duplicate") as excinfo:
+        read_records(path)
+
+    message = str(excinfo.value)
+    assert "record 2" in message
+    assert "record 1" in message
+
+
 def test_record_id_is_deterministic():
     a = make_record_id("qa", ["B", "A"], "prompt")
     assert a == make_record_id("qa", ["A", "B"], "prompt")
     assert a != make_record_id("qa", ["A"], "prompt")
     assert a.startswith("qa-")
+
+
+@pytest.mark.parametrize("metadata", [None, [], "US", 1])
+def test_record_rejects_non_object_metadata(provision, metadata):
+    with pytest.raises(SchemaError, match="metadata must be a JSON object"):
+        make_record(provision, metadata=metadata).validate()
