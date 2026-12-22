@@ -57,6 +57,10 @@ def test_sample_predictions_cover_the_eval_split(tmp_path, capsys):
     evals = {r.id for r in read_records(out / "records.jsonl") if r.split == "eval"}
     rows = [json.loads(line) for line in PREDICTIONS.read_text(encoding="utf-8").splitlines()]
     assert {row["id"] for row in rows} == evals
+    readme = (ROOT / "examples" / "try" / "README.md").read_text(encoding="utf-8")
+    stated = re.search(r"the (\d+) eval records", readme)
+    assert stated, "examples/try/README.md does not state the eval record count"
+    assert int(stated.group(1)) == len(evals)
     capsys.readouterr()
     assert main(["eval", str(PREDICTIONS), "--records", str(out), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
