@@ -81,6 +81,17 @@ def test_template_selection():
         TemplateGenerator(TemplateConfig(templates=("essay",)))
 
 
+@pytest.mark.parametrize("limit", [0, -1, 1.5, "3", True, False])
+def test_rejects_invalid_max_items(limit):
+    with pytest.raises(ValueError, match="max_items_per_template"):
+        TemplateGenerator(TemplateConfig(max_items_per_template=limit))
+
+
+def test_rejects_empty_template_list():
+    with pytest.raises(ValueError, match="at least one template"):
+        TemplateGenerator(TemplateConfig(templates=()))
+
+
 def test_provision_without_obligation_still_described():
     p = make_provision(text="This part applies to brokers. It covers all accounts.")
     (r,) = TemplateGenerator(TemplateConfig(templates=("requirement_qa",))).generate([p])

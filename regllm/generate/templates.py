@@ -78,12 +78,19 @@ class TemplateGenerator:
 
     def __init__(self, config: TemplateConfig | None = None) -> None:
         self.config = config or TemplateConfig()
+        limit = self.config.max_items_per_template
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError(
+                f"max_items_per_template must be an integer of at least 1, got {limit!r}"
+            )
         unknown = set(self.config.templates) - set(ALL_TEMPLATES)
         if unknown:
             raise ValueError(
                 f"unknown template(s): {', '.join(sorted(unknown))}; "
                 f"choose from {', '.join(ALL_TEMPLATES)}"
             )
+        if not self.config.templates:
+            raise ValueError("at least one template is required")
 
     # ---------------------------------------------------------------- public
 
