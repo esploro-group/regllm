@@ -14,6 +14,7 @@ All notable changes to this project are recorded here.
 - Records whose message content is not text, or whose citations are not a list, fail with a clear schema error instead of a traceback or a misleading message (#21).
 - Compliance-check generation flips capitalised obligation words (Shall, MUST), so those sentences get a "No" item too (#7).
 - Records whose metadata is not a JSON object are rejected by the schema instead of crashing stats and export (#5).
+- regllm build rejects `--max-items` below 1 and an empty `--templates` list instead of silently dropping records or blaming the source text (#6).
 
 ### Added
 - Installed packages can add sources through the `regllm.sources` entry-point group; `--help` lists them with their package name (#79).
