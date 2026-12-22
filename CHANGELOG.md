@@ -5,8 +5,8 @@ All notable changes to this project are recorded here.
 ## [Unreleased]
 
 ### Fixed
-- examples/try/README.md gives the right number of eval records, and a test keeps it in step (#26).
 
+- examples/try/README.md gives the right number of eval records, and a test keeps it in step (#26).
 - regllm export warns when the output folder still holds files from an earlier export, so a stale eval file is not uploaded by mistake (#18).
 - Missing-field errors for provision files and records list the field names instead of a Python message (#22).
 - Records files with the same record id twice are rejected instead of being exported twice or scored against the wrong record (#19).
