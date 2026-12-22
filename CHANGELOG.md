@@ -152,7 +152,6 @@ All notable changes to this project are recorded here.
   modules, the FCA PDF downloader and the old documentation trees.
 
 ### Fixed
-- examples/try/README.md gives the right number of eval records, and a test keeps it in step (#26).
 
 - Local sources skip files inside hidden folders (such as
   `.ipynb_checkpoints`) and README files in any letter case (#9).
