@@ -25,10 +25,10 @@ import yaml
 
 from regllm.errors import SchemaError, SourceError
 from regllm.schema import Provision
+from regllm.sources._util import IGNORED_NAMES
 
 TEXT_SUFFIXES = (".md", ".txt")
 JSON_SUFFIXES = (".json", ".jsonl")
-IGNORED_NAMES = {"readme.md", "readme.txt"}
 
 
 class LocalTextAdapter:

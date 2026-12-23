@@ -17,6 +17,9 @@ Clock = Callable[[], datetime]
 _WS = re.compile(r"[ \t\r\f\v\u00a0\u2002-\u200a]+")
 _DOCTYPE = re.compile(rb"<!DOCTYPE[^>\[]*(\[[^\]]*\])?\s*>", re.IGNORECASE)
 
+#: Documentation files a folder may hold that are not regulation text.
+IGNORED_NAMES = {"readme.md", "readme.txt", "readme.markdown"}
+
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
@@ -58,17 +61,26 @@ def parse_xml(data: bytes, where: str) -> ET.Element:
 
 
 def user_files(path: str | Path, suffixes: tuple[str, ...]) -> list[Path]:
-    """Files under ``path`` (a file or a directory) with one of ``suffixes``."""
+    """Files under ``path`` (a file or a directory) with one of ``suffixes``.
+
+    A file named directly is returned as given, even a README. Under a
+    directory, files in hidden folders (such as ``.ipynb_checkpoints``) and
+    README files in any letter case are skipped, as ``regllm build DIR`` does.
+    """
     root = Path(path)
     if root.is_file():
         return [root]
     if not root.is_dir():
         raise SourceError(f"path not found: {root}")
-    files = [
-        p
-        for p in sorted(root.rglob("*"))
-        if p.is_file() and p.suffix.lower() in suffixes and not p.name.startswith(".")
-    ]
+    files = []
+    for p in sorted(root.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in suffixes:
+            continue
+        if p.name.lower() in IGNORED_NAMES:
+            continue
+        if any(part.startswith(".") for part in p.relative_to(root).parts):
+            continue
+        files.append(p)
     if not files:
         raise SourceError(f"no {'/'.join(suffixes)} files found under {root}")
     return files

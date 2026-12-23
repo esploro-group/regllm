@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Sources that read `--path` folders skip hidden folders (such as `.ipynb_checkpoints`) and README files, as `regllm build DIR` already does (#142).
 - The `make try` test preserves Windows backslashes and spaces in temporary directory paths (#147).
 - Model enrichment continues after provider errors and reports dropped calls by
   reason, including refusals and truncated replies. Builds save usable records
