@@ -5,6 +5,7 @@ import pytest
 from regllm.checks import PLACEHOLDER_RE
 from regllm.generate import TemplateConfig, TemplateGenerator
 from regllm.generate.llm import LLMGenerator
+from regllm.schema import Provision
 from regllm.sources import LocalTextAdapter
 from regllm.text import split_sentences, word_tokens
 from tests.conftest import make_provision
@@ -104,6 +105,35 @@ def test_provision_without_obligation_still_described():
     (r,) = TemplateGenerator(TemplateConfig(templates=("requirement_qa",))).generate([p])
     assert "What does" in r.prompt and r.prompt.endswith("provide?")
     assert "applies to brokers" in r.reference
+
+
+@pytest.mark.parametrize(
+    "left, right, verb",
+    [
+        ("Firms must keep records.", "Brokers shall file reports.", "require"),
+        ("This part applies to firms.", "This section lists the forms.", "provide"),
+        ("Firms must keep records.", "This section lists the forms.", "say"),
+        ("This part applies to firms.", "Brokers shall file reports.", "say"),
+    ],
+)
+def test_comparison_question_wording(left, right, verb):
+    def provision(citation, text):
+        return Provision(
+            "US",
+            "SEC",
+            "Reg X",
+            citation,
+            "Example",
+            "https://example.com",
+            "public domain",
+            text=text,
+            position="ships",
+        )
+
+    pair = [provision("X 1", left), provision("X 2", right)]
+    config = TemplateConfig(templates=("comparison",), include_context=False)
+    (record,) = TemplateGenerator(config).generate(pair)
+    assert record.prompt == f"Compare what X 1 (Example) and X 2 (Example) {verb}."
 
 
 def test_llm_generator_uses_injected_completion(provision):

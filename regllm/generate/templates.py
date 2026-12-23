@@ -15,8 +15,9 @@ Templates
                      verbatim obligation) and a No item (the same sentence with
                      its obligation flipped), each referencing the cited
                      sentence (task ``compliance_check``).
-``comparison``       "Compare what <A> and <B> require" for neighbouring
-                     provisions in the same instrument (task ``comparison``).
+``comparison``       Compare neighbouring provisions in the same instrument
+                     (task ``comparison``). Ask what they "require" if both state
+                     obligations, "provide" if neither does, or "say" if only one does.
 
 The question wording is English. For provisions in another language (Arabic,
 Portuguese, Japanese) the English obligation and definition patterns do not
@@ -180,11 +181,19 @@ class TemplateGenerator:
         return out
 
     def comparison(self, a: Provision, b: Provision) -> list[Record]:
-        a_body = obligation_sentences(a.text or "", a.language) or split_sentences(a.text or "")[:2]
-        b_body = obligation_sentences(b.text or "", b.language) or split_sentences(b.text or "")[:2]
+        a_obligations = obligation_sentences(a.text or "", a.language)
+        b_obligations = obligation_sentences(b.text or "", b.language)
+        a_body = a_obligations or split_sentences(a.text or "")[:2]
+        b_body = b_obligations or split_sentences(b.text or "")[:2]
         if not a_body or not b_body:
             return []
-        question = f"Compare what {_label(a)} and {_label(b)} require."
+        if a_obligations and b_obligations:
+            verb = "require"
+        elif a_obligations or b_obligations:
+            verb = "say"
+        else:
+            verb = "provide"
+        question = f"Compare what {_label(a)} and {_label(b)} {verb}."
         reference = (
             f"{a.citation} ({a.title}):\n"
             + "\n".join(f"- {_quote(s)}" for s in a_body)
