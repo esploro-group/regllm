@@ -36,6 +36,27 @@ def test_assign_splits_rejects_bad_fraction(examples_dir):
         assign_splits([], 1.5)
 
 
+def test_high_eval_fraction_keeps_training_data(examples_dir):
+    result = build([LocalTextAdapter(examples_dir)], BuildConfig(eval_fraction=0.9))
+    train = {c for r in result.records if r.split == "train" for c in r.citations}
+    # Skip comparisons: an eval one may cite a training provision next to a held-out one.
+    held_out = {
+        r.citations[0] for r in result.records if r.split == "eval" and len(r.citations) == 1
+    }
+    assert train and held_out
+    assert not train & held_out
+
+
+@pytest.mark.parametrize("value", ["1", "1.5", "-0.1", "nan"])
+def test_cli_build_names_eval_fraction_flag(examples_dir, tmp_path, capsys, value):
+    out = tmp_path / "out"
+    assert main(["build", str(examples_dir), "-o", str(out), f"--eval-fraction={value}"]) == 1
+    err = capsys.readouterr().err
+    assert "--eval-fraction must be at least 0 and less than 1" in err
+    assert f"got {float(value)}" in err
+    assert not out.exists()
+
+
 def test_empty_source_fails_loudly(tmp_path):
     with pytest.raises(EmptyOutputError, match="no provisions"):
         build([LocalTextAdapter(tmp_path)])
