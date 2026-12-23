@@ -76,7 +76,8 @@ _CLOSE_Q = "\"'\u201d\u2019"
 _ANY_Q = _OPEN_Q + _CLOSE_Q
 
 # Capitalised sentence openers that are not defined terms ("This means that ...").
-_NOT_A_TERM = r"(?i:this|that|it|such|nothing|each|any|which)(?![A-Za-z\-])"
+# Case-sensitive, so acronyms such as "IT system" are still read as terms.
+_NOT_A_TERM = r"(?:This|That|It|Such|Nothing|Each|Any|Which)(?![A-Za-z\-])"
 
 _DEFINITION_PATTERNS = (
     # The term "customer" means ...
