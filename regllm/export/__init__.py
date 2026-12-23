@@ -45,6 +45,7 @@ def export(
     out_dir: str | Path,
     split: str = "all",
     ignore_limits: bool = False,
+    verdict_gate: bool = False,
 ) -> ExportContext:
     """Write ``records`` for ``target`` into ``out_dir``; returns the export context."""
     if split not in EXPORT_SPLITS:
@@ -52,8 +53,17 @@ def export(
     if not records:
         raise ExportError("no records to export")
     spec = get_target(target)
+    if verdict_gate and not spec.has_grader:
+        graded = ", ".join(sorted(t.name for t in _ALL if t.has_grader))
+        raise ExportError(
+            f"--verdict-gate: target {spec.name} writes no grader; it applies to: {graded}"
+        )
     ctx = ExportContext(
-        records=list(records), out_dir=Path(out_dir), split=split, ignore_limits=ignore_limits
+        records=list(records),
+        out_dir=Path(out_dir),
+        split=split,
+        ignore_limits=ignore_limits,
+        verdict_gate=verdict_gate,
     )
     ctx.out_dir.mkdir(parents=True, exist_ok=True)
     # Snapshot existing files so we can warn about leftovers from an earlier

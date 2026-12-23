@@ -178,8 +178,8 @@ def write_rlft(ctx: ExportContext) -> None:
         ctx.write_jsonl(name, (rlft_row(r) for r in recs), recs)
         names.append(name)
     require_rows(ctx, "vertex-gemini-rlft", len(names))
-    ctx.write_text("reward.py", vertex_evaluate_source())
-    ctx.write_text("cloud_run/main.py", vertex_cloud_run_source())
+    ctx.write_text("reward.py", vertex_evaluate_source(ctx.verdict_gate))
+    ctx.write_text("cloud_run/main.py", vertex_cloud_run_source(ctx.verdict_gate))
     ctx.write_text("cloud_run/requirements.txt", "# standard library only\n")
     ctx.write_text("cloud_run/Procfile", "web: python main.py\n")
     ctx.finish(
@@ -234,5 +234,6 @@ TARGETS = [
         "vertex",
         "Vertex AI Gemini RLFT (pre-GA): references JSONL + evaluate() reward + Cloud Run",
         write_rlft,
+        has_grader=True,
     ),
 ]

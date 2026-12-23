@@ -9,7 +9,7 @@ import pytest
 
 from regllm.environments import response_text
 from regllm.evaluate import evaluate
-from regllm.export import export
+from regllm.export import TARGETS, ExportError, export
 from regllm.export.grader_files import (
     mlflow_scorer_source,
     openai_python_grader_source,
@@ -31,6 +31,11 @@ def records():
     return build([LocalTextAdapter(root)]).records
 
 
+@pytest.fixture(params=[False, True], ids=["default", "verdict-gate"])
+def gate(request):
+    return request.param
+
+
 def answers(record):
     """A spread of answers: perfect, empty, wrong verdict, citation only, partial."""
     out = [
@@ -47,10 +52,10 @@ def answers(record):
     return out
 
 
-def cases(records):
+def cases(records, gate=False):
     for r in records:
         for a in answers(r):
-            yield r, a, grade(r, a)
+            yield r, a, grade(r, a, verdict_gate=gate)
 
 
 def test_core_source_is_standard_library_only():
@@ -62,15 +67,15 @@ def test_core_source_is_standard_library_only():
     assert "regllm" not in imports
 
 
-def test_core_parity(records):
-    core = load_module(scoring_core_source())
-    for r, a, expected in cases(records):
+def test_core_parity(records, gate):
+    core = load_module(scoring_core_source(gate))
+    for r, a, expected in cases(records, gate):
         assert core.score(r.task, r.reference, r.citations, a) == expected.to_dict()
 
 
-def test_openai_python_grader_parity(records):
-    mod = load_module(openai_python_grader_source())
-    for r, a, expected in cases(records):
+def test_openai_python_grader_parity(records, gate):
+    mod = load_module(openai_python_grader_source(gate))
+    for r, a, expected in cases(records, gate):
         item = {"reference": r.reference, "citations": r.citations, "task": r.task}
         assert mod.grade({"output_text": a}, item) == expected.score
 
@@ -85,16 +90,16 @@ def test_rft_grader_json_reads_exported_rows(records, tmp_path):
         assert mod.grade({"output_text": r.reference}, item) == grade(r, r.reference).score
 
 
-def test_trl_reward_parity(records):
-    mod = load_module(trl_reward_source())
-    rs, ans = zip(*[(r, a) for r, a, _ in cases(records)], strict=True)
+def test_trl_reward_parity(records, gate):
+    mod = load_module(trl_reward_source(gate))
+    rs, ans = zip(*[(r, a) for r, a, _ in cases(records, gate)], strict=True)
     kwargs = {
         "reference": [r.reference for r in rs],
         "citations": [r.citations for r in rs],
         "task": [r.task for r in rs],
         "prompts": [r.messages for r in rs],
     }
-    expected = [grade(r, a).score for r, a in zip(rs, ans, strict=True)]
+    expected = [grade(r, a, verdict_gate=gate).score for r, a in zip(rs, ans, strict=True)]
     assert mod.regllm_reward(list(ans), **kwargs) == expected
     conversational = [[{"role": "assistant", "content": a}] for a in ans]
     assert mod.regllm_reward(conversational, **kwargs) == expected
@@ -139,19 +144,19 @@ def test_trl_reward_scores_a_completion_without_an_assistant_turn_as_empty(recor
     assert round(reward[0], 4) == report.overall["score"]
 
 
-def test_mlflow_scorer_parity_without_mlflow(records):
+def test_mlflow_scorer_parity_without_mlflow(records, gate):
     assert importlib.util.find_spec("mlflow") is None
-    mod = load_module(mlflow_scorer_source())
-    for r, a, expected in cases(records):
+    mod = load_module(mlflow_scorer_source(gate))
+    for r, a, expected in cases(records, gate):
         exp = {"reference": r.reference, "citations": r.citations, "task": r.task}
         assert mod.regllm_score(outputs=a, expectations=exp) == expected.score
         assert mod.regllm_score(outputs={"response": a}, expectations=exp) == expected.score
 
 
-def test_vertex_rewards_parity(records):
-    ev = load_module(vertex_evaluate_source())
-    run = load_module(vertex_cloud_run_source(), "regllm_cloud_run")
-    for r, a, expected in cases(records):
+def test_vertex_rewards_parity(records, gate):
+    ev = load_module(vertex_evaluate_source(gate))
+    run = load_module(vertex_cloud_run_source(gate), "regllm_cloud_run")
+    for r, a, expected in cases(records, gate):
         example = {
             "contents": [],
             "references": {
@@ -168,8 +173,9 @@ def test_vertex_rewards_parity(records):
 
 
 @pytest.fixture
-def lambda_dir(records, tmp_path, monkeypatch):
-    export(records, "bedrock-rft", tmp_path, ignore_limits=True)
+def lambda_dir(records, tmp_path, monkeypatch, request):
+    gate = "gate" in request.fixturenames and request.getfixturevalue("gate")
+    export(records, "bedrock-rft", tmp_path, ignore_limits=True, verdict_gate=gate)
     path = tmp_path / "lambda_grader"
     monkeypatch.syspath_prepend(str(path))
     yield path
@@ -198,13 +204,13 @@ def bedrock_event(pairs):
     return event
 
 
-def test_bedrock_lambda_parity(records, lambda_dir):
+def test_bedrock_lambda_parity(records, lambda_dir, gate):
     handler = importlib.import_module("handler")
     pairs = [(r, a) for r, a, _ in cases(records)]
     out = handler.lambda_handler(bedrock_event(pairs), None)
     assert len(out) == len(pairs)
     for i, ((r, a), res) in enumerate(zip(pairs, out, strict=True)):
-        expected = grade(r, a)
+        expected = grade(r, a, verdict_gate=gate)
         assert res["id"] == f"s{i}"
         assert res["aggregate_reward_score"] == expected.score
         metrics = {m["name"]: m for m in res["metrics_list"]}
@@ -277,3 +283,44 @@ def test_string_citations_score_the_same_in_eval_and_export(citations, answer, c
     assert exported == grade(record, answer).to_dict()
     assert report["overall"]["citation"] == cited
     assert report["overall"]["score"] == pytest.approx(exported["score"], abs=1e-4)
+
+
+def test_verdict_gate_zeroes_a_flipped_verdict_in_every_exported_grader(records, tmp_path):
+    record = next(r for r in records if r.task == "compliance_check" and r.split == "eval")
+    flipped = reverse_verdict(record.reference)
+    assert grade(record, flipped).score == 0.6
+
+    for target in sorted(t.name for t in TARGETS.values() if t.has_grader):
+        out = tmp_path / target
+        export(records, target, out, ignore_limits=True, verdict_gate=True)
+        assert "## Verdict gate" in (out / "README.md").read_text(encoding="utf-8")
+        sources = [p.read_text(encoding="utf-8") for p in out.rglob("*.py")]
+        graders = [src for src in sources if "def score(" in src]
+        assert graders, target
+        for src in graders:
+            score = load_module(src).score
+            assert score(record.task, record.reference, record.citations, flipped)["score"] == 0.0
+
+
+def test_verdict_gate_is_rejected_by_targets_without_a_grader(records, tmp_path):
+    for name, target in TARGETS.items():
+        out = tmp_path / name
+        export(records, name, out, ignore_limits=True)
+        files = [p.read_text(encoding="utf-8") for p in out.rglob("*") if p.is_file()]
+        assert target.has_grader == any("VERDICT_GATE = False" in f for f in files), name
+        if not target.has_grader:
+            with pytest.raises(ExportError, match=f"target {name} writes no grader"):
+                export(records, name, tmp_path / "gated", verdict_gate=True)
+    assert not (tmp_path / "gated").exists()
+
+
+def test_verdict_gate_changes_the_rubric_of_model_judged_graders(records, tmp_path):
+    for gate in (False, True):
+        for target, file in (
+            ("azure-foundry-rft", "grader_score_model.json"),
+            ("bedrock-rft", "lambda_grader/rlaif_handler.py"),
+        ):
+            out = tmp_path / f"{target}-{gate}"
+            export(records, target, out, ignore_limits=True, verdict_gate=gate)
+            text = (out / file).read_text(encoding="utf-8")
+            assert ("does not open with the same verdict, the score is 0" in text) == gate

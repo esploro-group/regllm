@@ -5,6 +5,7 @@ import pytest
 from regllm.cli import main
 from regllm.errors import RegllmError
 from regllm.evaluate import ANSWER_KEYS, ID_KEYS, evaluate
+from regllm.export.preference import reverse_verdict
 from regllm.graders import grade
 from regllm.schema import read_records
 
@@ -134,3 +135,28 @@ def test_cli_export_errors(built, tmp_path, capsys):
     assert rc == 0
     with pytest.raises(SystemExit):
         main(["export", str(built), "--to", "cohere", "-o", str(tmp_path / "c")])
+
+
+def test_eval_verdict_gate_flag(built, tmp_path, capsys):
+    records = read_records(built / "records.jsonl")
+    record = next(r for r in records if r.task == "compliance_check")
+    preds = tmp_path / "preds.jsonl"
+    preds.write_text(
+        json.dumps({"id": record.id, "answer": reverse_verdict(record.reference)}), encoding="utf-8"
+    )
+    args = ["eval", str(preds), "--records", str(built), "--json"]
+    scores = []
+    for flags in ([], ["--verdict-gate"]):
+        capsys.readouterr()
+        assert main([*args, *flags]) == 0
+        scores.append(json.loads(capsys.readouterr().out)["overall"]["score"])
+    assert scores == [0.6, 0.0]
+
+
+def test_export_verdict_gate_flag(built, tmp_path, capsys):
+    out = tmp_path / "grpo"
+    args = ["export", str(built), "--verdict-gate"]
+    assert main([*args, "--to", "trl-grpo", "-o", str(out)]) == 0
+    assert "VERDICT_GATE = True" in (out / "reward.py").read_text(encoding="utf-8")
+    assert main([*args, "--to", "trl-sft", "-o", str(tmp_path / "sft")]) == 1
+    assert "target trl-sft writes no grader" in capsys.readouterr().err

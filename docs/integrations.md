@@ -101,6 +101,14 @@ The score is in [0, 1]:
 
 Tasks without a verdict split the weight between citation and grounding.
 
+By default an answer with the wrong verdict can still score up to 0.6. To score
+it 0 instead, pass `--verdict-gate` to `regllm export` and to `regllm eval`. A
+compliance-check answer whose Yes/No verdict is wrong or missing then scores 0,
+whatever its citation and grounding; other tasks score the same as before. The
+setting is the `VERDICT_GATE` constant in each generated grader. The
+model-judged graders get the same rule as an instruction in their rubric, so
+there it depends on the judge. Targets that write no grader reject the flag.
+
 | File | Platform contract |
 | --- | --- |
 | `azure-foundry-rft/grader.json` | `{"type": "python", "source": ...}` with `grade(sample, item) -> float`; `item` is the row, `sample["output_text"]` is the answer |
@@ -288,6 +296,7 @@ Docs: https://mlflow.org/docs/latest/genai/eval-monitor/scorers/custom/
 ```bash
 regllm eval predictions.jsonl --records out/records.jsonl
 regllm eval predictions.jsonl --records out/records.jsonl --json
+regllm eval predictions.jsonl --records out/records.jsonl --verdict-gate   # wrong verdict scores 0
 ```
 
 The output gives the count and the mean score, citation, grounding and

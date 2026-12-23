@@ -29,6 +29,14 @@ from regllm.schema import Record
 EXPORT_SPLITS = ("train", "eval", "all")
 PROVENANCE_FILE = "provenance.jsonl"
 
+VERDICT_GATE_README = """## Verdict gate
+
+This export was written with `--verdict-gate`. For Yes/No compliance checks, the
+grader scores an answer with a wrong or missing verdict as 0, whatever its
+citation and grounding. Other tasks are not affected. Pass `--verdict-gate` to
+`regllm eval` too, so that its scores match this grader.
+"""
+
 
 class ExportError(RegllmError):
     """An export cannot produce a valid upload for the target service."""
@@ -41,6 +49,8 @@ class ExportContext:
     split: str = "all"
     #: Write files even when a service's documented record limits are not met.
     ignore_limits: bool = False
+    #: Generated graders score a wrong Yes/No verdict as 0.
+    verdict_gate: bool = False
     written: list[Path] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     _provenance: list[dict[str, Any]] = field(default_factory=list)
@@ -111,6 +121,8 @@ class ExportContext:
     def finish(self, readme: str) -> None:
         if self._provenance:
             self.write_jsonl(PROVENANCE_FILE, self._provenance)
+        if self.verdict_gate:
+            readme = readme.rstrip() + "\n\n" + VERDICT_GATE_README
         self.write_text("README.md", readme.rstrip() + "\n")
 
 
@@ -121,6 +133,8 @@ class Target:
     summary: str
     write: Callable[[ExportContext], None]
     aliases: tuple[str, ...] = ()
+    #: Whether the target writes a regllm grader, so grader options apply to it.
+    has_grader: bool = False
 
 
 # ----------------------------------------------------------------- row helpers

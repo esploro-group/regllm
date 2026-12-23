@@ -341,6 +341,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="write files even when the service's documented record limits are not met",
     )
+    e.add_argument(
+        "--verdict-gate",
+        action="store_true",
+        help="exported graders score a wrong or missing Yes/No verdict in a compliance check as 0",
+    )
 
     ev = sub.add_parser("eval", help="score a model's answers against the records")
     ev.add_argument(
@@ -350,6 +355,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     ev.add_argument("--records", type=Path, required=True, help="records JSONL or build directory")
     ev.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    ev.add_argument(
+        "--verdict-gate",
+        action="store_true",
+        help="score a wrong or missing Yes/No verdict in a compliance check as 0",
+    )
     return parser
 
 
@@ -518,7 +528,14 @@ def _cmd_export(args: argparse.Namespace) -> int:
     _warn_position(
         [r for r in records if args.split == "all" or r.split == args.split], "exporting"
     )
-    ctx = export(records, args.to, args.out, split=args.split, ignore_limits=args.ignore_limits)
+    ctx = export(
+        records,
+        args.to,
+        args.out,
+        split=args.split,
+        ignore_limits=args.ignore_limits,
+        verdict_gate=args.verdict_gate,
+    )
     print(f"target:     {args.to}")
     print(f"written to: {ctx.out_dir}")
     for path in ctx.written:
@@ -531,7 +548,7 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     records = _load_records(args.records)
     if not args.predictions.is_file():
         raise RegllmError(f"predictions file not found: {args.predictions}")
-    report = evaluate(records, iter_jsonl(args.predictions))
+    report = evaluate(records, iter_jsonl(args.predictions), verdict_gate=args.verdict_gate)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
         return 0

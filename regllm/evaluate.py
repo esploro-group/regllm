@@ -73,8 +73,13 @@ def _summary(grades: list[Grade]) -> dict[str, Any]:
     }
 
 
-def evaluate(records: list[Record], predictions: Iterable[dict[str, Any]]) -> EvalReport:
-    """Score every prediction against the record with the same id."""
+def evaluate(
+    records: list[Record], predictions: Iterable[dict[str, Any]], *, verdict_gate: bool = False
+) -> EvalReport:
+    """Score every prediction against the record with the same id.
+
+    ``verdict_gate`` is passed to :func:`regllm.graders.grade`.
+    """
     by_id = {r.id: r for r in records}
     grades: dict[str, list[Grade]] = defaultdict(list)
     seen: set[str] = set()
@@ -89,7 +94,7 @@ def evaluate(records: list[Record], predictions: Iterable[dict[str, Any]]) -> Ev
             raise RegllmError(f"prediction {lineno}: duplicate answer for {rid!r}")
         seen.add(rid)
         answer = _answer_text(_field(row, ANSWER_KEYS, "answer", lineno))
-        grades[record.task].append(grade(record, answer))
+        grades[record.task].append(grade(record, answer, verdict_gate=verdict_gate))
     if not seen:
         raise RegllmError("no predictions to score")
     report = EvalReport(scored=len(seen))

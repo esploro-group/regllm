@@ -62,7 +62,7 @@ def write_snowflake(ctx: ExportContext) -> None:
         ctx.write_jsonl(f"cortex_training/grpo_{stem}.jsonl", (trl_grpo_row(r) for r in recs), recs)
         names.append(stem)
     require_rows(ctx, "snowflake", len(names))
-    ctx.write_text("cortex_training/reward.py", trl_reward_source())
+    ctx.write_text("cortex_training/reward.py", trl_reward_source(ctx.verdict_gate))
     val = "validation" in names
     val_query = ",\n  'SELECT prompt, completion FROM regllm_validation'" if val else ""
     ctx.finish(
@@ -147,7 +147,7 @@ def write_mlflow(ctx: ExportContext) -> None:
             "(use --split eval or --split all)"
         )
     ctx.write_jsonl("eval_mlflow.jsonl", (mlflow_row(r) for r in recs), recs)
-    ctx.write_text("mlflow_scorer.py", mlflow_scorer_source())
+    ctx.write_text("mlflow_scorer.py", mlflow_scorer_source(ctx.verdict_gate))
     ctx.finish(
         f"""# MLflow GenAI evaluation (Databricks)
 
@@ -188,12 +188,14 @@ TARGETS = [
         "snowflake",
         "Cortex FINETUNE prompt/completion CSV+JSONL and Cortex Training chat/GRPO files",
         write_snowflake,
+        has_grader=True,
     ),
     Target(
         "mlflow",
         "mlflow",
         "MLflow GenAI eval rows + @scorer over the scoring core (Databricks)",
         write_mlflow,
+        has_grader=True,
         aliases=("databricks",),
     ),
 ]

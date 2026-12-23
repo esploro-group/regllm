@@ -44,9 +44,11 @@ Run the custom model on the eval records, save its answers as
 
 
 def write_lambda(ctx: ExportContext) -> None:
-    ctx.write_text("lambda_grader/regllm_scoring.py", bedrock_scoring_module_source())
+    ctx.write_text(
+        "lambda_grader/regllm_scoring.py", bedrock_scoring_module_source(ctx.verdict_gate)
+    )
     ctx.write_text("lambda_grader/handler.py", BEDROCK_RLVR_HANDLER)
-    ctx.write_text("lambda_grader/rlaif_handler.py", bedrock_rlaif_handler_source())
+    ctx.write_text("lambda_grader/rlaif_handler.py", bedrock_rlaif_handler_source(ctx.verdict_gate))
 
 
 def rft_row(record) -> dict:
@@ -298,12 +300,14 @@ TARGETS = [
         "bedrock",
         "Bedrock RFT JSONL (reference_answer) + reward Lambda (RLVR and RLAIF)",
         write_rft,
+        has_grader=True,
     ),
     Target(
         "bedrock-nova",
         "bedrock",
         "Nova Converse SFT + DPO JSONL (bedrock-conversation-2024) + reward Lambda",
         write_nova,
+        has_grader=True,
         aliases=("bedrock-sft",),
     ),
     Target(

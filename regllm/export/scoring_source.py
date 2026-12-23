@@ -12,6 +12,8 @@ The generated module exposes one entry point::
 
     score(task, reference, citations, answer) -> dict
         # {"score", "citation", "grounding", "verdict"}
+
+Its ``VERDICT_GATE`` constant is the ``verdict_gate`` setting it passes to ``grade``.
 """
 
 from __future__ import annotations
@@ -51,16 +53,22 @@ _regllm_grade = grade
 
 def score(task, reference, citations, answer):
     """Score ``answer`` exactly as ``regllm.graders.grade`` does; returns a dict."""
-    return _regllm_grade(Record(task, reference, citations), answer or "").to_dict()
+    record = Record(task, reference, citations)
+    return _regllm_grade(record, answer or "", verdict_gate=VERDICT_GATE).to_dict()
 # --- end of regllm scoring core ---
 '''
 
 
-def scoring_core_source() -> str:
-    """Return the scoring core as standalone Python source (standard library only)."""
+def scoring_core_source(verdict_gate: bool = False) -> str:
+    """Return the scoring core as standalone Python source (standard library only).
+
+    ``verdict_gate`` fixes the setting that the generated ``score`` uses.
+    """
     parts = [
         _HEADER,
         f"WEIGHTS = {graders.WEIGHTS!r}",
+        "# True: a wrong or missing Yes/No verdict scores 0 (regllm export --verdict-gate).\n"
+        f"VERDICT_GATE = {bool(verdict_gate)}",
         f"_YES_NO = re.compile({graders._YES_NO.pattern!r}, {int(graders._YES_NO.flags)})",
         "",
         _RECORD_SHIM,

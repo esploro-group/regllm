@@ -100,13 +100,17 @@ def verdict_score(record: Record, answer: str) -> float | None:
     return 1.0 if given.group(1).lower() == expected.group(1).lower() else 0.0
 
 
-def grade(record: Record, answer: str) -> Grade:
+def grade(record: Record, answer: str, *, verdict_gate: bool = False) -> Grade:
     """Score ``answer`` against ``record``.
 
     For compliance checks the verdict carries most of the weight. A wrong
     verdict caps the score at the citation and grounding share, and an answer
     that names no citation loses the citation share. For other tasks the
     verdict weight is spread over citation and grounding.
+
+    With ``verdict_gate``, an answer whose verdict is wrong or missing scores 0
+    whatever its citation and grounding. Those components are still reported,
+    and tasks without a verdict are not affected.
     """
     answer = answer or ""
     citation = citation_score(record, answer)
@@ -115,6 +119,8 @@ def grade(record: Record, answer: str) -> Grade:
     if verdict is None:
         total = WEIGHTS["citation"] + WEIGHTS["grounding"]
         score = (WEIGHTS["citation"] * citation + WEIGHTS["grounding"] * grounding) / total
+    elif verdict_gate and verdict == 0:
+        score = 0.0
     else:
         score = (
             WEIGHTS["verdict"] * verdict

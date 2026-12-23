@@ -139,7 +139,7 @@ def write_trl_grpo(ctx: ExportContext) -> None:
         ctx.write_jsonl(name, (trl_grpo_row(r) for r in recs), recs)
         names.append(name)
     require_rows(ctx, "trl-grpo", len(names))
-    ctx.write_text("reward.py", trl_reward_source())
+    ctx.write_text("reward.py", trl_reward_source(ctx.verdict_gate))
     ctx.finish(
         f"""# TRL GRPO with the regllm reward
 
@@ -378,6 +378,7 @@ TARGETS = [
         "trl",
         "TRL GRPO prompts + reward.py (regllm_reward over the scoring core)",
         write_trl_grpo,
+        has_grader=True,
     ),
     Target("together", "together", "Together AI SFT + DPO JSONL", write_together),
     Target(

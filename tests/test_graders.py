@@ -34,6 +34,22 @@ def test_wrong_verdict_loses_verdict_share():
     assert g.score <= WEIGHTS["citation"] + WEIGHTS["grounding"]
 
 
+@pytest.mark.parametrize("opening", ["Yes.", "Perhaps."])
+def test_verdict_gate_scores_a_wrong_or_missing_verdict_zero(opening):
+    r = _rec("compliance_check", "No. 17 CFR 240.10b-5 states: it is unlawful to employ any device")
+    answer = opening + " 17 CFR 240.10b-5 states: it is unlawful to employ any device"
+    plain, gated = grade(r, answer), grade(r, answer, verdict_gate=True)
+    assert plain.score == 0.6 and gated.score == 0.0
+    assert (gated.citation, gated.grounding, gated.verdict) == (1.0, 1.0, 0.0)
+
+
+def test_verdict_gate_leaves_right_verdicts_and_other_tasks_alone():
+    text = "17 CFR 240.10b-5 states: it is unlawful to employ any device"
+    check = _rec("compliance_check", "No. " + text)
+    for r, answer in ((check, check.reference), (check, "No."), (_rec("qa", text), "Yes. " + text)):
+        assert grade(r, answer, verdict_gate=True) == grade(r, answer)
+
+
 def test_qa_without_citation_scores_below_with_citation():
     r = _rec("qa", "17 CFR 240.10b-5 requires: no manipulative or deceptive device")
     with_c = grade(r, "17 CFR 240.10b-5: no manipulative or deceptive device")

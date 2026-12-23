@@ -25,7 +25,7 @@ from regllm.export.base import (
     require_rows,
     split_file_names,
 )
-from regllm.export.grader_files import RUBRIC, openai_python_grader_source
+from regllm.export.grader_files import openai_python_grader_source, rubric
 from regllm.export.preference import openai_dpo_row, write_pair_files
 
 #: Grader model for the score_model alternative; change it to a model deployed
@@ -129,18 +129,18 @@ def rft_row(record) -> dict:
     }
 
 
-def python_grader(name: str = "regllm") -> dict:
-    return {"type": "python", "name": name, "source": openai_python_grader_source()}
+def python_grader(name: str = "regllm", verdict_gate: bool = False) -> dict:
+    return {"type": "python", "name": name, "source": openai_python_grader_source(verdict_gate)}
 
 
-def score_model_grader(model: str = RUBRIC_GRADER_MODEL) -> dict:
+def score_model_grader(model: str = RUBRIC_GRADER_MODEL, verdict_gate: bool = False) -> dict:
     return {
         "type": "score_model",
         "name": "regllm_rubric",
         "model": model,
         "range": [0, 1],
         "input": [
-            {"role": "system", "content": RUBRIC},
+            {"role": "system", "content": rubric(verdict_gate)},
             {
                 "role": "user",
                 "content": (
@@ -160,9 +160,10 @@ def write_rft(ctx: ExportContext) -> None:
         ctx.write_jsonl(name, (rft_row(r) for r in recs), recs)
         names.append(name)
     require_rows(ctx, "azure-foundry-rft", len(names))
-    grader = python_grader()
+    grader = python_grader(verdict_gate=ctx.verdict_gate)
     ctx.write_text("grader.json", json.dumps(grader, indent=2) + "\n")
-    ctx.write_text("grader_score_model.json", json.dumps(score_model_grader(), indent=2) + "\n")
+    judged = score_model_grader(verdict_gate=ctx.verdict_gate)
+    ctx.write_text("grader_score_model.json", json.dumps(judged, indent=2) + "\n")
     ctx.write_text("grader.py", grader["source"])
     ctx.finish(
         f"""# Azure AI Foundry reinforcement fine-tuning (RFT)
@@ -225,6 +226,7 @@ TARGETS = [
         "azure-foundry",
         "Azure AI Foundry RFT: prompts + python grader (scoring core) + score_model rubric",
         write_rft,
+        has_grader=True,
         aliases=("openai-compatible-rft", "azure-openai-rft"),
     ),
 ]

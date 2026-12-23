@@ -19,6 +19,10 @@ RUBRIC = (
     "invented requirements.\n"
     "An answer that contradicts the provision scores at most 0.3."
 )
+RUBRIC_VERDICT_GATE = (
+    "\nException: if the reference answer to a compliance_check opens with Yes or No and the "
+    "answer does not open with the same verdict, the score is 0, whatever else it gets right."
+)
 
 RUBRIC_INPUT = (
     "Task type: {task}\nCitations: {citations}\n\nReference answer:\n{reference}\n\n"
@@ -27,14 +31,19 @@ RUBRIC_INPUT = (
 )
 
 
-def _module(doc: str, body: str) -> str:
-    return f'"""{doc}"""\n\n' + scoring_core_source() + "\n\n" + body.lstrip("\n")
+def rubric(verdict_gate: bool = False) -> str:
+    """The rubric for model-judged graders."""
+    return RUBRIC + RUBRIC_VERDICT_GATE if verdict_gate else RUBRIC
+
+
+def _module(doc: str, body: str, verdict_gate: bool) -> str:
+    return f'"""{doc}"""\n\n' + scoring_core_source(verdict_gate) + "\n\n" + body.lstrip("\n")
 
 
 # ------------------------------------------------------------ OpenAI / Azure
 
 
-def openai_python_grader_source() -> str:
+def openai_python_grader_source(verdict_gate: bool = False) -> str:
     """Body of the OpenAI ``python`` grader (``grade(sample, item) -> float``).
 
     Docs: https://platform.openai.com/docs/guides/graders (Python graders).
@@ -50,13 +59,14 @@ def grade(sample, item):
     result = score(item.get("task"), item.get("reference"), item.get("citations"), answer)
     return float(result["score"])
 """,
+        verdict_gate,
     )
 
 
 # ------------------------------------------------------------------ TRL GRPO
 
 
-def trl_reward_source() -> str:
+def trl_reward_source(verdict_gate: bool = False) -> str:
     return _module(
         """regllm reward function for TRL GRPOTrainer.
 
@@ -100,13 +110,14 @@ def regllm_reward(completions, **kwargs):
         for c, ref, cits, task in zip(completions, references, citations, tasks)
     ]
 ''',
+        verdict_gate,
     )
 
 
 # ------------------------------------------------------------------ MLflow
 
 
-def mlflow_scorer_source() -> str:
+def mlflow_scorer_source(verdict_gate: bool = False) -> str:
     return _module(
         """regllm scorer for MLflow GenAI evaluation (Databricks).
 
@@ -155,6 +166,7 @@ def regllm_score(outputs, expectations):
     )
     return float(result["score"])
 ''',
+        verdict_gate,
     )
 
 
@@ -216,10 +228,11 @@ def regllm_rewards(sample):
 """
 
 
-def bedrock_scoring_module_source() -> str:
+def bedrock_scoring_module_source(verdict_gate: bool = False) -> str:
     return _module(
         "regllm scoring core and Bedrock sample helpers (generated; do not edit).",
         BEDROCK_SHARED,
+        verdict_gate,
     )
 
 
@@ -332,8 +345,8 @@ def lambda_handler(event, context=None, client=None):
 '''
 
 
-def bedrock_rlaif_handler_source() -> str:
-    return BEDROCK_RLAIF_HANDLER.replace("__RUBRIC__", repr(RUBRIC)).replace(
+def bedrock_rlaif_handler_source(verdict_gate: bool = False) -> str:
+    return BEDROCK_RLAIF_HANDLER.replace("__RUBRIC__", repr(rubric(verdict_gate))).replace(
         "__PROMPT__", repr(RUBRIC_INPUT)
     )
 
@@ -374,7 +387,7 @@ def evaluate(example, response):
 '''
 
 
-def vertex_evaluate_source() -> str:
+def vertex_evaluate_source(verdict_gate: bool = False) -> str:
     return _module(
         """regllm reward for Vertex AI Gemini reinforcement fine-tuning (code execution reward).
 
@@ -384,10 +397,11 @@ Paste this file into the reward editor or upload it. Contract
 (ProtoJSON, camelCase) and ``response`` is a Gemini ``Content`` object.
 """,
         VERTEX_EVALUATE,
+        verdict_gate,
     )
 
 
-def vertex_cloud_run_source() -> str:
+def vertex_cloud_run_source(verdict_gate: bool = False) -> str:
     return _module(
         """regllm reward service for Vertex AI Gemini RLFT (Cloud Run reward).
 
@@ -424,4 +438,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     HTTPServer(("", int(os.environ.get("PORT", "8080"))), Handler).serve_forever()
 """,
+        verdict_gate,
     )
