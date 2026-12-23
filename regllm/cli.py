@@ -283,8 +283,25 @@ def _parser() -> argparse.ArgumentParser:
     b.add_argument(
         "--eval-fraction",
         type=float,
-        default=0.2,
-        help="share of provisions held out as eval (default: 0.2)",
+        default=None,
+        help="share of provisions held out as eval (default: 0.2); with --split-by time, "
+        "the share of records after the time cut-off; with --split-by group:<field>, "
+        "the share of groups held out; cannot be combined with --split-at",
+    )
+    b.add_argument(
+        "--split-by",
+        default="citation",
+        metavar="MODE",
+        help="how train/eval splits are assigned: citation (default; stable hash per "
+        "provision), time (ordered by metadata['timestamp']) or group:<metadata field> "
+        "(records sharing that value stay in the same split)",
+    )
+    b.add_argument(
+        "--split-at",
+        default=None,
+        metavar="DATE",
+        help="with --split-by time: ISO 8601 date or datetime; records before it are train "
+        "and records at or after it are eval",
     )
     b.add_argument(
         "--max-items",
@@ -376,7 +393,7 @@ def _check_out_dir(path: Path) -> None:
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
-    if not 0 <= args.eval_fraction < 1:
+    if args.eval_fraction is not None and not 0 <= args.eval_fraction < 1:
         raise ValueError(
             f"--eval-fraction must be at least 0 and less than 1, got {args.eval_fraction}"
         )
@@ -389,6 +406,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
             max_items_per_template=args.max_items,
         ),
         eval_fraction=args.eval_fraction,
+        split_by=args.split_by,
+        split_at=args.split_at,
         llm_model=args.llm_model,
         llm_max_failures=args.llm_max_failures,
     )

@@ -30,11 +30,35 @@ as JSON Lines.
 | `reference` | Reference answer for training or grading |
 | `citations` | Provision ids the record is grounded in (at least one) |
 | `provenance` | `provision_id -> sha256:<hex>` of the [provision text](#provision-hashes) after Unicode NFC and whitespace normalization |
-| `split` | `train` or `eval`; assigned per provision so eval provisions never appear in train |
+| `split` | `train` or `eval`; assigned per provision by default, or by time order or group with `--split-by` (see [Splits](#splits)) |
 | `generator` | `template` or `llm:<model>` |
 | `difficulty` | Optional integer 1 to 5 |
-| `metadata` | Template name and version, jurisdiction, regulator, source URLs, `position`, and `language` / `translation` when the cited provisions record them |
+| `metadata` | Template name and version, jurisdiction, regulator, source URLs, `position`, and `language` / `translation` when the cited provisions record them; `timestamp` for time-ordered records, plus any group fields used with `--split-by group:<field>` |
 | `schema_version` | Currently `1` |
+
+## Splits
+
+`regllm build --split-by` chooses how records are split:
+
+- `citation` (default): each provision is hashed to train or eval, and a record
+goes to eval if any provision it cites is held out, so no held-out provision
+appears in a training record.
+- `time`: records are ordered by `metadata["timestamp"]`, an ISO 8601 date or
+datetime parsed with `datetime.fromisoformat` (a bare date counts as midnight;
+a trailing `Z` is accepted). With `--split-at DATE`, records before the cut-off
+are train and records at or after it are eval, so a record exactly at the
+cut-off goes to eval. Without `--split-at`, `--eval-fraction` picks the time
+cut-off closest to that share of records, never splitting records that share a
+timestamp, so no eval record is earlier than any train record. Records missing
+a valid timestamp or mixing timezone-aware and naive values fail the build with
+the count and the first few record ids; a cut-off that leaves train or eval
+empty is also an error.
+- `group:<field>`: every record sharing a value of `metadata[<field>]` goes to
+the same split, chosen by a stable hash of that value. A missing or non-scalar
+field value fails the build with the count and the first few record ids, and a
+single group value (nothing to split) is an error.
+
+`--split-at` cannot be combined with `--eval-fraction`.
 
 ## Provision hashes
 

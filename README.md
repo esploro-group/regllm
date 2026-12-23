@@ -280,10 +280,12 @@ regllm eval predictions.jsonl --records out/records.jsonl  # score per task
 | --- | --- | --- |
 | `--templates` | `requirement_qa,definition,compliance_check,comparison` | Comma-separated list of record types to generate |
 | `--closed-book` | Off | Leave the provision text out of prompts |
-| `--eval-fraction` | `0.2` | Set the share of provisions held out for evaluation |
+| `--eval-fraction` | `0.2` | Set the share of provisions held out for evaluation (with `--split-by`, the share of records or groups) |
 | `--max-items` | `3` | Cap definition and compliance-check items per provision |
+| `--split-by` | `citation` | How splits are assigned: `citation` (per provision), `time` (in `metadata["timestamp"]` order) or `group:<metadata field>` (records sharing a value stay in one split) |
+| `--split-at` | Off | With `--split-by time`: ISO 8601 cut-off; earlier records are train, the cut-off and later are eval (cannot be combined with `--eval-fraction`) |
 
-Splits are assigned per provision so that no held-out provision appears in a training record.
+By default splits are assigned per provision so that no held-out provision appears in a training record. `--split-by time` puts no eval record before any train record: a record whose timestamp equals `--split-at` goes to eval, and the `--eval-fraction` quantile never splits records sharing a timestamp. `--split-by group:<field>` never splits records that share `metadata[<field>]`. Missing or malformed timestamps and missing group fields fail the build with the count and first record ids; a cut-off or group value that leaves one split empty is an error.
 
 ```bash
 uv run regllm build examples/corpus --templates requirement_qa,compliance_check --closed-book -o out

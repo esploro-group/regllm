@@ -7,6 +7,7 @@ All notable changes to this project are recorded here.
 ### Added
 
 - `regllm export --to pydantic-evals` writes the eval split as a Pydantic Evals `Dataset` file and `RegllmScore`, an `Evaluator` that scores exactly like `regllm.graders.grade`, so a Pydantic AI agent can be scored with `dataset.evaluate(...)` (#175).
+- `regllm build --split-by time|group:<field>` assigns train/eval splits in `metadata["timestamp"]` order (with `--split-at DATE` or an `--eval-fraction` quantile that never splits equal timestamps) or keeps every record sharing a `metadata[<field>]` value in the same split. Missing or malformed timestamps and group fields, empty splits and a single group fail clearly; the default citation split is unchanged (#81).
 - The README quickstart includes the uv install and `git clone` steps, and explains why the sample answers score 0.497 (#171).
 - Compliance-check grading can score a wrong Yes/No verdict as 0 with `--verdict-gate` (#174).
 - The README documents the `regllm build` options `--templates`, `--closed-book`, `--eval-fraction` and `--max-items`, and that the train/eval split is per provision (#158).
