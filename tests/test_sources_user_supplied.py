@@ -227,4 +227,3 @@ def test_cli_help_documents_sources(capsys, command):
     for name in SOURCES:
         assert name in out
     assert "03:00 and 07:00 Singapore Time" in out
-

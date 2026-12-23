@@ -63,8 +63,9 @@ sources (--source NAME), with their redistribution position (docs/legal-position
   jp-fsa          ships. FSA notices/guidelines from --path files you saved.
   jp-jlt          user-files. Japanese Law Translation (unofficial) from --path.
  lexcore pinned corpus
-  lexcore          user-files. lexcore pinned corpus from a local checkout (--path).
-United Arab Emirates (Arabic prevails; English recorded as a translation)
+  lexcore         lexcore's verbatim corpus from --path (a checkout or its corpus/
+                  folder); local files only. ships or user-files per licence.
+ United Arab Emirates (Arabic prevails; English recorded as a translation)
   uae-federal     user-files; federal laws from --path. --law-text-ships marks the
                   law's own words 'ships' and strips portal headings and notes
                   (Federal Decree-Law No. 38 of 2021, Art. 3(2)).
