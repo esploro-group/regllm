@@ -290,6 +290,14 @@ def _parser() -> argparse.ArgumentParser:
         help="optional litellm model name for scenario enrichment (off by default; "
         "needs the 'llm' extra and may call a paid API)",
     )
+    b.add_argument(
+        "--llm-max-failures",
+        type=int,
+        default=None,
+        metavar="N",
+        help="allow at most N dropped model calls before exiting non-zero; "
+        "default: fail only if no model records are kept. Usable records are always written",
+    )
 
     v = sub.add_parser("validate", help="run schema and heuristic checks on a records file")
     v.add_argument("records", type=Path, help="records JSONL file or build output directory")
@@ -364,6 +372,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         ),
         eval_fraction=args.eval_fraction,
         llm_model=args.llm_model,
+        llm_max_failures=args.llm_max_failures,
     )
     adapters: list[SourceAdapter] = [
         LocalTextAdapter(src, exclude=[args.out]) for src in args.sources
@@ -381,8 +390,17 @@ def _cmd_build(args: argparse.Namespace) -> int:
         f"records:    {len(result.records)} kept, {len(result.report.failed)} rejected "
         f"(train {splits.get('train', 0)}, eval {splits.get('eval', 0)})"
     )
+    if result.llm_report is not None:
+        print(result.llm_report.summary())
     print(f"written to: {result.out_dir}")
-    return 0
+    if result.llm_failed:
+        reason = (
+            "model step kept no records"
+            if args.llm_max_failures is None
+            else f"model step exceeded --llm-max-failures {args.llm_max_failures}"
+        )
+        print(f"regllm: error: {reason}; output files were written", file=sys.stderr)
+    return int(result.llm_failed)
 
 
 def _cmd_fetch(args: argparse.Namespace) -> int:

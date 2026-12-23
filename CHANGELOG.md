@@ -6,6 +6,9 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Model enrichment continues after provider errors and reports dropped calls by
+  reason, including refusals and truncated replies. Builds save usable records
+  before applying the default or `--llm-max-failures` exit policy (#85). Replies with a null, list or object question or answer are rejected instead of stored as text (#10).
 - The grader no longer gives citation credit when the answer names a longer provision number that starts with the expected one (12 CFR 1005.20 for 12 CFR 1005.2) (#2).
 - Comparison questions use "require" only when both provisions state obligations,
   "provide" when neither does, and "say" when only one does. Regenerating records
