@@ -1,9 +1,14 @@
+import argparse
 import random
+import re
+import warnings
+from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
-from regllm.cli import main
+from regllm.cli import _parser, main
 from regllm.generate.templates import TemplateGenerator
 from regllm.pipeline import BuildConfig, assign_splits, build
 from regllm.schema import Record
@@ -250,10 +255,15 @@ def test_build_config_rejects_split_at_with_eval_fraction():
         BuildConfig(split_by="time", split_at="2024-01-01", eval_fraction=0.3)
 
 
-def test_build_config_defaults_eval_fraction_with_split_at():
+def test_build_config_keeps_eval_fraction_none_so_replace_works_with_split_at():
     config = BuildConfig(split_by="time", split_at="2024-01-01")
-    assert config.eval_fraction == 0.2
-    assert BuildConfig().eval_fraction == 0.2
+    assert config.eval_fraction is None
+    assert BuildConfig().eval_fraction is None
+    replaced = replace(config, llm_model="m")
+    assert replaced.eval_fraction is None
+    assert replaced.split_at == "2024-01-01"
+    assert replaced.llm_model == "m"
+    assert replace(BuildConfig(), llm_model="m").eval_fraction is None
 
 
 def _stamp_records(records, key, values):
@@ -354,6 +364,175 @@ def test_cli_build_group_split_without_field_reports_records(examples_dir, tmp_p
     assert "metadata['case_id']" in err
     assert "record(s) have no usable" in err
     assert not out.exists()
+
+
+def test_build_time_split_without_eval_fraction_matches_point_two(examples_dir, monkeypatch):
+    generate = TemplateGenerator.generate
+
+    def stamped(self, provisions):
+        records = generate(self, provisions)
+        _stamp_records(records, "timestamp", lambda i, _r: f"2024-01-{i % 20 + 1:02d}")
+        return records
+
+    monkeypatch.setattr(TemplateGenerator, "generate", stamped)
+    implicit = build([LocalTextAdapter(examples_dir)], BuildConfig(split_by="time"))
+    explicit = build(
+        [LocalTextAdapter(examples_dir)], BuildConfig(split_by="time", eval_fraction=0.2)
+    )
+    assert _splits(implicit.records) == _splits(explicit.records)
+    assert set(_splits(implicit.records)) == {"train", "eval"}
+
+
+@pytest.mark.parametrize("value", ["2024-01-01Z", "2024-01-01+05:00", "2024-01-01-05:00"])
+def test_time_split_rejects_date_only_with_timezone(value):
+    records = [_rec(1, timestamp="2024-01-01"), _rec(2, timestamp=value)]
+    with pytest.raises(ValueError) as excinfo:
+        assign_splits(records, 0.2, split_by="time", split_at="2024-06-01")
+    message = str(excinfo.value)
+    assert "1 of 2" in message
+    assert "not an ISO 8601 date or datetime" in message
+    assert "rec-2" in message
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "20240101",
+        "2024-W01-1",
+        "2024-01-01T10:00:00,5",
+        "2024-01-01T10",
+        "2024-01-01T10:00:00.1234567",
+        "2024-01-01T10:00+0900",
+        "2024-01-01x10:00",
+    ],
+)
+def test_time_split_rejects_formats_only_some_python_versions_accept(value):
+    records = [_rec(1, timestamp="2024-01-01"), _rec(2, timestamp=value)]
+    with pytest.raises(ValueError) as excinfo:
+        assign_splits(records, 0.2, split_by="time", split_at="2024-06-01")
+    message = str(excinfo.value)
+    assert "1 of 2" in message
+    assert "not an ISO 8601 date or datetime" in message
+    assert "rec-2" in message
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2024-01-01Z",
+        "2024-01-01+05:00",
+        "20240101",
+        "2024-W01-1",
+        "2024-01-01T10:00:00,5",
+        "2024-01-01T10",
+        "2024-01-01T10:00:00.1234567",
+        "2024-01-01T10:00+0900",
+        "last Tuesday",
+    ],
+)
+def test_split_at_rejects_non_extended_iso_forms(value):
+    records = [_rec(1, timestamp="2024-01-01")]
+    with pytest.raises(ValueError, match="--split-at must be an ISO 8601"):
+        assign_splits(records, 0.2, split_by="time", split_at=value)
+    with pytest.raises(ValueError, match="--split-at must be an ISO 8601"):
+        BuildConfig(split_by="time", split_at=value)
+
+
+def test_time_split_accepts_extended_iso_forms():
+    naive = [
+        "2024-01-01",
+        "2024-01-01T10:00",
+        "2024-01-01 10:00",
+        "2024-01-01T10:00:05",
+        "2024-01-01T10:00:05.123456",
+    ]
+    records = [_rec(i, timestamp=v) for i, v in enumerate(naive, start=1)]
+    assign_splits(records, 0.4, split_by="time")
+    assert set(_splits(records)) == {"train", "eval"}
+    aware = ["2024-01-01T10:00:05Z", "2024-01-01T10:00:05+09:00"]
+    records = [_rec(i, timestamp=v) for i, v in enumerate(aware, start=1)]
+    assign_splits(records, 0.5, split_by="time")
+    assert set(_splits(records)) == {"train", "eval"}
+
+
+@pytest.mark.parametrize("value", ["group: ", "group:   ", "group:\t"])
+def test_group_split_rejects_whitespace_only_field_name(value):
+    with pytest.raises(ValueError, match="--split-by group: needs a metadata field name"):
+        assign_splits([_rec(1)], 0.2, split_by=value)
+    with pytest.raises(ValueError, match="--split-by group: needs a metadata field name"):
+        BuildConfig(split_by=value)
+
+
+def test_time_quantile_warns_when_ties_put_eval_share_far_from_request():
+    timestamps = ["2024-01-01"] + ["2024-01-02"] * 9
+    records = [_rec(i, timestamp=t) for i, t in enumerate(timestamps, start=1)]
+    with pytest.warns(UserWarning, match="far from the requested 20%"):
+        assign_splits(records, 0.2, split_by="time")
+    assert sum(r.split == "eval" for r in records) == 9
+
+
+def test_time_quantile_does_not_warn_when_eval_share_is_close():
+    records = [
+        _rec(i, timestamp=f"2024-01-{day:02d}") for i, day in enumerate(range(1, 11), start=1)
+    ]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assign_splits(records, 0.3, split_by="time")
+    assert not caught
+
+
+def test_cli_build_bad_split_at_fails_before_reading_sources(tmp_path, capsys):
+    out = tmp_path / "out"
+    code = main(
+        [
+            "build",
+            str(tmp_path / "missing"),
+            "-o",
+            str(out),
+            "--split-by",
+            "time",
+            "--split-at",
+            "2024-01-01Z",
+        ]
+    )
+    assert code == 1
+    assert "--split-at must be an ISO 8601 date or datetime" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_split_by_help_states_metadata_requirement_and_provision_guarantee():
+    subcommands = next(
+        action for action in _parser()._actions if isinstance(action, argparse._SubParsersAction)
+    )
+    help_text = next(
+        action.help
+        for action in subcommands.choices["build"]._actions
+        if "--split-by" in action.option_strings
+    )
+    assert "metadata['timestamp']" in help_text
+    assert "no built-in source or template sets one" in help_text
+    assert "instrument and template" in help_text
+    assert "same provision can appear in both" in help_text
+
+
+def _repo_text(relative):
+    return re.sub(
+        r"\s+",
+        " ",
+        (Path(__file__).resolve().parents[1] / relative).read_text(encoding="utf-8"),
+    )
+
+
+def test_docs_state_metadata_requirements_and_provision_guarantee():
+    readme = _repo_text("README.md")
+    schema = _repo_text("docs/schema.md")
+    changelog = _repo_text("CHANGELOG.md")
+    for text in (readme, schema, changelog):
+        assert "no built-in source or template sets `timestamp` today" in text
+        assert "`instrument` and `template`" in text
+    for text in (readme, schema):
+        assert "per-provision guarantee" in text
+        assert "the same provision can appear in both train and eval" in text
 
 
 def test_cli_build_invalid_split_by_fails_before_writing(examples_dir, tmp_path, capsys):

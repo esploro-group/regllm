@@ -9,6 +9,8 @@ records are written even when the model failure limit is exceeded.
 from __future__ import annotations
 
 import hashlib
+import re
+import warnings
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -31,6 +33,22 @@ REJECTED_FILE = "rejected.jsonl"
 #: How many record ids an error about unusable split metadata shows.
 _BAD_RECORD_PREVIEW = 5
 
+#: Default share of provisions held out for evaluation when ``eval_fraction`` is None.
+DEFAULT_EVAL_FRACTION = 0.2
+
+#: Extended ISO 8601 date or datetime forms accepted on every supported Python
+#: version: ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``. Python 3.11+
+#: ``fromisoformat`` also takes forms such as ``20240101``, ``2024-W01-1`` and
+#: comma fractions, so they are rejected here and a corpus validates the same
+#: way on Python 3.10 to 3.13.
+_TIMESTAMP_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:[Zz]|[+-]\d{2}:\d{2})?)?"
+)
+
+#: Warn when the closest tie-preserving time cut-off misses the requested eval
+#: share by more than this.
+_QUANTILE_WARN_GAP = 0.1
+
 
 def _parse_split_by(split_by: str) -> tuple[str, str | None]:
     """Return ``(mode, field)`` for a ``--split-by`` value.
@@ -46,7 +64,7 @@ def _parse_split_by(split_by: str) -> tuple[str, str | None]:
         return "time", None
     if split_by.startswith("group:"):
         field = split_by[len("group:") :]
-        if not field:
+        if not field.strip():
             raise ValueError(
                 "--split-by group: needs a metadata field name, for example group:case_id"
             )
@@ -69,13 +87,23 @@ def _preview_ids(ids: list[str]) -> str:
 def _parse_timestamp(value: object) -> datetime | None:
     """Parse an ISO 8601 date or datetime; a bare date is midnight.
 
-    Returns None when *value* is not a timestamp string. A trailing ``Z`` is
-    accepted on Python 3.10, whose ``datetime.fromisoformat`` does not know it.
+    Accepts the extended form ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``
+    on every supported Python version. Returns None for anything else. A
+    date-only value may not carry a timezone: ``2024-01-01Z`` and
+    ``2024-01-01+05:00`` are rejected instead of being read as naive datetimes.
+    A trailing ``Z`` is accepted on Python 3.10, whose
+    ``datetime.fromisoformat`` does not know it.
     """
     if not isinstance(value, str):
         return None
     text = value.strip()
     if not text:
+        return None
+    # fromisoformat treats the character after a 10-character date as the
+    # date/time separator, so a date-only value must end at position 10.
+    if len(text) > 10 and text[10] not in ("T", " "):
+        return None
+    if _TIMESTAMP_RE.fullmatch(text) is None:
         return None
     if text.endswith(("Z", "z")):
         text = text[:-1] + "+00:00"
@@ -96,7 +124,8 @@ class BuildConfig:
     #: provision, so no eval provision is ever seen in training. For
     #: ``split_by="time"`` it is the share of records after the time cut-off,
     #: and for ``split_by="group:<field>"`` the share of groups held out.
-    #: None means the default 0.2 and lets ``split_at`` be used on its own.
+    #: None means the default 0.2 (applied when splits are assigned) and lets
+    #: ``split_at`` be used on its own, including through ``dataclasses.replace``.
     eval_fraction: float | None = None
     #: How train/eval splits are assigned: ``citation`` (default, stable hash per
     #: provision), ``time`` (in ``metadata["timestamp"]`` order) or
@@ -120,8 +149,11 @@ class BuildConfig:
                 raise ValueError("--split-at requires --split-by time")
             if self.eval_fraction is not None:
                 raise ValueError("--split-at cannot be combined with --eval-fraction")
-        if self.eval_fraction is None:
-            self.eval_fraction = 0.2
+            # Parse now so a bad date fails before any generation work starts.
+            if _parse_timestamp(self.split_at) is None:
+                raise ValueError(
+                    f"--split-at must be an ISO 8601 date or datetime, got {self.split_at!r}"
+                )
 
 
 @dataclass
@@ -244,6 +276,16 @@ def _assign_time_splits(records: list[Record], eval_fraction: float, split_at: s
     cutoff = distinct[best_index]
     for r, when in zip(records, times, strict=True):
         r.split = "train" if when < cutoff else "eval"
+    eval_count = sum(1 for r in records if r.split == "eval")
+    actual = eval_count / len(records)
+    if abs(actual - eval_fraction) > _QUANTILE_WARN_GAP:
+        warnings.warn(
+            f"--split-by time: keeping equal timestamps together puts {eval_count} of "
+            f"{len(records)} record(s) ({actual:.0%}) in eval, far from the requested "
+            f"{eval_fraction:.0%}; pass --split-at for an exact time cut-off",
+            UserWarning,
+            stacklevel=2,
+        )
 
 
 def _assign_group_splits(records: list[Record], eval_fraction: float, field: str) -> None:
@@ -316,15 +358,20 @@ def assign_splits(
     out, so no eval provision appears in a training record.
 
     ``split_by="time"`` orders records by ``metadata["timestamp"]`` (ISO 8601
-    date or datetime, parsed with ``datetime.fromisoformat``; a bare date is
+    ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``; a bare date is
     midnight). With ``split_at``, records before the cut-off are train and those
     at or after it are eval. Without it, the cut-off is the boundary closest to
     ``eval_fraction`` that does not split records sharing a timestamp, so no eval
-    record is earlier than any train record.
+    record is earlier than any train record. A warning is emitted when keeping
+    equal timestamps together lands far from ``eval_fraction``.
 
     ``split_by="group:<field>"`` keeps every record sharing a value of
     ``metadata[<field>]`` in the same split, chosen by the same stable hash as
     citations.
+
+    ``time`` and ``group`` splits apply to records that already carry the
+    metadata key, and unlike ``citation`` they do not guarantee separation per
+    provision: the same provision can appear in both train and eval.
     """
     if not 0.0 <= eval_fraction < 1.0:
         raise ValueError("eval_fraction must be in [0, 1)")
@@ -406,10 +453,10 @@ def build(
         raise EmptyOutputError(
             f"all {report.total} generated record(s) failed the heuristic checks ({reasons})"
         )
-    assert config.eval_fraction is not None
+    eval_fraction = DEFAULT_EVAL_FRACTION if config.eval_fraction is None else config.eval_fraction
     assign_splits(
         report.passed,
-        config.eval_fraction,
+        eval_fraction,
         split_by=config.split_by,
         split_at=config.split_at,
     )

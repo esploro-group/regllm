@@ -38,27 +38,39 @@ as JSON Lines.
 
 ## Splits
 
-`regllm build --split-by` chooses how records are split:
+`regllm build --split-by` chooses how records are split. Only `citation` keeps
+the per-provision guarantee; `time` and `group:<field>` assign splits per
+record, so the same provision can appear in both train and eval.
 
 - `citation` (default): each provision is hashed to train or eval, and a record
 goes to eval if any provision it cites is held out, so no held-out provision
 appears in a training record.
 - `time`: records are ordered by `metadata["timestamp"]`, an ISO 8601 date or
-datetime parsed with `datetime.fromisoformat` (a bare date counts as midnight;
-a trailing `Z` is accepted). With `--split-at DATE`, records before the cut-off
-are train and records at or after it are eval, so a record exactly at the
-cut-off goes to eval. Without `--split-at`, `--eval-fraction` picks the time
-cut-off closest to that share of records, never splitting records that share a
-timestamp, so no eval record is earlier than any train record. Records missing
-a valid timestamp or mixing timezone-aware and naive values fail the build with
-the count and the first few record ids; a cut-off that leaves train or eval
-empty is also an error.
+datetime in the extended form
+`YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]` (a bare date counts as
+midnight; a date-only value may not carry `Z` or an offset). The same forms are
+accepted on Python 3.10 to 3.13, so `20240101`, `2024-W01-1` and comma
+fractions are rejected. Records must already carry this key: no built-in source
+or template sets `timestamp` today, so `regllm build examples/corpus --split-by
+time` fails unless the records have a timestamp. With `--split-at DATE`,
+records before the cut-off are train and records at or after it are eval, so a
+record exactly at the cut-off goes to eval. Without `--split-at`,
+`--eval-fraction` picks the time cut-off closest to that share of records,
+never splitting records that share a timestamp, so no eval record is earlier
+than any train record; the build warns when equal timestamps put the eval share
+far from the requested fraction. Records missing a valid timestamp or mixing
+timezone-aware and naive values fail the build with the count and the first few
+record ids; a cut-off that leaves train or eval empty is also an error.
 - `group:<field>`: every record sharing a value of `metadata[<field>]` goes to
-the same split, chosen by a stable hash of that value. A missing or non-scalar
-field value fails the build with the count and the first few record ids, and a
-single group value (nothing to split) is an error.
+the same split, chosen by a stable hash of that value. Records must already
+carry that metadata key: the built-in keys are `instrument` and `template`, and
+any other field (for example `group:case_id`) applies only to records that
+carry it. The field name may not be blank. A missing or non-scalar field value
+fails the build with the count and the first few record ids, and a single group
+value (nothing to split) is an error.
 
-`--split-at` cannot be combined with `--eval-fraction`.
+`--split-at` cannot be combined with `--eval-fraction`, and is validated when
+`BuildConfig` is created so a bad date fails before generation starts.
 
 ## Provision hashes
 
