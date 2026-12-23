@@ -70,6 +70,25 @@ def test_find_definitions_formats():
     assert terms == ["Access device", "Consumer", "dealer", "Broker"]
 
 
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "This means that a broker must keep records for five years.",
+        "Nothing in this section means a dealer may skip the filing.",
+    ],
+)
+def test_find_definitions_skips_pronoun_and_determiner_openers(sentence):
+    assert find_definitions(sentence) == []
+
+
+def test_find_definitions_keeps_unquoted_terms():
+    text = (
+        "(b)(1) Access device means a card, code, or other means of access. "
+        "Business day means any day on which the offices are open."
+    )
+    assert [d.term for d in find_definitions(text)] == ["Access device", "Business day"]
+
+
 def test_find_definitions_typographic_quotes():
     text = (
         "(a)(1) \u201cAccess device\u201d means a card. "
