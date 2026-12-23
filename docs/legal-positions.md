@@ -67,6 +67,52 @@ Before any regllm dataset can include text from the DFSA, SAMA or Central
 Bank of the UAE rulebooks, that regulator must give written permission. We
 have not asked.
 
+## Planned: South Korea, Australia and New Zealand
+
+These jurisdictions are on the roadmap and **not supported**: regllm has no
+adapter for them yet, and nothing below changes how regllm behaves today. The
+table records the position each adapter would take. Where it says
+"unverified", we could not open the source's own page and the point must be
+checked before the adapter is merged.
+
+Some findings reuse lexcore's jurisdiction register
+([register/kr.yml](https://github.com/esploro-group/lexcore/blob/main/register/kr.yml),
+[register/au.yml](https://github.com/esploro-group/lexcore/blob/main/register/au.yml),
+read 23 December 2026), which records what lexcore opened in December 2026.
+lexcore's register has no New Zealand entry.
+
+| Jurisdiction | Source | Planned position | Basis |
+|---|---|---|---|
+| South Korea | law.go.kr (Korea Law Information Center, Ministry of Government Legislation): laws, decrees and FSC regulations (행정규칙) | Ships text | Laws, decrees and similar official texts are not protected (Copyright Act Art. 7). MOLEG's copyright policy says the law information it provides may be used freely, including for commercial purposes, and that leaving out the source (법제처) is an offence under Copyright Act Arts. 137 and 138 (open.law.go.kr usage guide, opened 23 December 2026; lexcore kr.yml, opened). law.go.kr has no legal effect: the Official Gazette (관보) does, and the Korean text prevails over translations. The Open API needs a free account and checks the calling server's registered IP address and domain on every call (an unregistered call returned "사용자 정보 검증에 실패하였습니다" on 23 December 2026, as lexcore also found). Terms warn that too many calls in a short time can get access restricted; no numeric limit is published on open.law.go.kr (unverified). FSC regulations on law.go.kr fall under the same position (lexcore kr.yml). |
+| South Korea | Financial Supervisory Service (fss.or.kr) material, such as detailed enforcement rules (시행세칙) and guidance | Your files only | The FSS is not a government ministry, so whether Art. 7 covers its documents is unverified, and we did not read its copyright policy. Until both are checked, regllm would read your copies only. |
+| South Korea | KLRI English translations (elaw.klri.re.kr) | Your files only, labelled unofficial | MOLEG says translations have no official effect and are for reference only. KLRI's own terms were not read (unverified). |
+| Australia | Federal Register of Legislation (legislation.gov.au), including Acts, legislative instruments, ASIC instruments and APRA prudential standards registered there | Ships text | CC BY 4.0, except the Commonwealth Coat of Arms and where otherwise noted (terms of use, opened 23 December 2026; lexcore au.yml, opened). Prescribed attribution, with the download date. robots.txt asks for a 10 second crawl delay on www.legislation.gov.au. The OData API at api.prod.legislation.gov.au/v1 answers without a key (opened 23 December 2026); it gives metadata, and the text comes as EPUB, Word or PDF (lexcore au.yml). No published rate limit for the API was found (unverified). |
+| Australia | APRA (apra.gov.au) | Ships text | All material is CC BY 4.0, except the Coat of Arms, the APRA and APRA Connect logos and third-party material; APRA asks for "© Australian Prudential Regulation Authority <year>" (copyright page, opened 23 December 2026). Prudential standards are also legislative instruments on the Federal Register, which is the preferred copy. |
+| Australia | ASIC (asic.gov.au): regulatory guides, information sheets, reports, consultation papers, legislative instruments and the other classes ASIC lists | Ships text, verbatim only | ASIC lets anyone reproduce these ten classes of document verbatim under CC BY 4.0, acknowledging "© Australian Securities & Investments Commission: Reproduced with permission." (copyright page, opened 23 December 2026). Quotes must stay word for word. |
+| Australia | Other ASIC material | Your files only | Needs ASIC's permission (same page). |
+| New Zealand | legislation.govt.nz (Parliamentary Counsel Office), through the PCO legislation API | Ships text | There is no copyright in New Zealand legislation (Copyright Act 1994, s 27), and legislation on the site may be reproduced free of charge without specific permission; other site content is Crown copyright under a Creative Commons Attribution licence (copyright page as shown in search results; version not confirmed). We could not open the site: it answers honest automated clients with an AWS WAF challenge (HTTP 202, 23 December 2026), so regllm would never fetch its web pages. The PCO API (api.legislation.govt.nz, `/v0/works`, `/v0/versions/...`) needs a free key requested by email; keys are personal and must not be shared, and use is subject to "reasonable rate limits" (developer page as shown in search results). Daily limits and the API terms of use were not opened (unverified). |
+| New Zealand | Reserve Bank of New Zealand (rbnz.govt.nz) | Your files only | The site refused our automated requests (HTTP 403, 23 December 2026) and we could not read its copyright page. A second-hand summary says reproduction is allowed with acknowledgement, under the Bank's own terms rather than CC BY (unverified). |
+| New Zealand | Financial Markets Authority (fma.govt.nz) | Your files only | Search results show the copyright page licensing site material under CC BY 4.0 (not opened: the site serves a Cloudflare challenge). Its robots.txt sets `Content-Signal: ai-train=no`, which says content may not be collected for training AI models. regllm would never fetch it, and a firm should check the FMA's position before training on copies it saves. |
+
+What regllm would need to change first:
+
+- **CC BY 4.0 as a shipping licence.** The `lexcore` source keeps any licence
+  not listed in this page's "Ships text" sources as `user-files`, so the
+  Australian section lexcore pins today (Corporations Act s 911A, licence
+  `CC-BY-4.0`) is read but kept inside your firm. Adding CC BY 4.0 with the
+  Federal Register's attribution wording would let it ship.
+- **Your own keys.** Both the Korean and New Zealand APIs tie access to the
+  person or server that registered. regllm would read your key from an
+  environment variable and never ship a shared one.
+
+Planned attribution strings (to be confirmed in each adapter's pull request):
+
+- **law.go.kr:** 출처: 국가법령정보센터(법제처), https://www.law.go.kr, <조회일>. 관보에 게재된 내용이 효력을 가짐.
+- **Federal Register of Legislation:** Based on content from the Federal Register of Legislation at <full date of download>. For the latest information on Australian Government law please go to https://www.legislation.gov.au. Licensed under CC BY 4.0. ("Sourced from" when the text is unchanged.)
+- **APRA:** © Australian Prudential Regulation Authority <year>. Licensed under CC BY 4.0.
+- **ASIC:** © Australian Securities & Investments Commission: Reproduced with permission. Licensed under CC BY 4.0.
+- **legislation.govt.nz:** Source: New Zealand Legislation (Parliamentary Counsel Office), https://www.legislation.govt.nz, retrieved <date>. No copyright in New Zealand legislation (Copyright Act 1994, s 27).
+
 ## Attribution strings
 
 regllm writes these into each provision's `source_licence` field, and every

@@ -4,6 +4,10 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- South Korea, Australia and New Zealand are on the jurisdiction roadmap as Planned (not supported): README.md and docs/legal-positions.md set out what regllm would fetch, what it would read only from your copies, and the legal basis for each source.
+
 ### Fixed
 
 - The grader and exported graders treat a plain-string or JSON-encoded `citations` value as citations instead of splitting it into characters, which inflated the citation score (#140).

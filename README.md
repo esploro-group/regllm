@@ -197,6 +197,28 @@ should stay inside your firm. This is our reading of each source's terms, not
 legal advice: see [docs/legal-positions.md](docs/legal-positions.md) and
 [docs/sources.md](docs/sources.md).
 
+### Planned: South Korea, Australia and New Zealand
+
+These three are on the roadmap. They are **not supported yet**: regllm has no
+source for them today. The table shows what we plan, based on our reading of
+each source's terms in December 2026.
+
+| Jurisdiction | regllm would fetch | Read only from your own copies |
+| --- | --- | --- |
+| South Korea (planned) | Laws and Financial Services Commission rules from the Korean law portal (law.go.kr), in Korean, using your own free Open API key | Financial Supervisory Service material, English translations (unofficial) |
+| Australia (planned) | Federal Register of Legislation, and APRA and ASIC documents that are openly licensed | Other ASIC material |
+| New Zealand (planned) | New Zealand legislation, through the official legislation API with your own free key | Reserve Bank of New Zealand and Financial Markets Authority material |
+
+In all three countries the words of the law itself may be shared. Korea's
+Korean text is the official one; English versions are for reference only.
+
+Australia can already be reached in a small way through the `lexcore` source:
+lexcore pins one part of the Corporations Act (section 911A, the need for a
+financial services licence). regllm reads it, but keeps it inside your firm
+until the Australian licence (CC BY 4.0) is added to
+[docs/legal-positions.md](docs/legal-positions.md) as a source that may be
+shared.
+
 ## For architects
 
 If you are bringing regllm into a bank, insurer or asset manager, start here:
