@@ -350,6 +350,10 @@ def _check_out_dir(path: Path) -> None:
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
+    if not 0 <= args.eval_fraction < 1:
+        raise ValueError(
+            f"--eval-fraction must be at least 0 and less than 1, got {args.eval_fraction}"
+        )
     _check_out_dir(args.out)
     templates = tuple(t.strip() for t in args.templates.split(",") if t.strip())
     config = BuildConfig(
