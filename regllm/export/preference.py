@@ -26,8 +26,11 @@ from dataclasses import dataclass
 from regllm.schema import Record
 
 REVERSAL = "The statement reverses the requirement."
-_YES = re.compile(r"^\s*Yes\b\.?\s*", re.IGNORECASE)
-_NO = re.compile(r"^\s*No\b\.?\s*(?:" + re.escape(REVERSAL) + r"\s*)?", re.IGNORECASE)
+# Punctuation that belongs to the verdict: "Yes.", "No,", "No:", "Yes - ", "Yes\u2014". A hyphen
+# only counts before a space, so "-5" keeps its sign.
+_AFTER = r"\b[.,:;!]*\s*(?:(?:[\u2013\u2014]|-+(?=\s))\s*)?"
+_YES = re.compile(r"^\s*Yes" + _AFTER, re.IGNORECASE)
+_NO = re.compile(r"^\s*No" + _AFTER + r"(?:" + re.escape(REVERSAL) + r"\s*)?", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -38,7 +41,11 @@ class PreferencePair:
 
 
 def reverse_verdict(reference: str) -> str | None:
-    """The reference with its Yes/No verdict reversed; ``None`` without a verdict."""
+    """The reference with its Yes/No verdict reversed; ``None`` without a verdict.
+
+    Punctuation after the old verdict goes with it: ``"No, the firm ..."`` becomes
+    ``"Yes. the firm ..."``. The rest of the text is not changed.
+    """
     if _YES.match(reference):
         return f"No. {REVERSAL} " + _YES.sub("", reference, count=1)
     if _NO.match(reference):
