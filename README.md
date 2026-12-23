@@ -233,6 +233,25 @@ regllm export out --to azure-foundry-sft -o export/azure   # files + README.md w
 regllm eval predictions.jsonl --records out/records.jsonl  # score per task
 ```
 
+With the optional `llm` extra installed, `regllm build DIR --llm-model MODEL -o OUT`
+adds model-written scenarios. Provider errors are counted per provision after
+the provider client's retries; the build continues and saves usable template
+and scenario records. The summary includes, for example:
+
+```text
+model step: 3 asked, 2 kept, 1 dropped (1 rate_limited)
+```
+
+Reasons include `rate_limited`, `server_error`, `timeout`, `connection_error`,
+`provider_error`, `refused`, `truncated`, `not_json` and `missing_fields`.
+`checks_failed` counts generated scenarios rejected by the heuristic checks;
+their details are in `rejected.jsonl`. Counts refer to provision calls, excluding
+internal retries. By default, the build exits non-zero if no model records are
+kept. Use `--llm-max-failures N` to allow at most N dropped calls instead (`0`
+makes any drop fail). All provisions are attempted and usable records are saved
+before this exit policy is applied. Python callers can inspect
+`BuildResult.llm_report` and `BuildResult.llm_failed`.
+
 The same steps from Python:
 
 ```python
