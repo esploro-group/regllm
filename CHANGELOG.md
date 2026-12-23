@@ -13,7 +13,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
-- The sentence splitter no longer breaks after "U.S.C." and "C.F.R." in citations such as "15 U.S.C. Section 78o".
+- The sentence splitter no longer breaks after "U.S.C." and "C.F.R." in citations such as "15 U.S.C. Section 78o" (#181).
 - The `fetch` and `build` help now lists the `lexcore` source, and the help test asserts every source in the registry appears in the help (#183).
 - `RecordIndex.resolve` finds the record when the prompt is a single user message object, not only a list of messages (#187).
 - `--source uk-legislation --url` accepts upper-case hosts and explicit default ports (`:443`, `:80`), while still rejecting other hosts and ports (#188).
