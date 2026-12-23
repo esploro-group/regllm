@@ -175,6 +175,7 @@ here only as targets regllm writes files for. Details and steps:
 | Axolotl / Unsloth | Chat files and a config | Supported |
 | Snowflake Cortex | `CORTEX.FINETUNE` files | Supported for FINETUNE; Cortex Training is Planned |
 | Databricks / MLflow | Evaluation rows and a scorer | Supported for evaluation |
+| Pydantic AI / Pydantic Evals | Eval Dataset and deterministic RegllmScore evaluator | Supported for evaluation |
 | Thinking Machines Tinker | RL environment and SFT data | Supported |
 | NVIDIA NeMo Gym | Resources server and environment | Supported |
 | verifiers hosts, OpenPipe ART, Eval Protocol | RL environments | Supported |

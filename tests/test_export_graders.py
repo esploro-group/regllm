@@ -1,9 +1,11 @@
 """Parity: every generated grader scores exactly like regllm.graders.grade."""
 
+import asyncio
 import importlib
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -13,6 +15,7 @@ from regllm.export import TARGETS, ExportError, export
 from regllm.export.grader_files import (
     mlflow_scorer_source,
     openai_python_grader_source,
+    pydantic_evals_evaluator_source,
     trl_reward_source,
     vertex_cloud_run_source,
     vertex_evaluate_source,
@@ -151,6 +154,101 @@ def test_mlflow_scorer_parity_without_mlflow(records, gate):
         exp = {"reference": r.reference, "citations": r.citations, "task": r.task}
         assert mod.regllm_score(outputs=a, expectations=exp) == expected.score
         assert mod.regllm_score(outputs={"response": a}, expectations=exp) == expected.score
+
+
+def test_pydantic_evals_evaluator_parity_without_pydantic_evals(records, gate, monkeypatch):
+    # Exercise the fallback even when the optional dev dependencies are present.
+    monkeypatch.setitem(sys.modules, "pydantic_evals", None)
+    monkeypatch.setitem(sys.modules, "pydantic_evals.evaluators", None)
+    mod = load_module(pydantic_evals_evaluator_source(gate))
+    for r, answer, expected in cases(records, gate):
+        metadata = {"reference": r.reference, "citations": r.citations, "task": r.task}
+        metrics = {
+            "regllm_score": expected.score,
+            "regllm_citation": expected.citation,
+            "regllm_grounding": expected.grounding,
+        }
+        if expected.verdict is not None:
+            metrics["regllm_verdict"] = expected.verdict
+        for output in (
+            answer,
+            {"answer": answer},
+            {"output": answer},
+            {"response": answer},
+            {"text": answer},
+            SimpleNamespace(answer=answer),
+        ):
+            ctx = SimpleNamespace(output=output, metadata=metadata)
+            assert mod.RegllmScore().evaluate(ctx) == metrics
+
+
+@pytest.fixture(scope="module")
+def pydantic_eval_loop():
+    # Windows asyncio initializes its internal loopback socketpair when the
+    # loop is created. Set it up before the function-scoped network guard;
+    # the guard remains active throughout all model and evaluator execution.
+    loop = asyncio.new_event_loop()
+    yield loop
+    loop.close()
+
+
+def test_pydantic_evals_dataset_with_real_offline_agents(
+    records, tmp_path, gate, monkeypatch, pydantic_eval_loop
+):
+    pydantic_evals = pytest.importorskip("pydantic_evals")
+    pytest.importorskip("pydantic_ai")
+    from pydantic_ai import Agent, ModelResponse, TextPart, models
+    from pydantic_ai.models.function import FunctionModel
+    from pydantic_ai.models.test import TestModel
+
+    monkeypatch.setattr(models, "ALLOW_MODEL_REQUESTS", False)
+    export(records, "pydantic-evals", tmp_path, verdict_gate=gate)
+    mod = load_module((tmp_path / "regllm_pydantic_evals.py").read_text(encoding="utf-8"))
+    dataset = pydantic_evals.Dataset[dict, str, dict].from_file(
+        tmp_path / "eval_dataset.json", custom_evaluator_types=[mod.RegllmScore]
+    )
+    by_id = {r.id: r for r in records if r.split == "eval"}
+
+    # Pass the entire prompt, excluding the reference, to a local fixture model.
+    # Match reference answers by the exact serialized prompt in the exported case.
+    references = {
+        json.dumps(c.inputs["messages"], sort_keys=True): by_id[c.name].reference
+        for c in dataset.cases
+    }
+
+    def fixture_model(messages, info):
+        prompt = messages[-1].parts[-1].content
+        return ModelResponse(parts=[TextPart(references[prompt])])
+
+    def task_for(agent):
+        async def task(inputs):
+            return (await agent.run(json.dumps(inputs["messages"], sort_keys=True))).output
+
+        return task
+
+    for model in (FunctionModel(fixture_model), TestModel(custom_output_text="I do not know.")):
+        agent = Agent(model)
+        asyncio.set_event_loop(pydantic_eval_loop)
+        try:
+            report = dataset.evaluate_sync(task_for(agent), progress=False)
+        finally:
+            asyncio.set_event_loop(None)
+        assert not report.failures
+        assert len(report.cases) == len(by_id)
+        for case in report.cases:
+            record = by_id[case.name]
+            expected = grade(record, case.output, verdict_gate=gate)
+            assert case.scores["regllm_score"].value == expected.score
+            assert case.scores["regllm_citation"].value == expected.citation
+            assert case.scores["regllm_grounding"].value == expected.grounding
+            if expected.verdict is None:
+                assert "regllm_verdict" not in case.scores
+            else:
+                assert case.scores["regllm_verdict"].value == expected.verdict
+            if isinstance(model, FunctionModel):
+                assert case.output == record.reference
+            else:
+                assert case.output == "I do not know."
 
 
 def test_vertex_rewards_parity(records, gate):

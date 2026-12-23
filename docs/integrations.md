@@ -40,6 +40,7 @@ gives a command sequence you can run from start to finish.
 | Axolotl / Unsloth | `axolotl` (alias `unsloth`) | Chat JSONL, `axolotl.yml`, an Unsloth snippet | Supported |
 | Snowflake Cortex | `snowflake` | `prompt`/`completion` CSV and JSONL for `CORTEX.FINETUNE`; chat and GRPO files for Cortex Training | Supported for FINETUNE (deprecated by Snowflake in Q1 2027). Cortex Training is Planned: the recipe's dataset settings are not yet verified |
 | Databricks / MLflow | `mlflow` (alias `databricks`) | Eval rows + an MLflow `@scorer` | Supported (evaluation). For training, use the TRL files on Databricks AI Runtime |
+| Pydantic AI / Pydantic Evals | `pydantic-evals` (alias `pydantic-ai`) | Eval Dataset + deterministic `RegllmScore` | Supported (evaluation) |
 | Alibaba Cloud Model Studio | none yet | | Planned. RL training is invitation-only, and its reward class (`AbstractRewardProcessor` in the `dashscope` SDK) and SFT/DPO formats are not yet verified or tested |
 
 The TRL formats also feed the Gemma cookbook recipes (SFT, DPO, GRPO), NVIDIA
@@ -119,6 +120,7 @@ there it depends on the judge. Targets that write no grader reject the flag.
 | `vertex-gemini-rlft/cloud_run/main.py` | POST `{example, response, metadata}` returns `{"reward": float}` |
 | `trl-grpo/reward.py` | `regllm_reward(completions, **kwargs) -> list[float]`, reading the `reference`, `citations` and `task` columns |
 | `mlflow/mlflow_scorer.py` | `@scorer def regllm_score(outputs, expectations) -> float`; a plain function when MLflow is absent |
+| `pydantic-evals/regllm_pydantic_evals.py` | `RegllmScore.evaluate(ctx)` returns the score, citation, grounding and (when applicable) verdict |
 
 ## Per service
 
@@ -283,6 +285,41 @@ mlflow.genai.evaluate(data=rows, predict_fn=predict_fn, scorers=[regllm_score])
 ```
 
 Docs: https://mlflow.org/docs/latest/genai/eval-monitor/scorers/custom/
+
+### Pydantic AI / Pydantic Evals (evaluation)
+
+```bash
+regllm export out --to pydantic-evals -o export/pydantic-evals
+```
+
+The export contains the held-out eval cases only, the generated
+`regllm_pydantic_evals.py` evaluator, and one provenance row per case.
+The sidecar's `line` is the one-based case ordinal, with a JSON pointer
+to that case in the Dataset.
+
+```python
+from pydantic_evals import Dataset
+from regllm_pydantic_evals import RegllmScore
+
+dataset = Dataset.from_file("eval_dataset.json", custom_evaluator_types=[RegllmScore])
+
+
+async def task(inputs: dict) -> str:
+    result = await agent.run(inputs["messages"][-1]["content"])
+    return result.output
+
+
+report = dataset.evaluate_sync(task)
+report.print()
+```
+
+Use your own configured agent and preserve any system instructions/history
+from the full prompt as appropriate. The score uses regllm's deterministic
+rule, not an LLM judge, and has no external calls. Install Pydantic Evals in
+the evaluation environment using `pip install "regllm[pydantic-evals]"`
+(tested with 2.84.0 and Python 3.11+).
+
+Docs: https://pydantic.dev/docs/ai/evals/
 
 ## Evaluate after training (any platform)
 

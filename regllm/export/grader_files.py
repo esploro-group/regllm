@@ -170,6 +170,61 @@ def regllm_score(outputs, expectations):
     )
 
 
+# ---------------------------------------------------------- Pydantic Evals
+
+
+def pydantic_evals_evaluator_source(verdict_gate: bool = False) -> str:
+    return _module(
+        """regllm evaluator for Pydantic Evals.
+
+Load eval_dataset.json with Dataset.from_file(..., custom_evaluator_types=[RegllmScore]).
+The generated evaluator has no mandatory dependency on Pydantic Evals.
+Docs: https://pydantic.dev/docs/ai/evals/
+""",
+        '''
+try:
+    from pydantic_evals.evaluators import Evaluator
+except ImportError:
+
+    class Evaluator:
+        pass
+
+
+def _output_text(output):
+    if isinstance(output, str):
+        return output
+    for key in ("answer", "output", "response", "text"):
+        value = output.get(key) if isinstance(output, dict) else getattr(output, key, None)
+        if isinstance(value, str):
+            return value
+    return str(output or "")
+
+
+@dataclass
+class RegllmScore(Evaluator):
+    """Deterministic regllm score and components for a Pydantic Evals case."""
+
+    def evaluate(self, ctx):
+        metadata = ctx.metadata or {}
+        result = score(
+            metadata.get("task"),
+            metadata.get("reference"),
+            metadata.get("citations"),
+            _output_text(ctx.output),
+        )
+        metrics = {
+            "regllm_score": float(result["score"]),
+            "regllm_citation": float(result["citation"]),
+            "regllm_grounding": float(result["grounding"]),
+        }
+        if result["verdict"] is not None:
+            metrics["regllm_verdict"] = float(result["verdict"])
+        return metrics
+''',
+        verdict_gate,
+    )
+
+
 # ------------------------------------------------------------ Bedrock Lambda
 
 BEDROCK_SHARED = """

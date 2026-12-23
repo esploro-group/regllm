@@ -97,11 +97,13 @@ def test_registry_has_every_target():
         "axolotl",
         "snowflake",
         "mlflow",
+        "pydantic-evals",
     }
     assert set(TARGETS) == expected
     assert get_target("unsloth").name == "axolotl"
     assert get_target("openai-compatible-rft").name == "azure-foundry-rft"
     assert get_target("databricks").name == "mlflow"
+    assert get_target("pydantic-ai").name == "pydantic-evals"
     assert not set(ALIASES) & set(TARGETS)
 
 
@@ -129,7 +131,12 @@ def test_split_rule_and_provenance(target, many_records, tmp_path):
             assert "eval" in name or "validation" in name, name
             assert rec.split == "eval", (target, name)
         # The sidecar points at a real line of the written file.
-        assert len(rows(out / p["file"])) >= p["line"]
+        if target == "pydantic-evals":
+            cases = json.loads((out / p["file"]).read_text(encoding="utf-8"))["cases"]
+            assert cases[p["line"] - 1]["name"] == rec.id
+            assert p["json_pointer"] == f"/cases/{p['line'] - 1}"
+        else:
+            assert len(rows(out / p["file"])) >= p["line"]
 
 
 def test_provenance_wraps_string_source_url(records):
@@ -147,7 +154,7 @@ def test_provenance_wraps_string_source_url(records):
     assert provenance_fields(with_none)["source_urls"] == []
 
 
-@pytest.mark.parametrize("target", sorted(set(TARGETS) - {"mlflow"}))
+@pytest.mark.parametrize("target", sorted(set(TARGETS) - {"mlflow", "pydantic-evals"}))
 def test_split_train_writes_no_eval_files(target, many_records, tmp_path):
     out, ctx = run(many_records, target, tmp_path, split="train")
     data = [p for p in ctx.written if p.suffix in (".jsonl", ".csv")]
@@ -334,6 +341,37 @@ def test_mlflow(records, tmp_path):
         assert {"reference", "citations", "task"} <= set(row["expectations"])
     with pytest.raises(ExportError, match="eval records"):
         export(records, "mlflow", tmp_path / "t", split="train")
+
+
+def test_pydantic_evals(records, tmp_path):
+    out, _ = run(records, "pydantic-evals", tmp_path)
+    dataset = json.loads((out / "eval_dataset.json").read_text(encoding="utf-8"))
+    assert dataset["evaluators"] == ["RegllmScore"]
+    expected = [r for r in records if r.split == "eval"]
+    assert len(dataset["cases"]) == len(expected)
+    provenance = rows(out / "provenance.jsonl")
+    assert len(provenance) == len(expected)
+    for i, (case, record, proof) in enumerate(
+        zip(dataset["cases"], expected, provenance, strict=True)
+    ):
+        assert case["name"] == record.id
+        assert case["inputs"]["messages"] == record.messages
+        check_chat(case["inputs"]["messages"], last_role="user")
+        assert case["expected_output"] == record.reference
+        assert case["metadata"] == {
+            "reference": record.reference,
+            "citations": record.citations,
+            "task": record.task,
+            "regllm_id": record.id,
+        }
+        assert proof["regllm_id"] == record.id and proof["citations"] == record.citations
+        assert proof["file"] == "eval_dataset.json" and proof["line"] == i + 1
+        assert proof["json_pointer"] == f"/cases/{i}"
+    assert (out / "regllm_pydantic_evals.py").is_file()
+    target = tmp_path / "train"
+    with pytest.raises(ExportError, match="eval records"):
+        export(records, "pydantic-evals", target, split="train")
+    assert not list(target.glob("eval_dataset.json"))
 
 
 # ------------------------------------------------------------ preferences

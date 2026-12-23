@@ -27,6 +27,7 @@ dependencies = [
 
 [project.optional-dependencies]
 llm = ["litellm>=1.40"]
+pydantic-evals = ["pydantic-evals>=2.84.0,<3; python_version >= '3.11'"]
 
 [project.urls]
 Repository = "https://github.com/esploro-group/regllm"
@@ -38,6 +39,8 @@ regllm = "regllm.cli:main"
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
+    "pydantic-evals>=2.84.0,<3; python_version >= '3.11'",
+    "pydantic-ai-slim>=2.84.0,<3; python_version >= '3.11'",
 ]
 
 [build-system]
