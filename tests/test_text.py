@@ -85,6 +85,35 @@ def test_negate_obligation():
     assert negate_obligation("Records are kept.") is None
 
 
+@pytest.mark.parametrize(
+    "subject, verb, rest",
+    [
+        # 22 CFR 3.4(a)
+        (
+            "An employee",
+            "is",
+            "from requesting or otherwise encouraging the tender of a gift or decoration "
+            "from a foreign government.",
+        ),
+        # 43 CFR 20.512
+        (
+            "Employees",
+            "are",
+            "from striking against the Government of the United States (5 U.S.C. 7311).",
+        ),
+    ],
+)
+def test_negate_prohibition_preserves_from(subject, verb, rest):
+    sentence = f"{subject} {verb} prohibited {rest}"
+    assert negate_obligation(sentence) == f"{subject} {verb} not prohibited {rest}"
+
+
+def test_negate_prohibition_without_from_and_in_uppercase():
+    assert negate_obligation("Trading is prohibited.") == "Trading is not prohibited."
+    assert negate_obligation("TRADING IS PROHIBITED.") == "TRADING IS NOT PROHIBITED."
+    assert negate_obligation("SALES ARE PROHIBITED.") == "SALES ARE NOT PROHIBITED."
+
+
 def test_negate_obligation_preserves_case():
     assert (
         negate_obligation("(2) Shall retain each record for five years.")

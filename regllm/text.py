@@ -95,8 +95,8 @@ _NEGATIONS = (
     (re.compile(r"\bmust\b", re.IGNORECASE), "need not"),
     (re.compile(r"\bis required to\b", re.IGNORECASE), "is not required to"),
     (re.compile(r"\bare required to\b", re.IGNORECASE), "are not required to"),
-    (re.compile(r"\bis prohibited\b", re.IGNORECASE), "is permitted"),
-    (re.compile(r"\bare prohibited\b", re.IGNORECASE), "are permitted"),
+    (re.compile(r"\bis prohibited\b", re.IGNORECASE), "is not prohibited"),
+    (re.compile(r"\bare prohibited\b", re.IGNORECASE), "are not prohibited"),
     (re.compile(r"\bunlawful\b", re.IGNORECASE), "lawful"),
 )
 
