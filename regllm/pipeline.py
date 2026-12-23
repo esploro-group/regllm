@@ -9,7 +9,6 @@ records are written even when the model failure limit is exceeded.
 from __future__ import annotations
 
 import hashlib
-import re
 import warnings
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -20,7 +19,14 @@ from typing import TYPE_CHECKING
 from regllm.checks import CheckReport, run_checks
 from regllm.errors import EmptyOutputError, SourceError
 from regllm.generate.templates import TemplateConfig, TemplateGenerator
-from regllm.schema import Provision, Record, strictest_position, write_jsonl
+from regllm.schema import (
+    Provision,
+    Record,
+    is_aware,
+    parse_timestamp,
+    strictest_position,
+    write_jsonl,
+)
 from regllm.sources.base import SourceAdapter
 
 if TYPE_CHECKING:
@@ -35,15 +41,6 @@ _BAD_RECORD_PREVIEW = 5
 
 #: Default share of provisions held out for evaluation when ``eval_fraction`` is None.
 DEFAULT_EVAL_FRACTION = 0.2
-
-#: Extended ISO 8601 date or datetime forms accepted on every supported Python
-#: version: ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``. Python 3.11+
-#: ``fromisoformat`` also takes forms such as ``20240101``, ``2024-W01-1`` and
-#: comma fractions, so they are rejected here and a corpus validates the same
-#: way on Python 3.10 to 3.13.
-_TIMESTAMP_RE = re.compile(
-    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:[Zz]|[+-]\d{2}:\d{2})?)?"
-)
 
 #: Warn when the closest tie-preserving time cut-off misses the requested eval
 #: share by more than this.
@@ -84,39 +81,6 @@ def _preview_ids(ids: list[str]) -> str:
     return f"{shown} (and {rest} more)" if rest > 0 else shown
 
 
-def _parse_timestamp(value: object) -> datetime | None:
-    """Parse an ISO 8601 date or datetime; a bare date is midnight.
-
-    Accepts the extended form ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``
-    on every supported Python version. Returns None for anything else. A
-    date-only value may not carry a timezone: ``2024-01-01Z`` and
-    ``2024-01-01+05:00`` are rejected instead of being read as naive datetimes.
-    A trailing ``Z`` is accepted on Python 3.10, whose
-    ``datetime.fromisoformat`` does not know it.
-    """
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if not text:
-        return None
-    # fromisoformat treats the character after a 10-character date as the
-    # date/time separator, so a date-only value must end at position 10.
-    if len(text) > 10 and text[10] not in ("T", " "):
-        return None
-    if _TIMESTAMP_RE.fullmatch(text) is None:
-        return None
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
-    try:
-        return datetime.fromisoformat(text)
-    except ValueError:
-        return None
-
-
-def _is_aware(value: datetime) -> bool:
-    return value.tzinfo is not None and value.utcoffset() is not None
-
-
 @dataclass
 class BuildConfig:
     templates: TemplateConfig = field(default_factory=TemplateConfig)
@@ -150,7 +114,7 @@ class BuildConfig:
             if self.eval_fraction is not None:
                 raise ValueError("--split-at cannot be combined with --eval-fraction")
             # Parse now so a bad date fails before any generation work starts.
-            if _parse_timestamp(self.split_at) is None:
+            if parse_timestamp(self.split_at) is None:
                 raise ValueError(
                     f"--split-at must be an ISO 8601 date or datetime, got {self.split_at!r}"
                 )
@@ -189,7 +153,7 @@ def _assign_time_splits(records: list[Record], eval_fraction: float, split_at: s
     parsed: list[datetime | None] = []
     for r in records:
         raw = r.metadata.get("timestamp") if isinstance(r.metadata, dict) else None
-        when = None if raw is None else _parse_timestamp(raw)
+        when = None if raw is None else parse_timestamp(raw)
         if raw is None:
             missing.append(r.id)
         elif when is None:
@@ -209,8 +173,8 @@ def _assign_time_splits(records: list[Record], eval_fraction: float, split_at: s
         )
 
     times = [when for when in parsed if when is not None]
-    aware = [r.id for r, when in zip(records, times, strict=True) if _is_aware(when)]
-    naive = [r.id for r, when in zip(records, times, strict=True) if not _is_aware(when)]
+    aware = [r.id for r, when in zip(records, times, strict=True) if is_aware(when)]
+    naive = [r.id for r, when in zip(records, times, strict=True) if not is_aware(when)]
     if aware and naive:
         raise ValueError(
             "--split-by time: metadata['timestamp'] mixes timezone-aware and naive values "
@@ -218,11 +182,11 @@ def _assign_time_splits(records: list[Record], eval_fraction: float, split_at: s
         )
 
     if split_at is not None:
-        cutoff = _parse_timestamp(split_at)
+        cutoff = parse_timestamp(split_at)
         if cutoff is None:
             raise ValueError(f"--split-at must be an ISO 8601 date or datetime, got {split_at!r}")
-        if _is_aware(cutoff) != bool(aware):
-            cutoff_kind = "timezone-aware" if _is_aware(cutoff) else "naive"
+        if is_aware(cutoff) != bool(aware):
+            cutoff_kind = "timezone-aware" if is_aware(cutoff) else "naive"
             records_kind = "timezone-aware" if aware else "naive"
             raise ValueError(
                 f"--split-at {split_at!r} is {cutoff_kind} but metadata['timestamp'] values "
@@ -409,6 +373,32 @@ def _language_metadata(record: Record, cited: list[Provision]) -> None:
         record.metadata["translation"] = any(flags)
 
 
+def _timestamp_metadata(record: Record, cited: list[Provision]) -> None:
+    """Copy the cited provisions' date into ``metadata["timestamp"]``.
+
+    Only fills the key when the record does not already carry one (an existing
+    ``metadata["timestamp"]`` is never overwritten) and every cited provision
+    has a valid ``timestamp``. The latest date wins; when any cited provision
+    has no date, or the dates cannot be ordered because some are timezone-aware
+    and some naive, the key is left unset.
+    """
+    if "timestamp" in record.metadata:
+        return
+    if not cited or len(cited) != len(record.citations):
+        return
+    dated: list[tuple[datetime, str]] = []
+    for provision in cited:
+        when = parse_timestamp(provision.timestamp)
+        if when is None:
+            return
+        assert provision.timestamp is not None
+        dated.append((when, provision.timestamp))
+    if len({is_aware(when) for when, _ in dated}) > 1:
+        return
+    _, latest = max(dated, key=lambda item: item[0])
+    record.metadata["timestamp"] = latest
+
+
 def build(
     adapters: Iterable[SourceAdapter],
     config: BuildConfig | None = None,
@@ -435,10 +425,12 @@ def build(
 
     by_id = {p.citation: p for p in provisions}
     for r in records:
+        cited = [by_id[c] for c in r.citations if c in by_id]
         r.metadata["position"] = strictest_position(
             by_id[c].position if c in by_id else "user-files" for c in r.citations
         )
-        _language_metadata(r, [by_id[c] for c in r.citations if c in by_id])
+        _language_metadata(r, cited)
+        _timestamp_metadata(r, cited)
 
     report = run_checks(records, provisions)
     if llm_report is not None:

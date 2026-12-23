@@ -177,6 +177,8 @@ def test_text_ref_cannot_escape_root(tmp_path):
         ("text_ref", {"text_ref": []}),
         ("text_ref", {"text": None, "text_ref": ["body.txt"]}),
         ("retrieved_at", {"retrieved_at": [1]}),
+        ("timestamp", {"timestamp": [1]}),
+        ("timestamp", {"timestamp": "2026-13-45"}),
     ],
 )
 def test_invalid_optional_fields_name_source_file(tmp_path, capsys, field, overrides):
@@ -204,6 +206,16 @@ def test_yaml_retrieved_at_date_is_preserved(tmp_path):
     (tmp_path / "a.md").write_text(text)
     (prov,) = LocalTextAdapter(tmp_path).provisions()
     assert prov.retrieved_at == "2026-12-20"
+
+
+def test_yaml_timestamp_date_is_preserved(tmp_path):
+    text = FRONT.format(pid="X 1", body="A firm shall file.")
+    text = text.replace(
+        "source_licence: Public domain", "source_licence: Public domain\ntimestamp: 2026-12-20"
+    )
+    (tmp_path / "a.md").write_text(text)
+    (prov,) = LocalTextAdapter(tmp_path).provisions()
+    assert prov.timestamp == "2026-12-20"
 
 
 def test_missing_directory(tmp_path):

@@ -90,9 +90,10 @@ class LocalTextAdapter:
         self, data: dict[str, Any], path: Path, referenced: set[Path] | None = None
     ) -> Provision:
         merged = {**self.defaults, **data}
-        # YAML front matter can parse a retrieval date into a date/datetime.
-        if isinstance(merged.get("retrieved_at"), date):
-            merged["retrieved_at"] = str(merged["retrieved_at"])
+        # YAML front matter can parse a date or datetime into a date/datetime.
+        for name in ("retrieved_at", "timestamp"):
+            if isinstance(merged.get(name), date):
+                merged[name] = str(merged[name])
         try:
             provision = Provision.from_dict(merged)
         except SchemaError as exc:

@@ -19,7 +19,7 @@ import re
 import unicodedata
 from collections.abc import Iterable, Iterator
 from dataclasses import MISSING, asdict, dataclass, field, fields
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +48,48 @@ MESSAGE_ROLES = ("system", "user", "assistant")
 _JURISDICTION_RE = re.compile(r"^[A-Z]{2,8}\Z")
 _LANGUAGE_RE = re.compile(r"^[a-z]{2}\Z")
 _WS_RE = re.compile(r"\s+")
+
+#: Extended ISO 8601 date or datetime forms accepted on every supported Python
+#: version: ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``. Python 3.11+
+#: ``fromisoformat`` also takes forms such as ``20240101``, ``2024-W01-1`` and
+#: comma fractions, so they are rejected here and a corpus validates the same
+#: way on Python 3.10 to 3.13.
+_TIMESTAMP_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:[Zz]|[+-]\d{2}:\d{2})?)?"
+)
+
+
+def parse_timestamp(value: object) -> datetime | None:
+    """Parse an ISO 8601 date or datetime; a bare date is midnight.
+
+    Accepts the extended form ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``
+    on every supported Python version. Returns None for anything else. A
+    date-only value may not carry a timezone: ``2024-01-01Z`` and
+    ``2024-01-01+05:00`` are rejected instead of being read as naive datetimes.
+    A trailing ``Z`` is accepted on Python 3.10, whose
+    ``datetime.fromisoformat`` does not know it.
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    # fromisoformat treats the character after a 10-character date as the
+    # date/time separator, so a date-only value must end at position 10.
+    if len(text) > 10 and text[10] not in ("T", " "):
+        return None
+    if _TIMESTAMP_RE.fullmatch(text) is None:
+        return None
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def is_aware(value: datetime) -> bool:
+    return value.tzinfo is not None and value.utcoffset() is not None
 
 
 def normalise_text(text: str) -> str:
@@ -115,6 +157,10 @@ class Provision:
     #: authoritative one (English versions of UAE and Saudi laws, Japanese Law
     #: Translation); ``False`` if it is the authoritative text; ``None`` if unknown.
     translation: bool | None = None
+    #: Optional ISO 8601 date or datetime of the provision (for example when it
+    #: was issued or decided). Build copies the latest one among the cited
+    #: provisions into ``Record.metadata["timestamp"]`` for ``--split-by time``.
+    timestamp: str | None = None
 
     @property
     def citation(self) -> str:
@@ -167,12 +213,18 @@ class Provision:
             raise SchemaError(
                 f"provision {self.provision_id!r}: translation must be true, false or null"
             )
-        for name in ("text", "text_ref", "retrieved_at"):
+        for name in ("text", "text_ref", "retrieved_at", "timestamp"):
             value = getattr(self, name)
             if value is not None and not isinstance(value, str):
                 raise SchemaError(
                     f"provision {self.provision_id!r}: {name} must be a string or null"
                 )
+        if self.timestamp is not None and parse_timestamp(self.timestamp) is None:
+            raise SchemaError(
+                f"provision {self.provision_id!r}: timestamp must be an ISO 8601 date or "
+                "datetime (YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]), "
+                f"got {self.timestamp!r}"
+            )
         if not (self.text and self.text.strip()) and not (self.text_ref and self.text_ref.strip()):
             raise SchemaError(f"provision {self.provision_id!r} needs either text or text_ref")
 

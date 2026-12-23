@@ -293,8 +293,9 @@ def _parser() -> argparse.ArgumentParser:
         default="citation",
         metavar="MODE",
         help="how train/eval splits are assigned: citation (default; stable hash per "
-        "provision), time (ordered by metadata['timestamp']; needs records that already "
-        "carry a timestamp, and no built-in source or template sets one) or "
+        "provision), time (ordered by metadata['timestamp']; records inherit it from the "
+        "timestamp of the provisions they cite: no built-in source fills a provision's "
+        "timestamp today, local provision files can set it) or "
         "group:<metadata field> (records sharing that value stay in the same split; the "
         "field must already be in metadata; built-in keys are instrument and template). "
         "time and group splits work per record, so the same provision can appear in both "

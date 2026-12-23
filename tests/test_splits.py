@@ -11,7 +11,7 @@ import pytest
 from regllm.cli import _parser, main
 from regllm.generate.templates import TemplateGenerator
 from regllm.pipeline import BuildConfig, assign_splits, build
-from regllm.schema import Record
+from regllm.schema import Record, read_provisions, read_records
 from regllm.sources import LocalTextAdapter
 
 
@@ -510,7 +510,8 @@ def test_split_by_help_states_metadata_requirement_and_provision_guarantee():
         if "--split-by" in action.option_strings
     )
     assert "metadata['timestamp']" in help_text
-    assert "no built-in source or template sets one" in help_text
+    assert "no built-in source fills a provision's timestamp today" in help_text
+    assert "local provision files can set it" in help_text
     assert "instrument and template" in help_text
     assert "same provision can appear in both" in help_text
 
@@ -528,7 +529,8 @@ def test_docs_state_metadata_requirements_and_provision_guarantee():
     schema = _repo_text("docs/schema.md")
     changelog = _repo_text("CHANGELOG.md")
     for text in (readme, schema, changelog):
-        assert "no built-in source or template sets `timestamp` today" in text
+        assert "no built-in source fills a provision's `timestamp` today" in text.lower()
+        assert "local provision files can set it" in text.lower()
         assert "`instrument` and `template`" in text
     for text in (readme, schema):
         assert "per-provision guarantee" in text
@@ -541,3 +543,135 @@ def test_cli_build_invalid_split_by_fails_before_writing(examples_dir, tmp_path,
     assert code == 1
     assert "--split-by must be citation, time or group:<field>" in capsys.readouterr().err
     assert not out.exists()
+
+
+# ------------------------------------------------- provision timestamp to metadata
+
+_BODY = (
+    "A covered firm shall keep a record of each transaction. "
+    "The firm must not destroy a record before the retention period ends.\n"
+)
+
+
+def _write_dated_provision(directory, name, pid, timestamp=None, instrument="17 CFR Part 240"):
+    stamp = f"timestamp: {timestamp}\n" if timestamp is not None else ""
+    (directory / name).write_text(
+        "---\n"
+        "jurisdiction: US\n"
+        "regulator: SEC\n"
+        f"instrument: {instrument}\n"
+        f"provision_id: {pid}\n"
+        f"title: Example {pid}\n"
+        "source_url: https://www.ecfr.gov/current/title-17\n"
+        "source_licence: Public domain\n"
+        f"{stamp}"
+        "---\n" + _BODY,
+        encoding="utf-8",
+    )
+
+
+def test_build_copies_a_dated_provision_timestamp_to_its_records(tmp_path):
+    _write_dated_provision(tmp_path, "a.md", "17 CFR 240.10b-5", "2024-01-01")
+    _write_dated_provision(tmp_path, "b.md", "17 CFR 240.10b-5-note", "2024-06-01")
+    result = build([LocalTextAdapter(tmp_path)])
+    singles = {
+        pid: [r for r in result.records if r.citations == [pid]]
+        for pid in ("17 CFR 240.10b-5", "17 CFR 240.10b-5-note")
+    }
+    assert all(singles.values())
+    assert all(r.metadata["timestamp"] == "2024-01-01" for r in singles["17 CFR 240.10b-5"])
+    assert all(r.metadata["timestamp"] == "2024-06-01" for r in singles["17 CFR 240.10b-5-note"])
+    pairs = [r for r in result.records if len(r.citations) == 2]
+    assert pairs
+    assert all(r.metadata["timestamp"] == "2024-06-01" for r in pairs)
+
+
+def test_build_picks_the_latest_cited_date_by_instant_not_text(tmp_path):
+    # -05:00 midnight is 05:00 UTC, later than 04:00 UTC, though its text sorts first.
+    _write_dated_provision(tmp_path, "a.md", "X 1", '"2024-01-01T00:00:00-05:00"')
+    _write_dated_provision(tmp_path, "b.md", "X 2", '"2024-01-01T04:00:00Z"')
+    result = build([LocalTextAdapter(tmp_path)])
+    (pair,) = [r for r in result.records if len(r.citations) == 2]
+    assert datetime.fromisoformat(pair.metadata["timestamp"]) == datetime.fromisoformat(
+        "2024-01-01T00:00:00-05:00"
+    )
+
+
+def test_build_leaves_timestamp_unset_when_a_cited_provision_has_no_date(tmp_path):
+    _write_dated_provision(tmp_path, "a.md", "X 1", "2024-01-01")
+    _write_dated_provision(tmp_path, "b.md", "X 2")
+    result = build([LocalTextAdapter(tmp_path)])
+    dated = [r for r in result.records if r.citations == ["X 1"]]
+    undated = [r for r in result.records if r.citations == ["X 2"]]
+    pairs = [r for r in result.records if len(r.citations) == 2]
+    assert dated and all(r.metadata["timestamp"] == "2024-01-01" for r in dated)
+    assert undated and all("timestamp" not in r.metadata for r in undated)
+    assert pairs and all("timestamp" not in r.metadata for r in pairs)
+
+
+def test_build_leaves_timestamp_unset_when_cited_dates_mix_awareness(tmp_path):
+    _write_dated_provision(tmp_path, "a.md", "X 1", '"2024-01-01T00:00:00Z"')
+    _write_dated_provision(tmp_path, "b.md", "X 2", "2024-06-01")
+    result = build([LocalTextAdapter(tmp_path)])
+    pairs = [r for r in result.records if len(r.citations) == 2]
+    assert pairs and all("timestamp" not in r.metadata for r in pairs)
+
+
+def test_build_never_overwrites_an_existing_record_timestamp(tmp_path, monkeypatch):
+    _write_dated_provision(tmp_path, "a.md", "X 1", "2024-01-01")
+    _write_dated_provision(tmp_path, "b.md", "X 2", "2024-06-01")
+    generate = TemplateGenerator.generate
+
+    def already_stamped(self, provisions):
+        records = generate(self, provisions)
+        for record in records:
+            record.metadata["timestamp"] = "1999-01-01"
+        return records
+
+    monkeypatch.setattr(TemplateGenerator, "generate", already_stamped)
+    result = build([LocalTextAdapter(tmp_path)])
+    assert result.records
+    assert all(r.metadata["timestamp"] == "1999-01-01" for r in result.records)
+
+
+def test_build_without_provision_timestamps_adds_no_timestamp_metadata(examples_dir):
+    result = build([LocalTextAdapter(examples_dir)])
+    assert result.records
+    assert all("timestamp" not in r.metadata for r in result.records)
+
+
+def test_cli_build_time_split_uses_local_front_matter_timestamps(tmp_path, capsys):
+    src = tmp_path / "corpus"
+    src.mkdir()
+    _write_dated_provision(src, "a.md", "X 1", "2024-01-01")
+    _write_dated_provision(src, "b.md", "X 2", "2024-06-01")
+    _write_dated_provision(src, "c.md", "X 3", "2024-12-01")
+    out = tmp_path / "out"
+    code = main(
+        [
+            "build",
+            str(src),
+            "-o",
+            str(out),
+            "--split-by",
+            "time",
+            "--split-at",
+            "2024-09-01",
+        ]
+    )
+    assert code == 0, capsys.readouterr().err
+    provisions = {p.citation: p for p in read_provisions(out / "provisions.jsonl")}
+    assert {p.timestamp for p in provisions.values()} == {
+        "2024-01-01",
+        "2024-06-01",
+        "2024-12-01",
+    }
+    records = read_records(out / "records.jsonl")
+    assert records
+    cutoff = datetime(2024, 9, 1)
+    for record in records:
+        cited = [provisions[c] for c in record.citations]
+        latest = max(datetime.fromisoformat(p.timestamp) for p in cited)
+        assert datetime.fromisoformat(record.metadata["timestamp"]) == latest
+        assert record.split == ("train" if latest < cutoff else "eval")
+    assert {r.split for r in records} == {"train", "eval"}

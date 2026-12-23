@@ -268,3 +268,46 @@ def test_records_file_with_a_utf8_bom_reads_back_equal(tmp_path, provision):
     bom.write_text(plain.read_text(encoding="utf-8"), encoding="utf-8-sig")
     assert bom.read_bytes().startswith(b"\xef\xbb\xbf")
     assert read_records(bom) == [record]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2024-01-01",
+        "2024-01-01T10:00",
+        "2024-01-01 10:00:05",
+        "2024-01-01T10:00:05.123456Z",
+        "2024-01-01T10:00:05+09:00",
+    ],
+)
+def test_provision_accepts_extended_iso_timestamp(value):
+    provision = make_provision(timestamp=value)
+    provision.validate()
+    loaded = Provision.from_dict(provision.to_dict())
+    assert loaded.timestamp == value
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        "   ",
+        "2024-13-45",
+        "20240101",
+        "2024-W01-1",
+        "2024-01-01Z",
+        "2024-01-01T10",
+        "last Tuesday",
+        20240101,
+    ],
+)
+def test_provision_rejects_invalid_timestamp(value):
+    with pytest.raises(SchemaError, match="timestamp"):
+        make_provision(timestamp=value).validate()
+
+
+def test_provision_from_dict_still_rejects_unknown_fields(provision):
+    data = provision.to_dict()
+    data["decided_at"] = "2024-01-01"
+    with pytest.raises(SchemaError, match="unknown field"):
+        Provision.from_dict(data)

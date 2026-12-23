@@ -16,6 +16,7 @@ as JSON Lines.
 | `source_url` | yes | Official source page |
 | `source_licence` | yes | Licence or status of the source text |
 | `retrieved_at` | no | When the text was fetched (ISO 8601) |
+| `timestamp` | no | ISO 8601 date or datetime of the provision, for example when it was issued or decided; copied into record `metadata["timestamp"]` (see [Splits](#splits)) |
 | `position` | no | Redistribution position: `ships`, `fetch-for-user` or `user-files` (default `user-files`); see [legal-positions.md](legal-positions.md) |
 | `language` | no | ISO 639-1 code of the text (`en`, `ar`, `pt`, `ja`); `null` if not recorded |
 | `translation` | no | `true` if the text translates an authoritative text in another language (English versions of UAE and Saudi laws), `false` if it is the authoritative text, `null` if unknown |
@@ -33,7 +34,7 @@ as JSON Lines.
 | `split` | `train` or `eval`; assigned per provision by default, or by time order or group with `--split-by` (see [Splits](#splits)) |
 | `generator` | `template` or `llm:<model>` |
 | `difficulty` | Optional integer 1 to 5 |
-| `metadata` | Template name and version, jurisdiction, regulator, source URLs, `position`, and `language` / `translation` when the cited provisions record them; `timestamp` for time-ordered records, plus any group fields used with `--split-by group:<field>` |
+| `metadata` | Template name and version, jurisdiction, regulator, source URLs, `position`, and `language` / `translation` when the cited provisions record them; `timestamp` when every cited provision has one (the latest, see [Splits](#splits)), plus any group fields used with `--split-by group:<field>` |
 | `schema_version` | Currently `1` |
 
 ## Splits
@@ -50,9 +51,16 @@ datetime in the extended form
 `YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]` (a bare date counts as
 midnight; a date-only value may not carry `Z` or an offset). The same forms are
 accepted on Python 3.10 to 3.13, so `20240101`, `2024-W01-1` and comma
-fractions are rejected. Records must already carry this key: no built-in source
-or template sets `timestamp` today, so `regllm build examples/corpus --split-by
-time` fails unless the records have a timestamp. With `--split-at DATE`,
+fractions are rejected. A record gets `metadata["timestamp"]` from the
+provisions it cites: when every cited provision has a `timestamp`, the record
+takes the latest one; if any cited provision has no date, or the dates mix
+timezone-aware and naive values, the key is left unset. A record that already
+carries `metadata["timestamp"]` keeps it (it is never overwritten). No built-in
+source fills a provision's `timestamp` today; local provision files can set it
+(Markdown front matter, JSON or JSONL), so `regllm build DIR --split-by time`
+works on a folder of dated local files, while `regllm build
+examples/corpus --split-by time` still fails because those files carry no
+`timestamp`. With `--split-at DATE`,
 records before the cut-off are train and records at or after it are eval, so a
 record exactly at the cut-off goes to eval. Without `--split-at`,
 `--eval-fraction` picks the time cut-off closest to that share of records,
@@ -68,6 +76,11 @@ any other field (for example `group:case_id`) applies only to records that
 carry it. The field name may not be blank. A missing or non-scalar field value
 fails the build with the count and the first few record ids, and a single group
 value (nothing to split) is an error.
+
+For example, a Markdown provision whose front matter has `timestamp: 2024-06-03`
+(quoted or unquoted) gives every record generated from it
+`metadata["timestamp"] = "2024-06-03"`, so
+`regllm build corpus --split-by time --split-at 2025-01-01` puts it in train.
 
 `--split-at` cannot be combined with `--eval-fraction`, and is validated when
 `BuildConfig` is created so a bad date fails before generation starts.
