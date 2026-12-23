@@ -14,6 +14,7 @@ from regllm.errors import SourceError
 from regllm.sources import FcaHandbookAdapter, MasAdapter, SourceOptions, create_adapter
 from regllm.sources._util import user_files
 from regllm.sources.http import HttpResponse
+from regllm.sources.registry import SOURCES
 from tests.fakes import FakeFetch, client
 
 FCA_TEXT = """\
@@ -218,10 +219,12 @@ def test_cli_source_needs_its_options(tmp_path, capsys):
     assert "--source" in capsys.readouterr().err
 
 
-def test_cli_help_documents_sources(capsys):
+@pytest.mark.parametrize("command", ["fetch", "build"])
+def test_cli_help_documents_sources(capsys, command):
     with pytest.raises(SystemExit):
-        main(["fetch", "--help"])
+        main([command, "--help"])
     out = capsys.readouterr().out
-    for name in ("ecfr", "eurlex", "uk-legislation", "fca", "sg-statutes", "mas"):
+    for name in SOURCES:
         assert name in out
     assert "03:00 and 07:00 Singapore Time" in out
+
