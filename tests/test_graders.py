@@ -92,3 +92,22 @@ def test_citation_score_edge_cases(citations, answer, expected):
 def test_citation_score_does_not_match_longer_provision():
     r = _rec("qa", "The rule applies.", citations=("12 CFR 1005.2",))
     assert citation_score(r, "See 12 CFR 1005.20 for details.") == 0.0
+
+
+@pytest.mark.parametrize(
+    ("citation", "answer", "expected"),
+    [
+        ("12 CFR 1005.2", "See 12 CFR 1005.20 for details.", 0.0),
+        ("12 CFR 1005.2", "See 12 CFR 1005.2.", 1.0),
+        (
+            "Regulation (EU) 2022/2554, Article 6(1)",
+            "Under Regulation (EU) 2022/2554, Article 6(1), firms need a framework.",
+            1.0,
+        ),
+        ("金融商品取引法第二十四条", "金融商品取引法第二十四条によれば、提出が必要です。", 1.0),
+        ("17 CFR 240.10b", "See 17 CFR 240.10b-5.", 1.0),
+    ],
+)
+def test_citation_boundaries(citation, answer, expected):
+    record = _rec("qa", f"{citation} requires disclosure.", citations=(citation,))
+    assert citation_score(record, answer) == expected
