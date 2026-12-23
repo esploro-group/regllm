@@ -16,7 +16,7 @@ source directory. Fields missing from a file can be supplied through
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -36,9 +36,15 @@ class LocalTextAdapter:
 
     name = "local"
 
-    def __init__(self, root: str | Path, defaults: Mapping[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        root: str | Path,
+        defaults: Mapping[str, Any] | None = None,
+        exclude: Sequence[str | Path] = (),
+    ) -> None:
         self.root = Path(root)
         self.defaults = dict(defaults or {})
+        self.exclude = tuple(Path(path).resolve() for path in exclude)
 
     def provisions(self) -> Iterator[Provision]:
         if not self.root.is_dir():
@@ -48,6 +54,9 @@ class LocalTextAdapter:
             if not p.is_file() or p.name.lower() in IGNORED_NAMES:
                 continue
             if any(part.startswith(".") for part in p.relative_to(self.root).parts):
+                continue
+            resolved = p.resolve()
+            if any(resolved.is_relative_to(folder) for folder in self.exclude):
                 continue
             files.append(p)
         # Parse JSON first so files used as text_ref targets are not read as

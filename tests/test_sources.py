@@ -176,3 +176,16 @@ def test_numeric_front_matter_id_error_names_file_and_quoting(tmp_path):
     (tmp_path / "a.md").write_text(FRONT.format(pid="1.10", body="A firm shall file."))
     with pytest.raises(SourceError, match=r"a\.md: .*'provision_id'.* number 1\.1; .* quotes"):
         list(LocalTextAdapter(tmp_path).provisions())
+
+
+def test_exclude_skips_excluded_folder_only(tmp_path):
+    (tmp_path / "a.md").write_text(FRONT.format(pid="X 1", body="A firm shall file."))
+    excluded = tmp_path / "out"
+    excluded.mkdir()
+    (excluded / "records.jsonl").write_text('{"id": "not-a-provision"}\n')
+    sibling = tmp_path / "out_other"
+    sibling.mkdir()
+    (sibling / "b.md").write_text(FRONT.format(pid="X 2", body="A firm must report."))
+
+    provs = list(LocalTextAdapter(tmp_path, exclude=[excluded]).provisions())
+    assert [p.provision_id for p in provs] == ["X 1", "X 2"]
