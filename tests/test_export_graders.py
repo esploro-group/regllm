@@ -21,6 +21,7 @@ from regllm.export.preference import reverse_verdict
 from regllm.export.scoring_source import load_module, scoring_core_source
 from regllm.graders import grade
 from regllm.pipeline import build
+from regllm.schema import Record
 from regllm.sources import LocalTextAdapter
 
 
@@ -253,3 +254,26 @@ def test_bedrock_rlaif_with_fake_client(records, lambda_dir, monkeypatch):
     high = FakeBedrock('{"score": 7}')
     (res,) = rlaif.lambda_handler(bedrock_event([(r, "")]), None, client=high)
     assert res["aggregate_reward_score"] == 1.0
+
+
+@pytest.mark.parametrize(
+    ("answer", "cited"), [("See 12 CFR 1005.2.", 1.0), ("See section 2 of 10 CFR.", 0.0)]
+)
+@pytest.mark.parametrize("citations", ["12 CFR 1005.2", '["12 CFR 1005.2"]'])
+def test_string_citations_score_the_same_in_eval_and_export(citations, answer, cited):
+    # Built directly: loading from a file rejects string citations in Record.validate.
+    record = Record(
+        id="x",
+        task="qa",
+        messages=[{"role": "user", "content": "What must banks do?"}],
+        reference="Banks must disclose fees.",
+        citations=citations,
+        provenance={},
+    )
+    core = load_module(scoring_core_source())
+    exported = core.score(record.task, record.reference, record.citations, answer)
+    report = evaluate([record], [{"id": "x", "answer": answer}]).to_dict()
+    assert exported["citation"] == cited
+    assert exported == grade(record, answer).to_dict()
+    assert report["overall"]["citation"] == cited
+    assert report["overall"]["score"] == pytest.approx(exported["score"], abs=1e-4)
