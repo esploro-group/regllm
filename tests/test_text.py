@@ -87,7 +87,8 @@ def test_find_definitions_keeps_unquoted_terms():
         "Business day means any day on which the offices are open. "
         "IT system means the hardware and software a firm uses."
     )
-    assert [d.term for d in find_definitions(text)] == ["Access device", "Business day", "IT system"]
+    terms = [d.term for d in find_definitions(text)]
+    assert terms == ["Access device", "Business day", "IT system"]
 
 
 def test_find_definitions_typographic_quotes():
