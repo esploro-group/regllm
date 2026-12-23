@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- regllm build keeps at least one provision for training when --eval-fraction is high, and names the flag when its value is out of range (#24).
 - Preference exports drop the punctuation after the old verdict when they reverse it, so a reference starting "No," or "Yes:" no longer gives a rejected answer such as "Yes. , the firm ..." (#106).
 - `regllm validate --provisions` accepts a build output directory and distinguishes a missing provisions file from an empty one, naming the resolved file in errors (#109).
 - Provision files with non-string `text`, `text_ref` or `retrieved_at` values report a schema error naming the source file instead of a traceback or silently coercing the value (#104).
