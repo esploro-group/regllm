@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `regllm stats` counts a record whose `metadata.jurisdiction` is a list (each listed jurisdiction once) instead of crashing with `TypeError`, and counts other non-string values as `unknown` (#121).
 - Sentence splitting keeps citations containing `Pub. L.`, `Fed. Reg.`, `Ch.`, `Sch.` and `Regs.` together (#122).
 - `regllm validate --provisions` rejects duplicate provision IDs and reports both positions (#120).
 - A record whose `metadata.source_urls` is a single string is exported as a one-item list in `provenance.jsonl`, instead of being split into characters (#125).
