@@ -365,7 +365,9 @@ def _cmd_build(args: argparse.Namespace) -> int:
         eval_fraction=args.eval_fraction,
         llm_model=args.llm_model,
     )
-    adapters: list[SourceAdapter] = [LocalTextAdapter(src) for src in args.sources]
+    adapters: list[SourceAdapter] = [
+        LocalTextAdapter(src, exclude=[args.out]) for src in args.sources
+    ]
     named = _source_adapter(args)
     if named is not None:
         adapters.append(named)

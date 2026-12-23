@@ -282,3 +282,18 @@ def test_stats_rejects_non_object_metadata(examples_dir, tmp_path, capsys):
     bad.write_text(json.dumps(record) + "\n")
     assert main(["stats", str(bad)]) == 1
     assert "metadata must be a JSON object" in capsys.readouterr().err
+
+
+def test_build_twice_with_output_inside_source_dir(examples_dir, tmp_path):
+    import shutil
+
+    src = tmp_path / "corpus"
+    shutil.copytree(examples_dir, src)
+    out = src / "out"
+
+    assert main(["build", str(src), "-o", str(out)]) == 0
+    first = (out / "records.jsonl").read_bytes()
+
+    assert main(["build", str(src), "-o", str(out)]) == 0
+    second = (out / "records.jsonl").read_bytes()
+    assert second == first
