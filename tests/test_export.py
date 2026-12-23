@@ -339,5 +339,28 @@ def test_reverse_verdict_without_verdict():
     assert reverse_verdict("12 CFR 1005.2 provides as follows") is None
 
 
+@pytest.mark.parametrize(
+    ("reference", "rest"),
+    [
+        ("Yes, 17 CFR 240.10b-5 prohibits it.", "17 CFR 240.10b-5 prohibits it."),
+        ("Yes. The rule applies.", "The rule applies."),
+        ("YES. The rule applies.", "The rule applies."),
+        ("Yes The rule applies.", "The rule applies."),
+        ("Yes; see 12 CFR 1005.2.", "see 12 CFR 1005.2."),
+        ("Yes - the rule applies.", "the rule applies."),
+        ("Yes\u2014the rule applies.", "the rule applies."),
+        ("Yes, -5% is the floor.", "-5% is the floor."),
+        ("No, the firm need not report.", "the firm need not report."),
+        ("No: the rule does not apply.", "the rule does not apply."),
+        ("no! \u2013 the rule does not apply.", "the rule does not apply."),
+        ("No, The statement reverses the requirement. See Art. 5.", "See Art. 5."),
+    ],
+)
+def test_reverse_verdict_drops_the_old_punctuation(reference, rest):
+    said_yes = reference.lower().startswith("yes")
+    opening = "No. The statement reverses the requirement. " if said_yes else "Yes. "
+    assert reverse_verdict(reference) == opening + rest
+
+
 def test_export_has_no_heavy_imports():
     assert "pyarrow" not in sys.modules and "mlflow" not in sys.modules
