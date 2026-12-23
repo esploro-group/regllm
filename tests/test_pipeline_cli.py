@@ -249,6 +249,30 @@ def test_console_entry_point_runs(examples_dir, tmp_path):
     assert "error" in proc.stderr
 
 
+def test_stats_counts_list_valued_jurisdiction(examples_dir, tmp_path, capsys):
+    out = tmp_path / "out"
+    assert main(["build", str(examples_dir), "-o", str(out)]) == 0
+    records = [json.loads(line) for line in (out / "records.jsonl").read_text().splitlines()]
+    records[0]["metadata"]["jurisdiction"] = ["US", "EU"]
+    records[1]["metadata"]["jurisdiction"] = 7
+    listing = tmp_path / "list.jsonl"
+    listing.write_text("".join(json.dumps(r) + "\n" for r in records))
+    capsys.readouterr()
+
+    assert main(["stats", str(listing)]) == 0
+    output = capsys.readouterr().out
+    jurisdictions = next(
+        line for line in output.splitlines() if line.startswith("by_jurisdiction:")
+    )
+    assert f"US={len(records) - 1}" in jurisdictions
+    assert "EU=1" in jurisdictions
+    assert "unknown=1" in jurisdictions
+
+    assert main(["stats", str(listing), "--json"]) == 0
+    stats = json.loads(capsys.readouterr().out)
+    assert stats["by_jurisdiction"] == {"US": len(records) - 1, "EU": 1, "unknown": 1}
+
+
 def test_stats_rejects_non_object_metadata(examples_dir, tmp_path, capsys):
     out = tmp_path / "out"
     assert main(["build", str(examples_dir), "-o", str(out)]) == 0

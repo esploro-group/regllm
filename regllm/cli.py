@@ -425,6 +425,20 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 1 if report.failed else 0
 
 
+def _jurisdiction_labels(record: Record) -> list[str]:
+    """Jurisdictions a record counts under in ``stats``.
+
+    A record may name one jurisdiction or a list of them, and each named
+    jurisdiction counts once. Anything else counts as ``unknown``.
+    """
+    value = record.metadata.get("jurisdiction", "unknown")
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list) and value and all(isinstance(v, str) for v in value):
+        return list(dict.fromkeys(value))
+    return ["unknown"]
+
+
 def _cmd_stats(args: argparse.Namespace) -> int:
     path = _records_path(args.records)
     if not path.is_file():
@@ -439,7 +453,7 @@ def _cmd_stats(args: argparse.Namespace) -> int:
         "by_split": dict(Counter(r.split for r in records).most_common()),
         "by_generator": dict(Counter(r.generator for r in records).most_common()),
         "by_jurisdiction": dict(
-            Counter(r.metadata.get("jurisdiction", "unknown") for r in records).most_common()
+            Counter(label for r in records for label in _jurisdiction_labels(r)).most_common()
         ),
         "by_position": {
             p: n for p, n in Counter(record_position(r) for r in records).most_common()
