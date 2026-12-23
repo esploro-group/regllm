@@ -77,12 +77,17 @@ class LLMGenerator:
     """Generates scenario records with a chat model via litellm."""
 
     def __init__(
-        self, model: str, completion: Completion | None = None, temperature: float = 0.2
+        self,
+        model: str,
+        completion: Completion | None = None,
+        temperature: float = 0.2,
+        include_context: bool = True,
     ) -> None:
         if not model:
             raise RegllmError("an LLM model name is required for enrichment")
         self.model = model
         self.temperature = temperature
+        self.include_context = include_context
         self._completion = completion
         self.report = LLMReport()
 
@@ -120,7 +125,11 @@ class LLMGenerator:
         except _ReplyError as exc:
             self.report.failures[str(exc)] += 1
             return None
-        user = f"Provision text ({p.citation}, {p.instrument}):\n{p.text}\n\n{question}"
+        user = (
+            f"Provision text ({p.citation}, {p.instrument}):\n{p.text}\n\n{question}"
+            if self.include_context
+            else question
+        )
         record = Record(
             id=make_record_id("scenario", [p.citation], user + "\n" + answer),
             task="scenario",
@@ -137,7 +146,7 @@ class LLMGenerator:
                 "jurisdiction": p.jurisdiction,
                 "regulator": p.regulator,
                 "instrument": p.instrument,
-                "context": "open_book",
+                "context": "open_book" if self.include_context else "closed_book",
                 "source_urls": [p.source_url],
             },
         )

@@ -23,6 +23,31 @@ def test_build_examples_end_to_end(examples_dir, tmp_path):
     assert {r.split for r in records} == {"train", "eval"}
 
 
+def test_build_closed_book_applies_to_llm_records(examples_dir, monkeypatch):
+    import regllm.generate.llm as llm
+
+    provision = next(iter(LocalTextAdapter(examples_dir).provisions()))
+    reply = {
+        "question": "What is the requirement?",
+        "answer": f"{provision.citation}: {provision.text}",
+    }
+    monkeypatch.setattr(
+        llm,
+        "_litellm_completion",
+        lambda: lambda **_: {"choices": [{"message": {"content": json.dumps(reply)}}]},
+    )
+    result = build(
+        [LocalTextAdapter(examples_dir)],
+        BuildConfig(templates=TemplateConfig(include_context=False), llm_model="m"),
+    )
+    scenarios = [r for r in result.records if r.task == "scenario"]
+    assert scenarios
+    assert all(r.metadata["context"] == "closed_book" for r in result.records)
+    assert all("Provision text" not in r.prompt for r in scenarios)
+    by_citation = {p.citation: p for p in result.provisions}
+    assert all(by_citation[r.citations[0]].text not in r.prompt for r in scenarios)
+
+
 def test_splits_hold_out_whole_provisions(examples_dir):
     result = build([LocalTextAdapter(examples_dir)])
     train = {c for r in result.records if r.split == "train" for c in r.citations}

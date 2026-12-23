@@ -122,7 +122,7 @@ def build(
     if config.llm_model:
         from regllm.generate.llm import LLMGenerator
 
-        generator = LLMGenerator(config.llm_model)
+        generator = LLMGenerator(config.llm_model, include_context=config.templates.include_context)
         records.extend(generator.generate(provisions))
         llm_report = generator.report
     if not records:

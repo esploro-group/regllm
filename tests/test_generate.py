@@ -152,6 +152,8 @@ def test_llm_generator_uses_injected_completion(provision):
     (r,) = LLMGenerator("test-model", completion=fake_completion).generate([provision])
     assert calls and calls[0]["model"] == "test-model"
     assert r.task == "scenario"
+    assert r.metadata["context"] == "open_book"
+    assert provision.text in r.prompt
     assert r.generator == "llm:test-model"
     assert r.citations == [provision.citation]
     assert set(word_tokens("retention period")) <= set(word_tokens(r.reference))
@@ -160,3 +162,32 @@ def test_llm_generator_uses_injected_completion(provision):
 def test_llm_generator_skips_unparseable_reply(provision):
     gen = LLMGenerator("m", completion=lambda **_: {"choices": [{"message": {"content": "no"}}]})
     assert gen.generate([provision]) == []
+
+
+def test_llm_generator_closed_book_omits_provision_from_record(provision):
+    calls = []
+
+    def fake_completion(**kwargs):
+        calls.append(kwargs)
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "question": "May a firm delete the ledger?",
+                                "answer": f"No. {provision.citation} prohibits early deletion.",
+                            }
+                        )
+                    }
+                }
+            ]
+        }
+
+    (record,) = LLMGenerator("m", completion=fake_completion, include_context=False).generate(
+        [provision]
+    )
+    assert provision.text in calls[0]["messages"][0]["content"]
+    assert provision.text not in record.prompt
+    assert record.prompt == "May a firm delete the ledger?"
+    assert record.metadata["context"] == "closed_book"
