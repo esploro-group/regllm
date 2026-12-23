@@ -46,7 +46,16 @@ def citation_score(record: Record, answer: str) -> float:
     if not record.citations:
         return 0.0
     text = _norm_citation(answer)
-    hits = sum(1 for c in record.citations if _norm_citation(c) in text)
+    hits = 0
+    for citation in record.citations:
+        c = _norm_citation(citation)
+        pattern = re.escape(c)
+        # An ASCII letter or digit at either edge must not run into a longer number or word.
+        if c[:1].isascii() and c[:1].isalnum():
+            pattern = r"(?<![a-z0-9])" + pattern
+        if c[-1:].isascii() and c[-1:].isalnum():
+            pattern += r"(?![a-z0-9]|\.[a-z0-9])"
+        hits += bool(re.search(pattern, text))
     return hits / len(record.citations)
 
 

@@ -7,6 +7,7 @@ All notable changes to this project are recorded here.
 ### Fixed
 
 - The `make try` test preserves Windows backslashes and spaces in temporary directory paths (#147).
+- The grader no longer gives citation credit when the answer names a longer provision number that starts with the expected one (12 CFR 1005.20 for 12 CFR 1005.2) (#2).
 - Comparison questions use "require" only when both provisions state obligations,
   "provide" when neither does, and "say" when only one does. Regenerating records
   changes the IDs of comparisons whose prompts changed (#124).
