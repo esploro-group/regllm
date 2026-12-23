@@ -17,6 +17,9 @@ def test_split_sentences_keeps_abbreviations():
     [
         ["The rule was added by Pub. L. 111-203 and the Commission shall act."],
         ["See 73 Fed. Reg. 1234 for details.", "The firm must report."],
+        ["A dealer must comply with 15 U.S.C. Section 78o."],
+        ["Each broker must follow 17 C.F.R. Part 240 when it files."],
+        ["A bank must report under 12 U.S.C. 1829b.", "The Secretary may grant exemptions."],
         ["Under Ch. II the firm must report."],
         ["The firm shall comply with Sch. A of the rule."],
         ["See Regs. A and B."],

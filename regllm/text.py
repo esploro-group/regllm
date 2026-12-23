@@ -15,6 +15,8 @@ from dataclasses import dataclass
 # Abbreviations whose trailing full stop does not end a sentence.
 _ABBREVIATIONS = (
     "U.S.",
+    "U.S.C.",
+    "C.F.R.",
     "U.K.",
     "e.g.",
     "i.e.",
