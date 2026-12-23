@@ -7,6 +7,8 @@ in `source_licence` and, for fetched text, the retrieval date.
 Pick a source with `--source NAME` on `regllm fetch` (writes
 `<out>/<name>.jsonl`, which `regllm build <out>` reads) or directly on
 `regllm build`. `regllm fetch --help` lists every flag.
+If `<out>/<source>.jsonl` already exists, `fetch` stops: pass `--overwrite` to replace it, or
+use a different `-o` folder to keep both.
 
 ## At a glance
 

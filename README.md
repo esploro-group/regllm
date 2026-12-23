@@ -244,7 +244,7 @@ Run every command from the repository root with `uv run`. `regllm <command>
 
 | Command | What it does |
 | --- | --- |
-| `regllm fetch --source NAME ... -o DIR` | Fetch provisions from a named source into `DIR/<source>.jsonl` |
+| `regllm fetch --source NAME ... -o DIR` | Fetch provisions from a named source into `DIR/<source>.jsonl`; `--overwrite` replaces that file if it exists |
 | `regllm build DIR ... -o OUT` | Read provisions and write `records.jsonl`, `provisions.jsonl` and `rejected.jsonl` |
 | `regllm validate OUT` | Run the schema and heuristic checks on a records file |
 | `regllm stats OUT` | Count records by task, split, jurisdiction and redistribution position |

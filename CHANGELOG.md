@@ -11,6 +11,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `regllm fetch` stops with an error when `<source>.jsonl` from an earlier fetch is already in the output folder, instead of replacing it silently. Pass `--overwrite` to replace it, or use a different `-o` folder to keep both (#161).
 - Reward code reads a message whose content is a single content-part object (`{"type": "text", "text": ...}`) instead of scoring the object's keys as the answer (#157).
 - The grader and exported graders treat a plain-string or JSON-encoded `citations` value as citations instead of splitting it into characters, which inflated the citation score (#140).
 - Compliance checks negate "is prohibited from" as "is not prohibited from" and

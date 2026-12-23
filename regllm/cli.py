@@ -246,6 +246,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     _add_source_args(f, required=True, plugins=plugins)
     f.add_argument("-o", "--out", type=Path, required=True, help="output directory")
+    f.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="replace <out>/<source>.jsonl if an earlier fetch wrote it (default: stop)",
+    )
 
     b = sub.add_parser(
         "build",
@@ -405,6 +410,14 @@ def _cmd_build(args: argparse.Namespace) -> int:
 
 def _cmd_fetch(args: argparse.Namespace) -> int:
     _check_out_dir(args.out)
+    path = args.out / f"{args.source}.jsonl"
+    if path.is_file() and not args.overwrite:
+        # Count lines without parsing them: the file may be from an older regllm.
+        old = sum(1 for line in path.read_bytes().splitlines() if line.strip())
+        raise RegllmError(
+            f"{path} already exists ({old} provision{'' if old == 1 else 's'} from an earlier "
+            "fetch); pass --overwrite to replace it, or use a different -o folder to keep both"
+        )
     adapter = _source_adapter(args)
     assert adapter is not None
     warning = getattr(adapter, "redistribution_warning", None)
@@ -413,7 +426,6 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
     provisions = list(adapter.provisions())
     if not provisions:
         raise EmptyOutputError(f"source {args.source!r} returned no provisions")
-    path = args.out / f"{args.source}.jsonl"
     write_jsonl(path, provisions)
     print(f"provisions: {len(provisions)}")
     print(f"written to: {path}")

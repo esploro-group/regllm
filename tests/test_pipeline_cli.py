@@ -297,3 +297,43 @@ def test_build_twice_with_output_inside_source_dir(examples_dir, tmp_path):
     assert main(["build", str(src), "-o", str(out)]) == 0
     second = (out / "records.jsonl").read_bytes()
     assert second == first
+
+
+def test_cli_fetch_keeps_an_earlier_fetch_unless_overwrite(tmp_path, capsys):
+    first, second = tmp_path / "a.txt", tmp_path / "b.txt"
+    first.write_text(
+        "Article 1 A firm must keep records.\nArticle 2 A firm must report breaches.\n"
+    )
+    second.write_text("Article 7 A firm must train staff.\n")
+    out = tmp_path / "corpus"
+    path = out / "jp-fsa.jsonl"
+
+    def fetch(source, *flags):
+        args = ["--source", "jp-fsa", "--path", str(source), "--offline", "-o", str(out)]
+        return main(["fetch", *args, *flags]), capsys.readouterr().err
+
+    code, err = fetch(first)
+    assert code == 0 and "already exists" not in err
+    before = path.read_bytes()
+
+    code, err = fetch(second)
+    assert code == 1
+    assert f"regllm: error: {path} already exists (2 provisions from an earlier fetch)" in err
+    assert "--overwrite" in err and "-o folder" in err
+    assert path.read_bytes() == before
+
+    assert fetch(second, "--overwrite")[0] == 0
+    (provision,) = read_provisions(path)
+    assert "train staff" in provision.text
+
+
+def test_cli_fetch_does_not_parse_the_earlier_file(tmp_path, capsys):
+    source = tmp_path / "a.txt"
+    source.write_text("Article 1 A firm must keep records.\n")
+    path = tmp_path / "corpus" / "jp-fsa.jsonl"
+    path.parent.mkdir()
+    path.write_bytes(b"not JSON \xff\n\n")
+    args = ["--source", "jp-fsa", "--path", str(source), "--offline", "-o", str(path.parent)]
+
+    assert main(["fetch", *args]) == 1
+    assert "(1 provision from an earlier fetch)" in capsys.readouterr().err
