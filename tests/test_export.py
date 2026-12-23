@@ -339,5 +339,18 @@ def test_reverse_verdict_without_verdict():
     assert reverse_verdict("12 CFR 1005.2 provides as follows") is None
 
 
+@pytest.mark.parametrize("punct", [",", ":"])
+def test_reverse_verdict_cleans_comma_and_colon(punct):
+    rest = "12 CFR 1005.2 states: a firm shall file."
+    assert reverse_verdict(f"Yes{punct} {rest}") == (
+        f"No. The statement reverses the requirement. {rest}"
+    )
+    assert reverse_verdict(f"No{punct} {rest}") == f"Yes. {rest}"
+    assert (
+        reverse_verdict(f"No{punct} The statement reverses the requirement. {rest}")
+        == f"Yes. {rest}"
+    )
+
+
 def test_export_has_no_heavy_imports():
     assert "pyarrow" not in sys.modules and "mlflow" not in sys.modules

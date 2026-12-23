@@ -26,8 +26,8 @@ from dataclasses import dataclass
 from regllm.schema import Record
 
 REVERSAL = "The statement reverses the requirement."
-_YES = re.compile(r"^\s*Yes\b\.?\s*", re.IGNORECASE)
-_NO = re.compile(r"^\s*No\b\.?\s*(?:" + re.escape(REVERSAL) + r"\s*)?", re.IGNORECASE)
+_YES = re.compile(r"^\s*Yes\b[.,:]?\s*", re.IGNORECASE)
+_NO = re.compile(r"^\s*No\b[.,:]?\s*(?:" + re.escape(REVERSAL) + r"\s*)?", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
