@@ -72,12 +72,21 @@ as keyword arguments, one value per completion.
         '''
 def _completion_text(completion):
     # Standard format: a string. Conversational format: a list of messages.
+    # Like regllm eval, score only the last assistant turn, and an empty answer
+    # when there is none, so the prompt is not scored as if the model wrote it.
     if isinstance(completion, str):
         return completion
     if isinstance(completion, list):
-        return "".join(
-            str(m.get("content") or "") for m in completion if m.get("role") == "assistant"
-        ) or "".join(str(m.get("content") or "") for m in completion)
+        for message in reversed(completion):
+            if isinstance(message, dict):
+                role = message.get("role")
+                content = message.get("content")
+            else:
+                role = getattr(message, "role", None)
+                content = getattr(message, "content", None)
+            if role == "assistant":
+                return str(content or "")
+        return ""
     return str(completion or "")
 
 

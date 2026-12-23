@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from regllm.environments import response_text
+from regllm.evaluate import evaluate
 from regllm.export import export
 from regllm.export.grader_files import (
     mlflow_scorer_source,
@@ -95,6 +97,40 @@ def test_trl_reward_parity(records):
     assert mod.regllm_reward(list(ans), **kwargs) == expected
     conversational = [[{"role": "assistant", "content": a}] for a in ans]
     assert mod.regllm_reward(conversational, **kwargs) == expected
+
+
+def test_trl_reward_scores_only_the_last_assistant_turn(records):
+    mod = load_module(trl_reward_source())
+    record = next(r for r in records if r.task == "compliance_check")
+    conv = [
+        {"role": "user", "content": record.prompt},
+        {"role": "assistant", "content": "Draft: not sure."},
+        {"role": "assistant", "content": record.reference},
+    ]
+    kwargs = {
+        "reference": [record.reference],
+        "citations": [record.citations],
+        "task": [record.task],
+    }
+    expected = grade(record, response_text(conv)).score
+    assert mod.regllm_reward([conv], **kwargs) == [expected]
+    report = evaluate(records, [{"id": record.id, "answer": conv}])
+    assert report.overall["score"] == round(expected, 4)
+
+
+def test_trl_reward_scores_a_completion_without_an_assistant_turn_as_empty(records):
+    mod = load_module(trl_reward_source())
+    record = next(r for r in records if r.task == "compliance_check")
+    prompt_only = [{"role": "user", "content": record.reference}]
+    kwargs = {
+        "reference": [record.reference],
+        "citations": [record.citations],
+        "task": [record.task],
+    }
+    expected = grade(record, "").score
+    assert mod.regllm_reward([prompt_only], **kwargs) == [expected]
+    report = evaluate(records, [{"id": record.id, "answer": prompt_only}])
+    assert report.overall["score"] == round(expected, 4)
 
 
 def test_mlflow_scorer_parity_without_mlflow(records):
