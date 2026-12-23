@@ -6,7 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Added
 
-- South Korea, Australia and New Zealand are on the jurisdiction roadmap as Planned (not supported): README.md and docs/legal-positions.md set out what regllm would fetch, what it would read only from your copies, and the legal basis for each source.
+- South Korea, Australia and New Zealand are on the jurisdiction roadmap as Planned (not supported): README.md and docs/legal-positions.md set out what regllm would fetch, what it would read only from your copies, and the legal basis for each source (#164, #165, #166).
 
 ### Fixed
 

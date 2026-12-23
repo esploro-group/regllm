@@ -201,7 +201,8 @@ legal advice: see [docs/legal-positions.md](docs/legal-positions.md) and
 
 These three are on the roadmap. They are **not supported yet**: regllm has no
 source for them today. The table shows what we plan, based on our reading of
-each source's terms in December 2026.
+each source's terms in December 2026. Each one has an open issue for its
+source: South Korea (#165), Australia (#164) and New Zealand (#166).
 
 | Jurisdiction | regllm would fetch | Read only from your own copies |
 | --- | --- | --- |

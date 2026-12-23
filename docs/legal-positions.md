@@ -73,7 +73,8 @@ These jurisdictions are on the roadmap and **not supported**: regllm has no
 adapter for them yet, and nothing below changes how regllm behaves today. The
 table records the position each adapter would take. Where it says
 "unverified", we could not open the source's own page and the point must be
-checked before the adapter is merged.
+checked before the adapter is merged. The adapters are tracked in #165
+(South Korea), #164 (Australia) and #166 (New Zealand).
 
 Some findings reuse lexcore's jurisdiction register
 ([register/kr.yml](https://github.com/esploro-group/lexcore/blob/main/register/kr.yml),
