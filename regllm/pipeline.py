@@ -2,7 +2,8 @@
 
 Every stage fails loudly: no provisions, no generated records, or every record
 rejected by the checks raises :class:`~regllm.errors.EmptyOutputError` instead
-of writing an empty file.
+of writing an empty file. Model failures are counted per provision; usable
+records are written even when the model failure limit is exceeded.
 """
 
 from __future__ import annotations
@@ -11,12 +12,16 @@ import hashlib
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from regllm.checks import CheckReport, run_checks
 from regllm.errors import EmptyOutputError, SourceError
 from regllm.generate.templates import TemplateConfig, TemplateGenerator
 from regllm.schema import Provision, Record, strictest_position, write_jsonl
 from regllm.sources.base import SourceAdapter
+
+if TYPE_CHECKING:
+    from regllm.generate.llm import LLMReport
 
 RECORDS_FILE = "records.jsonl"
 PROVISIONS_FILE = "provisions.jsonl"
@@ -31,6 +36,13 @@ class BuildConfig:
     eval_fraction: float = 0.2
     #: Optional model name for LLM enrichment (needs the ``llm`` extra).
     llm_model: str | None = None
+    #: Allowed dropped model calls; None fails only when none are kept.
+    llm_max_failures: int | None = None
+
+    def __post_init__(self) -> None:
+        limit = self.llm_max_failures
+        if limit is not None and (type(limit) is not int or limit < 0):
+            raise ValueError("--llm-max-failures must be a non-negative integer")
 
 
 @dataclass
@@ -39,6 +51,8 @@ class BuildResult:
     records: list[Record]
     report: CheckReport
     out_dir: Path | None = None
+    llm_report: LLMReport | None = None
+    llm_failed: bool = False
 
 
 def load_provisions(adapters: Iterable[SourceAdapter]) -> list[Provision]:
@@ -104,10 +118,13 @@ def build(
         raise EmptyOutputError("no provisions found in the given sources")
 
     records = TemplateGenerator(config.templates).generate(provisions)
+    llm_report = None
     if config.llm_model:
         from regllm.generate.llm import LLMGenerator
 
-        records.extend(LLMGenerator(config.llm_model).generate(provisions))
+        generator = LLMGenerator(config.llm_model)
+        records.extend(generator.generate(provisions))
+        llm_report = generator.report
     if not records:
         raise EmptyOutputError(
             f"{len(provisions)} provision(s) loaded but no records were generated; "
@@ -122,6 +139,13 @@ def build(
         _language_metadata(r, [by_id[c] for c in r.citations if c in by_id])
 
     report = run_checks(records, provisions)
+    if llm_report is not None:
+        # A reply only counts as kept if its record survives the same checks as
+        # templates. Detailed check failures remain in rejected.jsonl.
+        rejected_scenarios = sum(r.generator.startswith("llm:") for r, _ in report.failed)
+        llm_report.kept -= rejected_scenarios
+        if rejected_scenarios:
+            llm_report.failures["checks_failed"] += rejected_scenarios
     if not report.passed:
         reasons = ", ".join(f"{k} x{v}" for k, v in report.failure_counts().most_common())
         raise EmptyOutputError(
@@ -129,7 +153,13 @@ def build(
         )
     assign_splits(report.passed, config.eval_fraction)
 
-    result = BuildResult(provisions=provisions, records=report.passed, report=report)
+    result = BuildResult(
+        provisions=provisions,
+        records=report.passed,
+        report=report,
+        llm_report=llm_report,
+        llm_failed=llm_report is not None and llm_report.failed(config.llm_max_failures),
+    )
     if out_dir is not None:
         out = Path(out_dir)
         write_jsonl(out / PROVISIONS_FILE, provisions)

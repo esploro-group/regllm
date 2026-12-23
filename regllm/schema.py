@@ -306,7 +306,7 @@ def write_jsonl(path: str | Path, items: Iterable[Provision | Record | dict[str,
 
 def iter_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
     path = Path(path)
-    with path.open(encoding="utf-8") as fh:
+    with path.open(encoding="utf-8-sig") as fh:
         for lineno, line in enumerate(fh, start=1):
             if not line.strip():
                 continue

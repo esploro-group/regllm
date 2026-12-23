@@ -25,10 +25,10 @@ import yaml
 
 from regllm.errors import SchemaError, SourceError
 from regllm.schema import Provision
+from regllm.sources._util import IGNORED_NAMES
 
 TEXT_SUFFIXES = (".md", ".txt")
 JSON_SUFFIXES = (".json", ".jsonl")
-IGNORED_NAMES = {"readme.md", "readme.txt"}
 
 
 class LocalTextAdapter:
@@ -100,7 +100,7 @@ class LocalTextAdapter:
         # Validate field types before resolving a path or replacing missing text.
         if not provision.text and provision.text_ref:
             target = self._resolve_ref(provision.text_ref, path)
-            provision.text = target.read_text(encoding="utf-8").strip()
+            provision.text = target.read_text(encoding="utf-8-sig").strip()
             if referenced is not None:
                 referenced.add(target)
         return provision
@@ -114,7 +114,7 @@ class LocalTextAdapter:
         return target
 
     def _from_text_file(self, path: Path) -> Provision:
-        raw = path.read_text(encoding="utf-8")
+        raw = path.read_text(encoding="utf-8-sig")
         meta: dict[str, Any] = {}
         body = raw
         if raw.startswith("---"):
@@ -133,7 +133,7 @@ class LocalTextAdapter:
         return self._build(meta, path)
 
     def _from_json_file(self, path: Path, referenced: set[Path]) -> Iterator[Provision]:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")
         try:
             if path.suffix.lower() == ".jsonl":
                 rows = [json.loads(line) for line in text.splitlines() if line.strip()]

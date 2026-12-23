@@ -178,6 +178,53 @@ def test_numeric_front_matter_id_error_names_file_and_quoting(tmp_path):
         list(LocalTextAdapter(tmp_path).provisions())
 
 
+def _bom_provision_fields():
+    return {
+        "jurisdiction": "US",
+        "regulator": "SEC",
+        "instrument": "I",
+        "title": "T",
+        "source_url": "https://www.ecfr.gov/x",
+        "source_licence": "Public domain",
+    }
+
+
+def test_markdown_provision_with_a_utf8_bom_loads(tmp_path):
+    (tmp_path / "a.md").write_text(
+        FRONT.format(pid="X 1", body="A firm shall file."), encoding="utf-8-sig"
+    )
+    provs = list(LocalTextAdapter(tmp_path).provisions())
+    assert [p.provision_id for p in provs] == ["X 1"]
+    assert provs[0].text == "A firm shall file."
+
+
+def test_json_and_jsonl_provisions_with_a_utf8_bom_load(tmp_path):
+    base = _bom_provision_fields()
+    (tmp_path / "b.json").write_text(
+        json.dumps([base | {"provision_id": "X 2", "text": "A firm must report."}]),
+        encoding="utf-8-sig",
+    )
+    (tmp_path / "c.jsonl").write_text(
+        json.dumps(base | {"provision_id": "X 3", "text": "A firm may not delay."}) + "\n",
+        encoding="utf-8-sig",
+    )
+    provs = {p.provision_id: p for p in LocalTextAdapter(tmp_path).provisions()}
+    assert set(provs) == {"X 2", "X 3"}
+    assert provs["X 2"].text == "A firm must report."
+    assert provs["X 3"].text == "A firm may not delay."
+
+
+def test_text_ref_file_with_a_utf8_bom_loads(tmp_path):
+    base = _bom_provision_fields()
+    (tmp_path / "a.json").write_text(
+        json.dumps(base | {"provision_id": "X 4", "text_ref": "body.txt"})
+    )
+    (tmp_path / "body.txt").write_text("A firm may not delay.", encoding="utf-8-sig")
+    provs = list(LocalTextAdapter(tmp_path).provisions())
+    assert [p.provision_id for p in provs] == ["X 4"]
+    assert provs[0].text == "A firm may not delay."
+
+
 def test_exclude_skips_excluded_folder_only(tmp_path):
     (tmp_path / "a.md").write_text(FRONT.format(pid="X 1", body="A firm shall file."))
     excluded = tmp_path / "out"

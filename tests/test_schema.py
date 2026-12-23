@@ -245,3 +245,13 @@ def test_record_id_is_deterministic():
 def test_record_rejects_non_object_metadata(provision, metadata):
     with pytest.raises(SchemaError, match="metadata must be a JSON object"):
         make_record(provision, metadata=metadata).validate()
+
+
+def test_records_file_with_a_utf8_bom_reads_back_equal(tmp_path, provision):
+    record = make_record(provision, difficulty=2, metadata={"jurisdiction": "US"})
+    plain = tmp_path / "plain.jsonl"
+    write_jsonl(plain, [record])
+    bom = tmp_path / "bom.jsonl"
+    bom.write_text(plain.read_text(encoding="utf-8"), encoding="utf-8-sig")
+    assert bom.read_bytes().startswith(b"\xef\xbb\xbf")
+    assert read_records(bom) == [record]
