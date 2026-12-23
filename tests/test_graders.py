@@ -89,7 +89,6 @@ def test_citation_score_edge_cases(citations, answer, expected):
     assert citation_score(r, answer) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="Citation prefix matching bug; see #2")
 def test_citation_score_does_not_match_longer_provision():
     r = _rec("qa", "The rule applies.", citations=("12 CFR 1005.2",))
     assert citation_score(r, "See 12 CFR 1005.20 for details.") == 0.0
