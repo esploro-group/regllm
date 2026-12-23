@@ -113,14 +113,16 @@ def test_trl_reward_scores_only_the_last_assistant_turn(records):
         "task": [record.task],
     }
     expected = grade(record, response_text(conv)).score
-    assert mod.regllm_reward([conv], **kwargs) == [expected]
+    reward = mod.regllm_reward([conv], **kwargs)
+    assert reward == [expected]
     report = evaluate(records, [{"id": record.id, "answer": conv}])
-    assert report.overall["score"] == round(expected, 4)
+    assert round(reward[0], 4) == report.overall["score"]
 
 
 def test_trl_reward_scores_a_completion_without_an_assistant_turn_as_empty(records):
     mod = load_module(trl_reward_source())
     record = next(r for r in records if r.task == "compliance_check")
+    # The reference sits in the user turn only, so the old fallback scored it 1.0.
     prompt_only = [{"role": "user", "content": record.reference}]
     kwargs = {
         "reference": [record.reference],
@@ -128,9 +130,12 @@ def test_trl_reward_scores_a_completion_without_an_assistant_turn_as_empty(recor
         "task": [record.task],
     }
     expected = grade(record, "").score
-    assert mod.regllm_reward([prompt_only], **kwargs) == [expected]
+    reward = mod.regllm_reward([prompt_only], **kwargs)
+    assert expected == 0.0
+    assert reward == [expected]
+    assert reward != [1.0]
     report = evaluate(records, [{"id": record.id, "answer": prompt_only}])
-    assert report.overall["score"] == round(expected, 4)
+    assert round(reward[0], 4) == report.overall["score"]
 
 
 def test_mlflow_scorer_parity_without_mlflow(records):
