@@ -210,8 +210,10 @@ source: South Korea (#165), Australia (#164) and New Zealand (#166).
 | Australia (planned) | Federal Register of Legislation, and APRA and ASIC documents that are openly licensed | Other ASIC material |
 | New Zealand (planned) | New Zealand legislation, through the official legislation API with your own free key | Reserve Bank of New Zealand and Financial Markets Authority material |
 
-In all three countries the words of the law itself may be shared. Korea's
-Korean text is the official one; English versions are for reference only.
+In Korea and Australia the words of the law itself may be shared. For New
+Zealand we expect the same, but have not yet read the terms first-hand.
+Korea's Korean text is the official one; English versions are for reference
+only.
 
 Australia can already be reached in a small way through the `lexcore` source:
 lexcore pins one part of the Corporations Act (section 911A, the need for a
