@@ -12,6 +12,7 @@ top by the integrations that support it.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict, dataclass
 
@@ -41,13 +42,28 @@ def _norm_citation(citation: str) -> str:
     return re.sub(r"\s+", " ", citation).strip().lower()
 
 
+def _citation_list(citations) -> list[str]:
+    """Citations as a list; accepts a list, a JSON-encoded list or one plain string."""
+    if isinstance(citations, str):
+        try:
+            decoded = json.loads(citations)
+        except ValueError:
+            decoded = None
+        if isinstance(decoded, list):
+            citations = decoded
+        else:
+            citations = [citations] if citations.strip() else []
+    return [str(c) for c in (citations or [])]
+
+
 def citation_score(record: Record, answer: str) -> float:
     """Fraction of the record's citations that the answer names."""
-    if not record.citations:
+    citations = _citation_list(record.citations)
+    if not citations:
         return 0.0
     text = _norm_citation(answer)
     hits = 0
-    for citation in record.citations:
+    for citation in citations:
         c = _norm_citation(citation)
         pattern = re.escape(c)
         # An ASCII letter or digit at either edge must not run into a longer number or word.
@@ -56,7 +72,7 @@ def citation_score(record: Record, answer: str) -> float:
         if c[-1:].isascii() and c[-1:].isalnum():
             pattern += r"(?![a-z0-9]|\.[a-z0-9])"
         hits += bool(re.search(pattern, text))
-    return hits / len(record.citations)
+    return hits / len(citations)
 
 
 def grounding_score(record: Record, answer: str) -> float:

@@ -28,6 +28,7 @@ _HEADER = """\
 # Deterministic: no network, no model, standard library only.
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict, dataclass
 """
@@ -39,7 +40,7 @@ class Record:
     def __init__(self, task, reference, citations):
         self.task = task
         self.reference = reference or ""
-        self.citations = [str(c) for c in (citations or [])]
+        self.citations = citations
 '''
 
 _ENTRY = '''\
@@ -68,6 +69,7 @@ def scoring_core_source() -> str:
         text.word_tokens,
         graders.Grade,
         graders._norm_citation,
+        graders._citation_list,
         graders.citation_score,
         graders.grounding_score,
         graders.verdict_score,

@@ -57,7 +57,7 @@ def test_core_source_is_standard_library_only():
     imports = {
         line.split()[1] for line in src.splitlines() if line.startswith(("import ", "from "))
     }
-    assert imports <= {"__future__", "re", "dataclasses"}
+    assert imports <= {"__future__", "json", "re", "dataclasses"}
     assert "regllm" not in imports
 
 
