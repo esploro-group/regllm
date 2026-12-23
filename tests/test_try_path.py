@@ -32,10 +32,33 @@ def make_try_commands(try_dir: str) -> list[list[str]]:
     assert body, "Makefile has no try target"
     commands = []
     for line in body.group(1).splitlines():
-        argv = shlex.split(line.strip().replace("$(TRY_DIR)", try_dir))
+        # Split first so shlex leaves backslashes and spaces in the path untouched.
+        argv = [arg.replace("$(TRY_DIR)", try_dir) for arg in shlex.split(line.strip())]
         assert argv[:3] == ["uv", "run", "regllm"], line
         commands.append(argv[3:])
     return commands
+
+
+@pytest.mark.parametrize("try_dir", [r"C:\Temp\try", "output with spaces/try"])
+def test_make_try_commands_preserves_paths(try_dir):
+    build, validate, export, evaluate = make_try_commands(try_dir)
+    records = f"{try_dir}/records"
+    assert records in build
+    assert records in validate
+    assert records in export
+    assert f"{try_dir}/trl-sft" in export
+    assert records in evaluate
+
+
+def test_make_try_commands_preserves_quoted_paths(tmp_path, monkeypatch):
+    monkeypatch.setattr(f"{__name__}.ROOT", tmp_path)
+    (tmp_path / "Makefile").write_text(
+        'try:\n\tuv run regllm build "example corpus" -o "$(TRY_DIR)/records"\n',
+        encoding="utf-8",
+    )
+    assert make_try_commands("/tmp/try dir") == [
+        ["build", "example corpus", "-o", "/tmp/try dir/records"]
+    ]
 
 
 def test_make_try_runs_end_to_end(tmp_path, monkeypatch, capsys, no_network):

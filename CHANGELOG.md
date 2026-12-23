@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- The `make try` test preserves Windows backslashes and spaces in temporary directory paths (#147).
 - Comparison questions use "require" only when both provisions state obligations,
   "provide" when neither does, and "say" when only one does. Regenerating records
   changes the IDs of comparisons whose prompts changed (#124).
