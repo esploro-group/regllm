@@ -6,7 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
-- regllm build no longer reads its own output back in when the output folder is inside a source folder, so rebuilding works.
+- `regllm build DIR -o DIR/out` no longer reads its own output back in when the output folder is inside a source folder, so rebuilding works (#144).
 - The TRL GRPO reward scores only the last assistant turn of a chat completion and gives an empty answer when there is none, matching `regllm eval` (#119).
 - `regllm stats` counts a record whose `metadata.jurisdiction` is a list under each jurisdiction it names, and any other non-text value as `unknown`, instead of crashing (#121).
 - Sentence splitting keeps citations containing `Pub. L.`, `Fed. Reg.`, `Ch.`, `Sch.` and `Regs.` together (#122).
