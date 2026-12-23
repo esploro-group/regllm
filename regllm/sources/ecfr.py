@@ -94,12 +94,17 @@ class EcfrSelection:
             key, sep, value = item.partition("=")
             if not sep or not value.strip():
                 raise SourceError(f"bad eCFR selection item {item!r}; expected key=value")
-            fields[key.strip().lower()] = value.strip()
+            name = key.strip().lower()
+            if name in fields:
+                raise SourceError(f"eCFR selection {spec!r} gives {name}= twice")
+            fields[name] = value.strip()
         unknown = set(fields) - {"title", "part", "section", "regulator"}
         if unknown:
             raise SourceError(f"unknown eCFR selection key(s): {', '.join(sorted(unknown))}")
-        if not fields.get("title", "").isdigit():
+        if not fields.get("title", "").isdecimal():
             raise SourceError(f"eCFR selection {spec!r} needs a numeric title=")
+        if not 1 <= int(fields["title"]) <= 50:
+            raise SourceError(f"eCFR selection {spec!r} needs title= between 1 and 50")
         section = fields.get("section")
         part = fields.get("part") or (section.split(".", 1)[0] if section else None)
         if not part:
