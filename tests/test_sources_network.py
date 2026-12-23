@@ -138,6 +138,8 @@ def test_ecfr_backs_off_on_429(fixtures_dir):
         ("title=17,section=240.10b-5", EcfrSelection(17, "240", "240.10b-5")),
         ("title=12, part=1005", EcfrSelection(12, "1005")),
         ("title=17,part=240,regulator=SEC", EcfrSelection(17, "240", None, "SEC")),
+        ("title=1,part=1", EcfrSelection(1, "1")),
+        ("title=50,part=17", EcfrSelection(50, "17")),
     ],
 )
 def test_ecfr_selection_parsing(spec, expected):
@@ -145,10 +147,21 @@ def test_ecfr_selection_parsing(spec, expected):
 
 
 @pytest.mark.parametrize(
-    "spec", ["part=240", "title=17", "title=17,part=240,section=241.1", "title=17,colour=red"]
+    "spec, message",
+    [
+        ("part=240", "needs a numeric title="),
+        ("title=²,part=240", "needs a numeric title="),
+        ("title=17", "needs part= or section="),
+        ("title=17,part=240,section=241.1", "is not in part"),
+        ("title=17,colour=red", "unknown eCFR selection key"),
+        ("title=17,part=240,part=241", "gives part= twice"),
+        ("title=17,part=240,PART=241", "gives part= twice"),
+        ("title=0,part=240", "needs title= between 1 and 50"),
+        ("title=51,part=1", "needs title= between 1 and 50"),
+    ],
 )
-def test_ecfr_bad_selection(spec):
-    with pytest.raises(SourceError):
+def test_ecfr_bad_selection(spec, message):
+    with pytest.raises(SourceError, match=message):
         EcfrSelection.parse(spec)
 
 
