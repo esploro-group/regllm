@@ -24,6 +24,7 @@ All notable changes to this project are recorded here.
 
 - Graders decode a JSON-encoded single citation string instead of keeping its quotes (#237).
 - Record validation rejects whitespace-only model names after `llm:` (#225).
+- Upper-case `ARTICLE 1` and `SECTION 5` headings in user-supplied files are split into provisions like `Article 1` and `Section 5` (#226).
 - Record validation rejects boolean difficulty values instead of accepting True as difficulty 1 (#224).
 - `--law-text-ships` preserves law sentences starting with "Added", "Amended", "Replaced", "Inserted" or "Substituted" unless the word is followed by "by", while continuing to remove amendment notes (#227).
 - Offline EUR-Lex fetches with `--celex` skip unrelated filenames. Without a filter, the error identifies the offending file (#229).
