@@ -12,7 +12,7 @@ import regllm.sources.http as http
 from regllm.cli import main
 from regllm.errors import SourceError
 from regllm.sources import FcaHandbookAdapter, MasAdapter, SourceOptions, create_adapter
-from regllm.sources._util import user_files
+from regllm.sources._util import read_user_text, user_files
 from regllm.sources.documents import PDF_HELP
 from regllm.sources.http import HttpResponse
 from regllm.sources.registry import SOURCES
@@ -262,3 +262,60 @@ def test_direct_unsupported_user_file_is_rejected(adapter, suffix, tmp_path):
 def test_supported_single_file_keeps_caller_suffixes(name, suffixes, tmp_path):
     path = write(tmp_path, name, "synthetic")
     assert user_files(path, suffixes) == [path]
+
+
+def test_read_user_text_strips_markdown_emphasis_only_for_markdown(tmp_path):
+    md = write(
+        tmp_path,
+        "rules.md",
+        "**Article 1** Keep __all__ records for *five* _years_ (snake_case, a * b).\n",
+    )
+    markdown = write(tmp_path, "rules.markdown", "***Article 2*** Follow *this* rule.\n")
+    txt = write(tmp_path, "rules.txt", "**Article 1** Keep __all__ records for *five* _years_.\n")
+
+    assert read_user_text(md) == "Article 1 Keep all records for five years (snake_case, a * b)."
+    assert read_user_text(markdown) == "Article 2 Follow this rule."
+    assert read_user_text(txt) == "Article 1** Keep __all__ records for *five* _years_."
+
+
+def test_bold_article_headings_split_into_same_provisions_as_plain_text(tmp_path):
+    bold = write(
+        tmp_path,
+        "g.md",
+        "**Article 1** A firm must keep records.\n**Article 2** A firm must report breaches.\n",
+    )
+    plain = write(
+        tmp_path,
+        "h.md",
+        "Article 1 A firm must keep records.\nArticle 2 A firm must report breaches.\n",
+    )
+    bold_out = tmp_path / "out_bold"
+    plain_out = tmp_path / "out_plain"
+    assert (
+        main(["fetch", "--source", "jp-jlt", "--path", str(bold), "--offline", "-o", str(bold_out)])
+        == 0
+    )
+    assert (
+        main(
+            ["fetch", "--source", "jp-jlt", "--path", str(plain), "--offline", "-o", str(plain_out)]
+        )
+        == 0
+    )
+    bold_rows = [
+        json.loads(line)
+        for line in (bold_out / "jp-jlt.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    plain_rows = [
+        json.loads(line)
+        for line in (plain_out / "jp-jlt.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(bold_rows) == 2
+    assert [row["provision_id"].split(", ", 1)[1] for row in bold_rows] == [
+        row["provision_id"].split(", ", 1)[1] for row in plain_rows
+    ]
+    assert [
+        row["provision_id"].endswith("Article 1") or row["provision_id"].endswith("Article 2")
+        for row in bold_rows
+    ] == [True, True]
+    assert [row["text"] for row in bold_rows] == [row["text"] for row in plain_rows]
+    assert all("**" not in row["text"] for row in bold_rows)

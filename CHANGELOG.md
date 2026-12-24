@@ -21,6 +21,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Markdown files with bold or italic headings (**Article 1**) are split into provisions like plain text, and emphasis markers no longer end up in provision text.
 - `REGLLM_OFFLINE` accepts `1`, `true`, `yes`, `on` for offline mode and `0`, `false`, `no`, `off`, empty or unset for online mode, ignoring case and surrounding whitespace; other values now produce a clear error before a network source starts.
 - Preference exports reverse a verdict written in Markdown or quotes (`**Yes.**`, `"No."`) instead of skipping the record, matching what the grader accepts (#136).
 - `regllm eval` now extracts text from single content-part objects and lists of content parts instead of scoring their Python representation or an empty answer (#184).
