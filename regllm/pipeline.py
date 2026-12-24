@@ -17,6 +17,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from regllm.checks import CheckReport, resolve_grounding_thresholds, run_checks
+from regllm.crosswalk import (
+    CROSSWALK_FILE,
+    Crosswalk,
+    load_crosswalk,
+    validate_crosswalk,
+    write_crosswalk,
+)
 from regllm.errors import EmptyOutputError, SourceError
 from regllm.generate.templates import TemplateConfig, TemplateGenerator
 from regllm.records_source import RecordSource
@@ -106,6 +113,8 @@ class BuildConfig:
     #: Grounding threshold (0 to 1) per generator kind: ``template``, ``llm`` or
     #: ``human``. Kinds not named keep ``checks.GROUNDING_THRESHOLD``.
     grounding_thresholds: dict[str, float] = field(default_factory=dict)
+    #: Optional path to a YAML/JSON cross-jurisdiction crosswalk file.
+    crosswalk_path: Path | None = None
 
     def __post_init__(self) -> None:
         limit = self.llm_max_failures
@@ -134,6 +143,7 @@ class BuildResult:
     out_dir: Path | None = None
     llm_report: LLMReport | None = None
     llm_failed: bool = False
+    crosswalk: Crosswalk | None = None
 
 
 def load_provisions(adapters: Iterable[SourceAdapter]) -> list[Provision]:
@@ -437,6 +447,11 @@ def build(
     if not provisions:
         raise EmptyOutputError("no provisions found in the given sources")
 
+    by_id = {p.citation: p for p in provisions}
+    crosswalk: Crosswalk | None = None
+    if config.crosswalk_path is not None:
+        crosswalk = validate_crosswalk(load_crosswalk(config.crosswalk_path), by_id)
+
     llm_report = None
     if record_source is not None:
         records = list(record_source.iter_records())
@@ -465,7 +480,6 @@ def build(
             "check that the provision text contains full sentences"
         )
 
-    by_id = {p.citation: p for p in provisions}
     for r in records:
         if record_source is not None:
             unknown = [c for c in r.citations if c not in by_id]
@@ -512,11 +526,14 @@ def build(
         report=report,
         llm_report=llm_report,
         llm_failed=llm_report is not None and llm_report.failed(config.llm_max_failures),
+        crosswalk=crosswalk,
     )
     if out_dir is not None:
         out = Path(out_dir)
         write_jsonl(out / PROVISIONS_FILE, provisions)
         write_jsonl(out / RECORDS_FILE, report.passed)
+        if crosswalk is not None:
+            write_crosswalk(out / CROSSWALK_FILE, crosswalk)
         rejected = [
             {
                 "record": r.to_dict(),

@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Added
 
+- `regllm/crosswalk.py` plus `--crosswalk FILE` on `regllm build` and `regllm validate` to load human-written YAML/JSON cross-jurisdiction crosswalks, validate provision IDs, distinct jurisdictions, allowed relations, and ISO dates with file/line errors, store both-side hashes in `crosswalk.json`, and flag stale links when a provision's text changes (#61).
 - `--source au-frl` fetches Australian Commonwealth law from the Federal Register of Legislation (`--select C2004A00818`, optional `--date` for the compilation in force that day), one provision per section, cited like `Corporations Act 2001 (Cth) s 911A`. Its position is `ships` with the register's prescribed CC BY 4.0 attribution. `CC-BY-4.0` is now a shipping licence, so documents the `lexcore` source reads under it ship too (#164).
 - When a record's citations span two or more jurisdictions, the citation score is the minimum of the per-jurisdiction citation recall, so an answer that cites only one side no longer scores well. `regllm build` marks such records with `metadata["citation_jurisdictions"]`, hand-written records may set it, and every exported grader applies the same rule. Scores and exported rows of single-jurisdiction records are unchanged (#66).
 - `regllm build --records-from DIR` imports finished JSONL records through corpus checks, position labelling and split assignment, with input origin metadata. Python callers can provide a `RecordSource` instead of running generators (#78).

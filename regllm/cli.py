@@ -11,6 +11,7 @@ from pathlib import Path
 
 from regllm import __version__
 from regllm.checks import GROUNDING_THRESHOLD, run_checks
+from regllm.crosswalk import CROSSWALK_FILE, check_crosswalk_staleness, load_crosswalk
 from regllm.errors import EmptyOutputError, RegllmError
 from regllm.evaluate import evaluate
 from regllm.export import ALIASES, TARGETS, export
@@ -375,6 +376,14 @@ def _parser() -> argparse.ArgumentParser:
         help="allow at most N dropped model calls before exiting non-zero; "
         "default: fail only if no model records are kept. Usable records are always written",
     )
+    b.add_argument(
+        "--crosswalk",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help="YAML or JSON cross-jurisdiction crosswalk file; validates links against the "
+        "loaded corpus and writes crosswalk.json",
+    )
 
     _add_grounding_arg(b)
 
@@ -387,6 +396,14 @@ def _parser() -> argparse.ArgumentParser:
         help="provisions JSONL file or build output directory to verify citations "
         "and provenance against "
         "(default: provisions.jsonl next to the records file, if present)",
+    )
+    v.add_argument(
+        "--crosswalk",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help="crosswalk YAML or JSON file to check for stale links "
+        "(default: crosswalk.json next to the records file, if present)",
     )
 
     _add_grounding_arg(v)
@@ -467,6 +484,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         llm_model=args.llm_model,
         llm_max_failures=args.llm_max_failures,
         grounding_thresholds=_grounding_thresholds(args.grounding_threshold),
+        crosswalk_path=args.crosswalk,
     )
     adapters: list[SourceAdapter] = [
         LocalTextAdapter(src, exclude=[args.out]) for src in args.sources
@@ -486,6 +504,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
         f"(train {splits.get('train', 0)}, eval {splits.get('eval', 0)})"
     )
     print(f"grounding:  {_format_thresholds(result.report.grounding_thresholds)}")
+    if result.crosswalk is not None:
+        print(f"crosswalk:  {len(result.crosswalk.links)} link(s) ({result.crosswalk.topic})")
     if result.llm_report is not None:
         print(result.llm_report.summary())
     print(f"written to: {result.out_dir}")
@@ -545,9 +565,18 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     for record, fails in report.failed:
         for f in fails:
             print(f"FAIL {record.id} [{f.check}] {f.detail}", file=sys.stderr)
+    cw_path = args.crosswalk or path.parent / CROSSWALK_FILE
+    if args.crosswalk and not cw_path.is_file():
+        raise RegllmError(f"crosswalk file not found: {cw_path}")
+    stale_links: list[str] = []
+    if cw_path.is_file() and provisions:
+        cw = load_crosswalk(cw_path)
+        stale_links = check_crosswalk_staleness(cw, {p.citation: p for p in provisions})
+        for msg in stale_links:
+            print(f"FAIL crosswalk {msg}", file=sys.stderr)
     checked = "with provisions" if provisions else "without provisions (citations unverified)"
     print(f"{len(report.passed)}/{report.total} records passed heuristic checks, {checked}")
-    return 1 if report.failed else 0
+    return 1 if (report.failed or stale_links) else 0
 
 
 def _jurisdiction_labels(record: Record) -> list[str]:
