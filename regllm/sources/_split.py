@@ -36,7 +36,7 @@ ARTICLE_EN = re.compile(
     r"\s*[)\]]?(?P<sep>\s*[:.\-–—]\s*|\s+|$)(?P<rest>.*)$"
 )
 SECTION_EN = re.compile(
-    r"^(?:Section|SECTION)\s+(?P<num>\d{1,4}[A-Z]{0,2})(?P<sep>\s*[:.\-–—]\s*|\s+|$)(?P<rest>.*)$"
+    r"^(?:Section|SECTION)\s+(?P<num>\d{1,4}(?:[A-Z]{1,2}|[a-z]{1,2})?)(?P<sep>\s*[:.\-–—]\s*|\s+|$)(?P<rest>.*)$"
 )
 ARTICLE_AR = re.compile(
     r"^(?:ال)?مادة\s*(?P<open>[(\[﴿])?\s*(?P<num>\d{1,4})\s*[)\]﴾]?"

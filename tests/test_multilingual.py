@@ -196,6 +196,21 @@ def test_provision_from_dict_accepts_new_fields():
     assert Provision.from_dict(data).language == "pt"
 
 
+def test_section_lower_and_upper_case_suffix():
+    from regllm.sources._split import split_units
+
+    _, units = split_units(
+        "Section 12a Records\nX shall.\nSection 5 applies to records.\nSection 13\nY.\n"
+    )
+    assert len(units) == 2
+    assert units[0].label == "s12a"
+    assert units[0].heading == "Records"
+    assert "Section 5 applies to records." in units[0].body
+
+    _, units = split_units("Section 12A Something\nZ.\n")
+    assert units[0].label == "s12A"
+
+
 def test_split_units_headings():
     from regllm.sources._split import split_units
 
