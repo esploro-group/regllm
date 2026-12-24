@@ -7,9 +7,9 @@ Supported files (searched recursively, in sorted order):
 * ``*.json`` holding one provision object or a list of them.
 * ``*.jsonl`` with one provision object per line.
 
-In JSON input a provision may give ``text_ref`` instead of ``text``; it is
-resolved relative to the file that references it and must stay inside the
-source directory. Fields missing from a file can be supplied through
+In JSON or YAML front matter a provision may give ``text_ref`` instead of
+``text``. Its path is relative to the referring file and must stay inside
+the source directory. Fields missing from a file can be supplied through
 ``defaults`` (for example ``{"jurisdiction": "US"}``).
 """
 
@@ -66,16 +66,24 @@ class LocalTextAdapter:
         for path in files:
             if path.suffix.lower() in JSON_SUFFIXES:
                 parsed[path] = list(self._from_json_file(path, referenced))
+        # A text file can itself point at another text file. Defer errors until
+        # we know which files are just bodies, even if a body sorts first.
+        errors: dict[Path, SourceError] = {}
+        for path in files:
+            if path.suffix.lower() not in TEXT_SUFFIXES or path.resolve() in referenced:
+                continue
+            try:
+                parsed[path] = [self._from_text_file(path, referenced)]
+            except SourceError as exc:
+                errors[path] = exc
+
         seen: dict[str, Path] = {}
         for path in files:
-            suffix = path.suffix.lower()
-            if suffix in TEXT_SUFFIXES and path.resolve() not in referenced:
-                items = [self._from_text_file(path)]
-            elif path in parsed:
-                items = parsed[path]
-            else:
+            if path.suffix.lower() in TEXT_SUFFIXES and path.resolve() in referenced:
                 continue
-            for prov in items:
+            if path in errors:
+                raise errors[path]
+            for prov in parsed.get(path, []):
                 if prov.provision_id in seen:
                     raise SourceError(
                         f"duplicate provision_id {prov.provision_id!r} in {path} "
@@ -86,9 +94,7 @@ class LocalTextAdapter:
 
     # ------------------------------------------------------------------ helpers
 
-    def _build(
-        self, data: dict[str, Any], path: Path, referenced: set[Path] | None = None
-    ) -> Provision:
+    def _build(self, data: dict[str, Any], path: Path, referenced: set[Path]) -> Provision:
         merged = {**self.defaults, **data}
         # YAML front matter can parse a date or datetime into a date/datetime.
         for name in ("retrieved_at", "timestamp"):
@@ -102,8 +108,7 @@ class LocalTextAdapter:
         if not provision.text and provision.text_ref:
             target = self._resolve_ref(provision.text_ref, path)
             provision.text = target.read_text(encoding="utf-8-sig").strip()
-            if referenced is not None:
-                referenced.add(target)
+            referenced.add(target)
         return provision
 
     def _resolve_ref(self, ref: str, path: Path) -> Path:
@@ -114,7 +119,7 @@ class LocalTextAdapter:
             raise SourceError(f"{path}: text_ref {ref!r} not found")
         return target
 
-    def _from_text_file(self, path: Path) -> Provision:
+    def _from_text_file(self, path: Path, referenced: set[Path]) -> Provision:
         raw = path.read_text(encoding="utf-8-sig")
         meta: dict[str, Any] = {}
         body = raw
@@ -142,7 +147,7 @@ class LocalTextAdapter:
                 )
             if front_matter_text is None or isinstance(front_matter_text, str):
                 meta["text"] = body_text
-        return self._build(meta, path)
+        return self._build(meta, path, referenced)
 
     def _from_json_file(self, path: Path, referenced: set[Path]) -> Iterator[Provision]:
         text = path.read_text(encoding="utf-8-sig")

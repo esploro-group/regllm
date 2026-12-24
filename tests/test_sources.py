@@ -5,6 +5,7 @@ import pytest
 
 from regllm.cli import main
 from regllm.errors import SourceError
+from regllm.schema import read_provisions
 from regllm.sources import EurLexAdapter, LocalTextAdapter, SourceAdapter
 from tests.conftest import make_provision
 
@@ -62,6 +63,36 @@ def test_reads_markdown_json_and_jsonl(tmp_path):
     assert provs["X 1"].text == "A firm shall file."
     assert provs["X 3"].text == "A firm may not delay."
     assert provs["X 3"].text_ref == "body.txt"
+
+
+@pytest.mark.parametrize(
+    "source,target", [("a.md", "body.txt"), ("z.md", "a.txt"), ("z.txt", "a.md")]
+)
+def test_build_front_matter_text_ref_skips_target(tmp_path, source, target):
+    root = tmp_path / "src"
+    root.mkdir()
+    out = tmp_path / "out"
+    text = "A firm must keep records for five years. A firm must report breaches promptly."
+    header = FRONT.format(pid="Example Rule 1", body="").replace(
+        "\n---", f"\ntext_ref: {target}\n---"
+    )
+    (root / source).write_text(header)
+    (root / target).write_text(text)
+
+    assert main(["build", str(root), "-o", str(out)]) == 0
+    (provision,) = read_provisions(out / "provisions.jsonl")
+    assert provision.provision_id == "Example Rule 1"
+    assert provision.text == text
+
+
+def test_front_matter_text_ref_cannot_escape_root(tmp_path):
+    root = tmp_path / "src"
+    root.mkdir()
+    (tmp_path / "outside.txt").write_text("outside")
+    header = FRONT.format(pid="X 1", body="").replace("\n---", "\ntext_ref: ../outside.txt\n---")
+    (root / "a.md").write_text(header)
+    with pytest.raises(SourceError, match="points outside"):
+        list(LocalTextAdapter(root).provisions())
 
 
 def test_markdown_front_matter_text_is_used_without_a_body(tmp_path):
