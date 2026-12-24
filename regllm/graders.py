@@ -53,7 +53,7 @@ def _citation_list(citations) -> list[str]:
             citations = decoded
         else:
             citations = [citations] if citations.strip() else []
-    return [str(c) for c in (citations or [])]
+    return [str(c) for c in (citations or []) if str(c).strip()]
 
 
 def _citation_jurisdictions(value) -> dict[str, str]:

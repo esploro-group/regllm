@@ -111,6 +111,19 @@ def test_citation_score_does_not_match_longer_provision():
 
 
 @pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("The rule applies.", 0.0),
+        ("", 0.0),
+        ("Art 5 requires disclosure.", 1.0),
+    ],
+)
+def test_citation_score_ignores_blank_entries(answer, expected):
+    r = _rec("qa", "The rule applies.", citations=("Art 5", "  "))
+    assert citation_score(r, answer) == expected
+
+
+@pytest.mark.parametrize(
     ("citation", "answer", "expected"),
     [
         ("12 CFR 1005.2", "See 12 CFR 1005.20 for details.", 0.0),
