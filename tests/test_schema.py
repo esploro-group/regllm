@@ -90,6 +90,8 @@ def test_record_requires_provenance_for_each_citation(provision):
         ("generator", "Human"),
         ("generator", "template:x"),
         ("difficulty", 9),
+        ("difficulty", True),
+        ("difficulty", False),
         ("schema_version", True),
         ("schema_version", 1.0),
         ("schema_version", "1"),

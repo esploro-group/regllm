@@ -22,6 +22,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Record validation rejects boolean difficulty values instead of accepting True as difficulty 1 (#224).
 - `--law-text-ships` preserves law sentences starting with "Added", "Amended", "Replaced", "Inserted" or "Substituted" unless the word is followed by "by", while continuing to remove amendment notes (#227).
 - Offline EUR-Lex fetches with `--celex` skip unrelated filenames. Without a filter, the error identifies the offending file (#229).
 

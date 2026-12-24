@@ -342,7 +342,9 @@ class Record:
         if missing:
             raise SchemaError(f"{where}: no provenance hash for citation(s) {missing}")
         if self.difficulty is not None and not (
-            isinstance(self.difficulty, int) and 1 <= self.difficulty <= 5
+            not isinstance(self.difficulty, bool)
+            and isinstance(self.difficulty, int)
+            and 1 <= self.difficulty <= 5
         ):
             raise SchemaError(f"{where}: difficulty must be an integer from 1 to 5")
         if type(self.schema_version) is not int or self.schema_version != SCHEMA_VERSION:
