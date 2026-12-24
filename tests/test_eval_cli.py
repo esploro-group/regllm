@@ -59,6 +59,19 @@ def test_evaluate_accepts_single_chat_message_dict(built):
     assert chat.overall["score"] == plain.overall["score"]
 
 
+@pytest.mark.parametrize("as_list", [False, True], ids=["object", "list"])
+def test_evaluate_accepts_content_parts(built, as_list):
+    records = read_records(built / "records.jsonl")
+    record = next(r for r in records if r.split == "eval" and r.task == "compliance_check")
+    plain = evaluate(records, [{"id": record.id, "answer": record.reference}])
+    assert plain.overall["verdict"] == 1.0
+
+    part = {"type": "text", "text": record.reference}
+    answer = [part] if as_list else part
+    wrapped = evaluate(records, [{"id": record.id, "answer": answer}])
+    assert wrapped.overall == plain.overall
+
+
 def overall_for_answer(built, make_answer):
     """Overall scores when one qa record is answered with ``make_answer(record)``."""
     records = read_records(built / "records.jsonl")
