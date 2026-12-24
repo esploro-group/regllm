@@ -307,7 +307,7 @@ class FetchedPagesAdapter:
                 raise SourceError(f"{self.path} is a PDF. {PDF_HELP}")
             root = self.path if self.path.is_dir() else self.path.parent
             for file in user_files(self.path, SUFFIXES):
-                raw = file.read_text(encoding="utf-8", errors="replace")
+                raw = file.read_text(encoding="utf-8-sig", errors="replace")
                 rel = file.relative_to(root).as_posix()
                 url = self.urls[0] if self.urls else self.spec.source_url
                 if file.suffix.lower() in (".html", ".htm"):

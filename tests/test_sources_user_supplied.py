@@ -12,6 +12,7 @@ import regllm.sources.http as http
 from regllm.cli import main
 from regllm.errors import SourceError
 from regllm.sources import FcaHandbookAdapter, MasAdapter, SourceOptions, create_adapter
+from regllm.sources._split import split_units
 from regllm.sources._util import read_user_text, user_files
 from regllm.sources.documents import PDF_HELP
 from regllm.sources.http import HttpResponse
@@ -276,6 +277,22 @@ def test_read_user_text_strips_markdown_emphasis_only_for_markdown(tmp_path):
     assert read_user_text(md) == "Article 1 Keep all records for five years (snake_case, a * b)."
     assert read_user_text(markdown) == "Article 2 Follow this rule."
     assert read_user_text(txt) == "Article 1** Keep __all__ records for *five* _years_."
+
+
+@pytest.mark.parametrize("name", ["law.txt", "law.md"])
+def test_utf8_bom_does_not_hide_the_first_provision(tmp_path, name):
+    path = tmp_path / name
+    path.write_text("Article 1 Scope\nA firm shall act.\nArticle 2\nB shall.\n", "utf-8-sig")
+    assert [unit.label for unit in split_units(read_user_text(path))[1]] == ["1", "2"]
+
+
+# The two sources read HTML files in different ways.
+@pytest.mark.parametrize("source", ["ksa-boe", "ksa-cma"])
+def test_utf8_bom_does_not_hide_the_first_provision_of_an_html_file(tmp_path, source):
+    path = tmp_path / "law.html"
+    path.write_text("Article 1 Scope<p>A firm shall act.</p><p>Article 2</p><p>B.</p>", "utf-8-sig")
+    options = SourceOptions(path=str(path), instrument="Test Act")
+    assert len(list(create_adapter(source, options).provisions())) == 2
 
 
 def test_bold_article_headings_split_into_same_provisions_as_plain_text(tmp_path):

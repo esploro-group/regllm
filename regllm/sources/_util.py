@@ -212,7 +212,7 @@ def _strip_markdown_emphasis(line: str) -> str:
 
 def read_user_text(path: Path) -> str:
     """Read a user-supplied text, markdown or HTML file as plain text lines."""
-    raw = path.read_text(encoding="utf-8", errors="replace")
+    raw = path.read_text(encoding="utf-8-sig", errors="replace")
     suffix = path.suffix.lower()
     if suffix in (".html", ".htm", ".xhtml"):
         return html_to_text(raw)
