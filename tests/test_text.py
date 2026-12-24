@@ -112,6 +112,23 @@ def test_find_definitions_formats():
 
 
 @pytest.mark.parametrize(
+    ("sentence", "expected"),
+    [
+        ('The terms "broker" and "dealer" mean any person.', ["broker", "dealer"]),
+        ('The terms "a", "b" and "c" mean the parties.', ["a", "b", "c"]),
+        (
+            "The terms \u201cfirm\u201d, \u201cagent\u201d, or \u201cclient\u201d shall mean x.",
+            ["firm", "agent", "client"],
+        ),
+    ],
+)
+def test_find_definitions_keeps_every_term_of_a_list(sentence, expected):
+    found = find_definitions(sentence)
+    assert [d.term for d in found] == expected
+    assert all(d.sentence == sentence for d in found)
+
+
+@pytest.mark.parametrize(
     "sentence",
     [
         "This means that a broker must keep records for five years.",
