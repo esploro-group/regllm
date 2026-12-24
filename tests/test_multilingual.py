@@ -196,7 +196,6 @@ def test_provision_from_dict_accepts_new_fields():
     assert Provision.from_dict(data).language == "pt"
 
 
-
 def test_section_lower_and_upper_case_suffix():
     from regllm.sources._split import split_units
 
@@ -210,7 +209,6 @@ def test_section_lower_and_upper_case_suffix():
 
     _, units = split_units("Section 12A Something\nZ.\n")
     assert units[0].label == "s12A"
-
 
 
 def test_split_units_headings():
