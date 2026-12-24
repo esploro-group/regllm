@@ -276,6 +276,7 @@ regllm eval predictions.jsonl --records out/records.jsonl  # score per task
 | Option | Default | What it changes |
 | --- | --- | --- |
 | `--records-from DIR` | none | Import finished records from `DIR/*.jsonl` instead of generating them; check against the loaded corpus and reassign splits ([input format](docs/schema.md#external-records)) |
+| `--crosswalk FILE` | none | Load and validate a YAML/JSON cross-jurisdiction crosswalk against the loaded corpus, recording both-side provision hashes in `crosswalk.json` |
 | `--templates` | `requirement_qa,definition,compliance_check,comparison` | Comma-separated list of record types to generate |
 | `--closed-book` | Off | Leave the provision text out of prompts |
 | `--eval-fraction` | `0.2` | Set the share of provisions held out for evaluation (with `--split-by`, the share of records or groups) |

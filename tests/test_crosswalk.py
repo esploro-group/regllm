@@ -213,3 +213,65 @@ def test_cli_build_and_validate_detects_stale_provision(
     assert rc_stale == 1
     assert "stale crosswalk link" in captured.err
     assert "UK FCA COBS 1.1.1" in captured.err
+
+
+def test_build_rejects_stale_handwritten_hash(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    corpus_dir = _copy_us_and_uk_corpus(tmp_path)
+    provisions = {p.citation: p for p in LocalTextAdapter(corpus_dir).provisions()}
+
+    cw_path = tmp_path / "hashed.yaml"
+    cw_path.write_text(
+        "topic: anti-fraud\n"
+        "links:\n"
+        "  - source_provision_id: 17 CFR 240.10b-5\n"
+        "    target_provision_id: UK FCA COBS 1.1.1\n"
+        "    relation: broader\n"
+        "    note: human note\n"
+        "    author_role: counsel\n"
+        "    reviewed: 2026-12-20\n"
+        f"    source_hash: {provisions['17 CFR 240.10b-5'].content_hash}\n"
+        f"    target_hash: {provisions['UK FCA COBS 1.1.1'].content_hash}\n",
+        encoding="utf-8",
+    )
+
+    uk_file = corpus_dir / "uk-cobs-1-1-1.md"
+    uk_file.write_text(
+        uk_file.read_text(encoding="utf-8") + "\nAmended rule text.\n",
+        encoding="utf-8",
+    )
+
+    capsys.readouterr()
+    rc = main(["build", str(corpus_dir), "--crosswalk", str(cw_path), "-o", str(tmp_path / "out")])
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "hashed.yaml:3: stale crosswalk link" in captured.err
+
+
+def test_validate_crosswalk_requires_provisions_and_warns_unhashed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    corpus_dir = _copy_us_and_uk_corpus(tmp_path)
+    out_dir = tmp_path / "out"
+    assert main(["build", str(corpus_dir), "-o", str(out_dir)]) == 0
+
+    records_only = tmp_path / "records_only"
+    records_only.mkdir()
+    (records_only / "records.jsonl").write_text(
+        (out_dir / "records.jsonl").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+    capsys.readouterr()
+    rc_missing = main(["validate", str(records_only), "--crosswalk", str(FIXTURE_CROSSWALK)])
+    err_missing = capsys.readouterr().err
+    assert rc_missing == 1
+    assert "--crosswalk needs provisions: pass --provisions" in err_missing
+
+    capsys.readouterr()
+    rc = main(["validate", str(out_dir), "--crosswalk", str(FIXTURE_CROSSWALK)])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "WARN crosswalk" in captured.err
+    assert "no hashes recorded, run build --crosswalk" in captured.err

@@ -11,7 +11,12 @@ from pathlib import Path
 
 from regllm import __version__
 from regllm.checks import GROUNDING_THRESHOLD, run_checks
-from regllm.crosswalk import CROSSWALK_FILE, check_crosswalk_staleness, load_crosswalk
+from regllm.crosswalk import (
+    CROSSWALK_FILE,
+    check_crosswalk_staleness,
+    check_crosswalk_unhashed,
+    load_crosswalk,
+)
 from regllm.errors import EmptyOutputError, RegllmError
 from regllm.evaluate import evaluate
 from regllm.export import ALIASES, TARGETS, export
@@ -568,9 +573,13 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     cw_path = args.crosswalk or path.parent / CROSSWALK_FILE
     if args.crosswalk and not cw_path.is_file():
         raise RegllmError(f"crosswalk file not found: {cw_path}")
+    if args.crosswalk and not provisions:
+        raise RegllmError("--crosswalk needs provisions: pass --provisions")
     stale_links: list[str] = []
     if cw_path.is_file() and provisions:
         cw = load_crosswalk(cw_path)
+        for msg in check_crosswalk_unhashed(cw):
+            print(f"WARN crosswalk {msg}", file=sys.stderr)
         stale_links = check_crosswalk_staleness(cw, {p.citation: p for p in provisions})
         for msg in stale_links:
             print(f"FAIL crosswalk {msg}", file=sys.stderr)

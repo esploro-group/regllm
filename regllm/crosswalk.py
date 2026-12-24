@@ -215,6 +215,28 @@ def load_crosswalk(path: str | Path) -> Crosswalk:
     return _parse_raw_crosswalk(data, path=file_path)
 
 
+def _link_staleness_message(
+    link: CrosswalkLink,
+    provisions: Mapping[str, Provision],
+    path: Path | str | None,
+) -> str | None:
+    loc = _loc(path, link.line)
+    changed: list[str] = []
+    src = provisions.get(link.source_provision_id)
+    if src is None:
+        changed.append(f"missing source {link.source_provision_id!r}")
+    elif link.source_hash is not None and src.content_hash != link.source_hash:
+        changed.append(f"source {link.source_provision_id!r} hash changed")
+
+    tgt = provisions.get(link.target_provision_id)
+    if tgt is None:
+        changed.append(f"missing target {link.target_provision_id!r}")
+    elif link.target_hash is not None and tgt.content_hash != link.target_hash:
+        changed.append(f"target {link.target_provision_id!r} hash changed")
+
+    return f"{loc}: stale crosswalk link ({'; '.join(changed)})" if changed else None
+
+
 def validate_crosswalk(
     crosswalk: Crosswalk,
     provisions: Mapping[str, Provision],
@@ -245,6 +267,9 @@ def validate_crosswalk(
                 f"(both {link.source_provision_id!r} and {link.target_provision_id!r} are "
                 f"{src.jurisdiction!r})"
             )
+        stale_msg = _link_staleness_message(link, provisions, path)
+        if stale_msg is not None:
+            raise SchemaError(stale_msg)
         source_hash = (
             link.source_hash
             if link.source_hash is not None or not populate_hashes
@@ -283,23 +308,20 @@ def check_crosswalk_staleness(
     path = crosswalk.source_path
     failures: list[str] = []
     for link in crosswalk.links:
-        loc = _loc(path, link.line)
-        changed: list[str] = []
-        src = provisions.get(link.source_provision_id)
-        if src is None:
-            changed.append(f"missing source {link.source_provision_id!r}")
-        elif link.source_hash is not None and src.content_hash != link.source_hash:
-            changed.append(f"source {link.source_provision_id!r} hash changed")
-
-        tgt = provisions.get(link.target_provision_id)
-        if tgt is None:
-            changed.append(f"missing target {link.target_provision_id!r}")
-        elif link.target_hash is not None and tgt.content_hash != link.target_hash:
-            changed.append(f"target {link.target_provision_id!r} hash changed")
-
-        if changed:
-            failures.append(f"{loc}: stale crosswalk link ({'; '.join(changed)})")
+        msg = _link_staleness_message(link, provisions, path)
+        if msg is not None:
+            failures.append(msg)
     return failures
+
+
+def check_crosswalk_unhashed(crosswalk: Crosswalk) -> list[str]:
+    """Return warning messages for links that record neither side's hash."""
+    path = crosswalk.source_path
+    return [
+        f"{_loc(path, link.line)}: no hashes recorded, run build --crosswalk"
+        for link in crosswalk.links
+        if link.source_hash is None and link.target_hash is None
+    ]
 
 
 def write_crosswalk(path: str | Path, crosswalk: Crosswalk) -> None:
