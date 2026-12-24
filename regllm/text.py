@@ -212,8 +212,13 @@ def negate_obligation(sentence: str) -> str | None:
     Used to build false statements for yes/no compliance checks. Only the first
     marker is flipped so that the result differs from the source in one place.
     """
-    if re.match(r"^(?:\([0-9a-zA-Z]{1,4}\)\s*)*No\b", sentence):
-        # "No person shall ..." cannot be flipped by touching the modal alone.
+    if re.match(
+        r"^(?:\([0-9a-zA-Z]{1,4}\)\s*)*(?:No|Nothing|Neither|None)\b",
+        sentence,
+        re.IGNORECASE,
+    ):
+        # "No person shall ..." and other negative openers cannot be flipped
+        # by touching the modal alone.
         return None
     best: tuple[int, re.Match[str], str] | None = None
     for pattern, replacement in _NEGATIONS:
