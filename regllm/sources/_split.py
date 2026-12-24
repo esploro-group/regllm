@@ -266,7 +266,7 @@ def unit_citation(instrument: str, unit: Unit, language: str, paragraph_word: st
 # ------------------------------------------------- --law-text-ships cleaning
 
 _ANNOTATION_LINE = re.compile(
-    r"^\s*(?:\*+|notes?\s*[:：]|amended\b|replaced\b|added\b|inserted\b|substituted\b|"
+    r"^\s*(?:\*+|notes?\s*[:：]|(?:amended|replaced|added|inserted|substituted)\s+by\b|"
     r"repealed\s+by\b|cancelled\s+by\b|this\s+(?:article|clause|paragraph|item|provision)\s+"
     r"(?:was|has\s+been)\b|ملاحظة|عُ?دِّ?لت|معدلة|استُ?بدلت|أُ?ضيفت|اضيفت|أُ?لغيت|الغيت|حُ?ذفت)",
     re.IGNORECASE,

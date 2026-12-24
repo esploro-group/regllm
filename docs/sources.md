@@ -478,8 +478,9 @@ Practical guidance for Gulf firms:
   M/41) Art. 4 does the same. `--law-text-ships` (only for `uae-federal` and
   `ksa-boe`) marks provisions `ships` and strips portal headings, page
   furniture ("Download", "Print"), amendment notes ("[Amended by ...]",
-  "عدلت بموجب ...") and text before the first article. It needs article
-  headings (`Article (5)`, `المادة (5)`, `المادة الخامسة`). Check the output
+  "عدلت بموجب ...") and text before the first article. An English sentence
+  starting with "Added value", for example, is not an amendment note. It needs
+  article headings (`Article (5)`, `المادة (5)`, `المادة الخامسة`). Check the output
   before sharing it: only the law's own words should remain.
 - **Regulators' rulebooks stay inside the firm.** The Central Bank of the
   UAE, DFSA, DIFC, ADGM and SAMA forbid reproduction, storage in retrieval

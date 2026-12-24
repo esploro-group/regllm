@@ -22,6 +22,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `--law-text-ships` preserves law sentences starting with "Added", "Amended", "Replaced", "Inserted" or "Substituted" unless the word is followed by "by", while continuing to remove amendment notes (#227).
 - Offline EUR-Lex fetches with `--celex` skip unrelated filenames. Without a filter, the error identifies the offending file (#229).
 
 - Markdown files with bold or italic headings (**Article 1**) are split into provisions like plain text, and emphasis markers no longer end up in provision text.
