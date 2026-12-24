@@ -29,6 +29,28 @@ def test_split_sentences_keeps_abbreviations():
     ],
 )
 def test_split_sentences_legal_abbreviations(sentences):
+        assert split_sentences(" ".join(sentences)) == sentences
+
+
+@pytest.mark.parametrize(
+    "sentences",
+    [
+        [
+            "A broker has the meaning given in \u201csection 3(a)(4).\u201d",
+            "A broker shall keep records.",
+        ],
+        [
+            "Each firm must file a report (see section 5.)",
+            "The report shall be signed.",
+        ],
+        [
+            "The firm asked \u201cshall we file?\u201d",
+            "The broker shall answer.",
+        ],
+        ["The term is \u201csection 5.\u201d and the firm must report."],
+    ],
+)
+def test_split_sentences_closing_quote_or_bracket(sentences):
     assert split_sentences(" ".join(sentences)) == sentences
 
 
