@@ -21,6 +21,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Preference exports reverse a verdict written in Markdown or quotes (`**Yes.**`, `"No."`) instead of skipping the record, matching what the grader accepts (#136).
 - `regllm eval` now extracts text from single content-part objects and lists of content parts instead of scoring their Python representation or an empty answer (#184).
 
 - The sentence splitter splits after a full stop inside a closing quote or bracket, as in "section 3(a)(4).” A broker shall ..." (#200).

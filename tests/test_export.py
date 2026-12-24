@@ -11,6 +11,7 @@ import yaml
 
 from regllm.export import ALIASES, TARGETS, ExportError, export, get_target
 from regllm.export.preference import preference_pairs, reverse_verdict
+from regllm.graders import verdict_score
 from regllm.pipeline import build
 from regllm.sources import LocalTextAdapter
 
@@ -390,8 +391,12 @@ def test_reversed_verdict_is_the_twin_reference(records):
         assert reverse_verdict(p.rejected) == p.chosen
 
 
-def test_reverse_verdict_without_verdict():
-    assert reverse_verdict("12 CFR 1005.2 provides as follows") is None
+@pytest.mark.parametrize(
+    "reference",
+    ["12 CFR 1005.2 provides as follows", "**Yes_indeed**", '"Nope."', "(Not sure)"],
+)
+def test_reverse_verdict_without_verdict(reference):
+    assert reverse_verdict(reference) is None
 
 
 @pytest.mark.parametrize(
@@ -417,6 +422,54 @@ def test_reverse_verdict_drops_the_old_punctuation(reference, rest):
     assert reverse_verdict(reference) == opening + rest
 
 
+@pytest.mark.parametrize(
+    ("reference", "reversed_answer"),
+    [
+        (
+            "**Yes.** The rule applies.",
+            "No. The statement reverses the requirement. The rule applies.",
+        ),
+        ("**No**, The rule does not apply.", "Yes. The rule does not apply."),
+        (
+            '"Yes." -5% is the floor.',
+            "No. The statement reverses the requirement. -5% is the floor.",
+        ),
+        ('"No." The statement reverses the requirement. See Art. 5.', "Yes. See Art. 5."),
+        (
+            "(Yes) **The rule applies.**",
+            "No. The statement reverses the requirement. **The rule applies.**",
+        ),
+        ('(No) "The rule does not apply."', 'Yes. "The rule does not apply."'),
+    ],
+)
+def test_reverse_verdict_with_formatted_verdict(reference, reversed_answer):
+    assert reverse_verdict(reference) == reversed_answer
+
+
+@pytest.mark.parametrize(
+    ("reference", "rejected"),
+    [
+        (
+            "**Yes.** The rule applies.",
+            "No. The statement reverses the requirement. The rule applies.",
+        ),
+        ('"No." The rule does not apply.', "Yes. The rule does not apply."),
+    ],
+)
+def test_preference_pair_with_formatted_verdict(records, reference, rejected):
+    check = next(r for r in records if r.task == "compliance_check")
+    record = dataclasses.replace(check, reference=reference, metadata={})
+    assert verdict_score(record, reference) == 1
+
+    pairs, skipped = preference_pairs([record])
+
+    assert skipped == 0
+    (pair,) = pairs
+    assert pair.chosen == reference
+    assert pair.rejected == rejected
+    assert verdict_score(record, pair.rejected) == 0
+
+
 def test_export_has_no_heavy_imports():
     assert "pyarrow" not in sys.modules and "mlflow" not in sys.modules
 
@@ -431,8 +484,6 @@ def test_export_has_no_heavy_imports():
 )
 def test_explicit_label_preference_pair(records, opening, replacement):
     from dataclasses import replace
-
-    from regllm.graders import verdict_score
 
     r = next(r for r in records if r.task == "compliance_check")
     multi = replace(
