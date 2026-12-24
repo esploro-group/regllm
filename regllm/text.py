@@ -56,11 +56,13 @@ _ABBREVIATION_RE = re.compile(
     + r")"
 )
 _PLACEHOLDER = "\u0000"
-# A full stop, question or exclamation mark (Latin or Arabic ؟) followed by
-# space; the split is kept only if the next sentence starts like one. Japanese
-# 。！？ end a sentence without any space, unless a closing bracket follows
-# (「…とする。」 or （…を除く。）).
-_SENTENCE_END = re.compile(r"[.!?\u061f]\s+|[\u3002\uff01\uff1f](?![\u300d\u300f\uff09)])\s*")
+# A full stop, question or exclamation mark (Latin or Arabic ؟), any closing
+# quotes or brackets, then space; the split is kept only if the next sentence
+# starts like one. Japanese 。！？ end a sentence without any space, unless a
+# closing bracket follows (「…とする。」 or （…を除く。)).
+_SENTENCE_END = re.compile(
+    r"[.!?\u061f][\u201d\u2019\"')\]]*\s+|[\u3002\uff01\uff1f](?![\u300d\u300f\uff09)])\s*"
+)
 _OPENERS = "\"'([\u201c\u2018\u00ab"
 _PARAGRAPH_SPLIT = re.compile(r"\n\s*\n")
 
