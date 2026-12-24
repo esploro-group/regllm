@@ -285,6 +285,19 @@ def test_trl_files(records, tmp_path):
         assert isinstance(row["citations"], list) and row["reference"] and row["task"]
 
 
+@pytest.mark.parametrize("split", ["train", "eval", "all"])
+def test_together_readme_matches_exported_splits(records, tmp_path, split):
+    out, _ = run(records, "together", tmp_path, split=split)
+    readme = (out / "README.md").read_text()
+    for name in ("sft_train.jsonl", "sft_validation.jsonl"):
+        assert (name in readme) == (out / name).exists()
+    assert ("--validation-file" in readme) == (split == "all")
+    assert ("--n-evals" in readme) == (split == "all")
+    assert ("tg fine-tuning create" in readme) == (split != "eval")
+    if split == "train":
+        assert "--split all" in readme
+
+
 def test_together(records, tmp_path):
     out, _ = run(records, "together", tmp_path)
     for row in rows(out / "sft_train.jsonl"):
