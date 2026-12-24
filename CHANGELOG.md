@@ -21,6 +21,8 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- The sentence splitter splits after a full stop inside a closing quote or bracket, as in "section 3(a)(4).” A broker shall ..." (#200).
+
 - `regllm eval` now extracts text from single content-part objects and lists of content parts instead of scoring their Python representation or an empty answer (#184).
 
 - Sentences such as "This means that ..." no longer produce a definition record for the term "This" (#182).
