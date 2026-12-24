@@ -496,6 +496,40 @@ def test_law_text_ships_only_where_allowed(tmp_path):
         list(adapter("ksa-boe", path=str(tmp_path / "n"), law_text_ships=True).provisions())
 
 
+def test_strip_annotations_keeps_law_sentences_starting_with_verbs(tmp_path):
+    from regllm.sources._split import strip_annotations
+
+    text = "\n".join([
+        "Added value tax returns shall be filed monthly by every firm.",
+        "Amended returns must be submitted within thirty days.",
+        "Replaced equipment shall remain covered under warranty.",
+        "Inserted schedules form an integral part of this law.",
+        "Substituted collateral shall meet the minimum rating.",
+        "Amended by Law No. 5 of 2020",
+        "Added by Decree 12",
+        "Replaced: portal footnote",
+        "As amended by Royal Decree No. 3",
+        "*Editorial footnote",
+    ])
+    assert strip_annotations(text).splitlines() == [
+        "Added value tax returns shall be filed monthly by every firm.",
+        "Amended returns must be submitted within thirty days.",
+        "Replaced equipment shall remain covered under warranty.",
+        "Inserted schedules form an integral part of this law.",
+        "Substituted collateral shall meet the minimum rating.",
+    ]
+
+    write(
+        tmp_path,
+        "law.txt",
+        "Article 1\nAdded value tax returns shall be filed monthly by every firm.\n"
+        "Article 2\nA licensed firm shall keep records for five years.\n",
+    )
+    provs = list(adapter("uae-federal", path=str(tmp_path), law_text_ships=True).provisions())
+    assert len(provs) == 2
+    assert provs[0].text == "Added value tax returns shall be filed monthly by every firm."
+
+
 def test_ksa_boe_arabic_ordinal_articles(tmp_path):
     write(tmp_path, "law.txt", KSA_AR)
     provs = list(adapter("ksa-boe", path=str(tmp_path), law_text_ships=True).provisions())
