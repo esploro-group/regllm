@@ -98,6 +98,18 @@ def test_ecfr_explicit_date_skips_titles_lookup(fixtures_dir):
     assert "current as of 2026-07-01" in prov.source_licence
 
 
+@pytest.mark.parametrize("value", ["2026-13-45", "2026-02-30", "2026-12-20\n", "20261220"])
+def test_ecfr_rejects_invalid_date(value, tmp_path):
+    with pytest.raises(SourceError) as exc:
+        EcfrAdapter(["title=17,part=240"], date=value, path=tmp_path)
+    assert str(exc.value) == f"eCFR date must be YYYY-MM-DD, got {value!r}"
+
+
+@pytest.mark.parametrize("value", ["2026-07-01", "2024-02-29"])
+def test_ecfr_accepts_valid_date(value, tmp_path):
+    assert EcfrAdapter(["title=17,part=240"], date=value, path=tmp_path).date == value
+
+
 def test_ecfr_406_without_gzip_is_explained(fixtures_dir, monkeypatch):
     fetch = ecfr_fetch(fixtures_dir)
     adapter = EcfrAdapter(["title=17,section=240.10b-5"], client=client(fetch), clock=CLOCK)
