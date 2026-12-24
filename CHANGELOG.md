@@ -22,6 +22,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Section headings with a lower-case letter suffix (Section 12a) are split into their own provision (#247).
 - `regllm-tinker export`, the NeMo Gym installer and the AWS Nova Forge bundler print a one-line error instead of a traceback for a missing or empty records path (#185).
 - Graders decode a JSON-encoded single citation string instead of keeping its quotes (#237).
 - Record validation rejects whitespace-only model names after `llm:` (#225).
