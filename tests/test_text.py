@@ -147,6 +147,16 @@ def test_negate_obligation():
     assert negate_obligation("A firm must report.") == "A firm need not report."
     assert negate_obligation("It shall be unlawful to lie.") == "It shall not be unlawful to lie."
     assert negate_obligation("No person shall lie.") is None
+    assert negate_obligation("NO PERSON SHALL LIE.") is None
+    assert negate_obligation("(a) NO BROKER SHALL ACT.") is None
+    assert negate_obligation("no person shall lie") is None
+    assert negate_obligation("Nothing in this section shall be construed to limit X.") is None
+    assert negate_obligation("Neither party shall disclose.") is None
+    assert negate_obligation("None of the parties shall disclose.") is None
+    assert (
+        negate_obligation("Notwithstanding paragraph (a), a firm must report.")
+        == "Notwithstanding paragraph (a), a firm need not report."
+    )
     assert negate_obligation("Records are kept.") is None
 
 
