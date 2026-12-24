@@ -98,6 +98,9 @@ local files and air-gapped use:
   jp-egov and br-bcb (saved JSON responses), br-planalto, uae-cma, vara and
   ksa-cma (saved pages).
   --offline (or REGLLM_OFFLINE=1) refuses all network access.
+  REGLLM_OFFLINE accepts 1/true/yes/on (offline) or 0/false/no/off, empty or
+  unset (online). Case is ignored and surrounding whitespace is stripped;
+  any other value is an error before a network source starts.
 network settings: HTTPS_PROXY / HTTP_PROXY / NO_PROXY and SSL_CERT_FILE /
   SSL_CERT_DIR (or REQUESTS_CA_BUNDLE) are honoured.
 
@@ -668,8 +671,8 @@ COMMANDS = {
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
     try:
+        args = _parser().parse_args(argv)
         return COMMANDS[args.command](args)
     except (RegllmError, ValueError, OSError) as exc:
         print(f"regllm: error: {exc}", file=sys.stderr)

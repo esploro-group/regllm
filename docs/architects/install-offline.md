@@ -18,6 +18,12 @@ For optional model-generated scenarios, include the `llm` extra and follow
 That guide covers the private endpoint, LiteLLM's import-time model-list
 fetch and network isolation; `--offline` alone does not block model calls.
 
+Set `REGLLM_OFFLINE=1` (or pass `--offline`) to refuse source downloads at
+run time. `REGLLM_OFFLINE` accepts `1`, `true`, `yes` and `on` for offline mode;
+`0`, `false`, `no`, `off`, an empty value or an unset variable mean online.
+Values are case-insensitive and surrounding whitespace is ignored. Any other
+value is an error before a network source starts.
+
 ## 1. Wheelhouse (air-gapped)
 
 On a machine that can reach PyPI or your mirror:

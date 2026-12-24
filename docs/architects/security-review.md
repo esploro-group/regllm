@@ -32,6 +32,11 @@ version.
 | `regllm eval` | None | None |
 | Installing the package | Your package index or mirror, unless you use a wheelhouse | Package requests only |
 
+`REGLLM_OFFLINE` accepts `1`, `true`, `yes` and `on` for offline mode;
+`0`, `false`, `no`, `off`, an empty value or an unset variable mean online.
+Values are case-insensitive and surrounding whitespace is ignored. Any other
+value is an error before a network source starts.
+
 Generated grader code runs in your cloud account, not on the machine running
 regllm. Only one optional file makes calls: `lambda_grader/rlaif_handler.py`
 calls Amazon Bedrock `converse` in your own account. The full list is in

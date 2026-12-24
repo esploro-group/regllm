@@ -9,6 +9,11 @@ you pass `--llm-model`; the core package still needs only PyYAML.
 They do not prevent a model request to a public endpoint. The URL, server's
 own configuration and network controls determine where the text goes.
 
+`REGLLM_OFFLINE` accepts `1`, `true`, `yes` and `on` for offline mode;
+`0`, `false`, `no`, `off`, an empty value or an unset variable mean online.
+Values are case-insensitive and surrounding whitespace is ignored. Any other
+value is an error before a network source starts.
+
 ## Choose a server and model
 
 Any server implementing OpenAI-compatible `POST /v1/chat/completions` can

@@ -63,6 +63,10 @@ commit that added this page.
 
 `--offline` or `REGLLM_OFFLINE=1` makes every network source refuse to
 connect, so an air-gapped source fails loudly instead of trying the network.
+`REGLLM_OFFLINE` accepts `1`, `true`, `yes` and `on` for offline mode;
+`0`, `false`, `no`, `off`, an empty value or an unset variable mean online.
+Values are case-insensitive and surrounding whitespace is ignored. Any other
+value is an error before a network source starts.
 These guards do not block model calls made with `--llm-model`; use endpoint
 configuration and network controls as described in the [local-model guide](local-model.md).
 Re-run the check below when you take a new version.

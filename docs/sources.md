@@ -75,6 +75,11 @@ than ignored.
 ## Offline and air-gapped use
 
 `--offline` (or `REGLLM_OFFLINE=1`) makes regllm refuse every network request.
+`REGLLM_OFFLINE` accepts `1`, `true`, `yes` and `on` for offline mode;
+`0`, `false`, `no`, `off`, an empty value or an unset variable mean online.
+Values are case-insensitive and surrounding whitespace is ignored. Any other
+value is an error before a network source starts.
+
 Everything can then run from local files:
 
 - `regllm build DIR` reads provision files, including the `<source>.jsonl`
