@@ -23,6 +23,7 @@ All notable changes to this project are recorded here.
 
 - `regllm eval` now extracts text from single content-part objects and lists of content parts instead of scoring their Python representation or an empty answer (#184).
 
+- The sentence splitter splits after a full stop inside a closing quote or bracket, as in "section 3(a)(4).” A broker shall ..." (#200).
 - Sentences such as "This means that ..." no longer produce a definition record for the term "This" (#182).
 - A file named directly with `--path` must have one of the source's accepted suffixes, as files in a `--path` folder already must. `--source mas` and `--source fca` therefore refuse a PDF (with the conversion help) or other unsupported file instead of reading it as text (#199).
 - The README written by the TRL exports loads only the files that `--split` wrote, so the snippet no longer points at a missing `eval.jsonl` or `train.jsonl` (#202).

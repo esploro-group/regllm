@@ -56,6 +56,47 @@ def test_split_sentences_keeps_abbreviations_only_at_word_start():
     ]
 
 
+@pytest.mark.parametrize(
+    "sentences",
+    [
+        [
+            "A broker has the meaning given in \u201csection 3(a)(4).\u201d",
+            "A broker shall keep records.",
+        ],
+        ["Each firm must file a report (see section 5.)", "The report shall be signed."],
+        ["The form asks \u201cIs the firm a dealer?\u201d", "The firm must answer it."],
+        ['The label reads "Not insured."', '"Label" means a printed notice.'],
+        ["The notice says \u2018Do not trade!\u2019", "(b) Each firm shall display it."],
+        ["The rule applies [see Appendix A.]", "The firm must report."],
+        ["The firm must state (\u201cNo advice is given.\u201d)", "It must keep a copy."],
+        ["A regra define \u00abcliente.\u00bb", "A empresa deve manter registos."],
+    ],
+)
+def test_split_sentences_after_closing_quote_or_bracket(sentences):
+    assert split_sentences(" ".join(sentences)) == sentences
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "A firm that relies on \u201csection 5.\u201d and the firm that audits it must report.",
+        "Each firm (see section 5.) must file a report.",
+        "Securities issued by Acme (Acme Inc.) Limited must be registered.",
+        "A \u201cU.S.\u201d Treasury security must be reported.",
+    ],
+)
+def test_split_sentences_keeps_sentence_going_after_closing_quote_or_bracket(sentence):
+    assert split_sentences(sentence) == [sentence]
+
+
+def test_obligation_sentences_after_closing_bracket():
+    text = "Each firm must file a report (see section 5.) The report shall be signed."
+    assert obligation_sentences(text) == [
+        "Each firm must file a report (see section 5.)",
+        "The report shall be signed.",
+    ]
+
+
 def test_obligation_sentences():
     text = "This part applies to brokers. A broker shall file a report. Records are kept."
     assert obligation_sentences(text) == ["A broker shall file a report."]

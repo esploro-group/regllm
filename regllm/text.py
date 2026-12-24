@@ -56,11 +56,16 @@ _ABBREVIATION_RE = re.compile(
     + r")"
 )
 _PLACEHOLDER = "\u0000"
+# Quotes and brackets that may close between the end mark and the space, as in
+# "... in “section 3(a)(4).” A broker shall ...".
+_CLOSERS = "\"')\\]\u201d\u2019\u00bb"
 # A full stop, question or exclamation mark (Latin or Arabic ؟) followed by
 # space; the split is kept only if the next sentence starts like one. Japanese
 # 。！？ end a sentence without any space, unless a closing bracket follows
 # (「…とする。」 or （…を除く。）).
-_SENTENCE_END = re.compile(r"[.!?\u061f]\s+|[\u3002\uff01\uff1f](?![\u300d\u300f\uff09)])\s*")
+_SENTENCE_END = re.compile(
+    rf"[.!?\u061f][{_CLOSERS}]*\s+|[\u3002\uff01\uff1f](?![\u300d\u300f\uff09)])\s*"
+)
 _OPENERS = "\"'([\u201c\u2018\u00ab"
 _PARAGRAPH_SPLIT = re.compile(r"\n\s*\n")
 
