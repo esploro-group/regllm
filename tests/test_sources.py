@@ -1,10 +1,11 @@
 import json
+import shutil
 
 import pytest
 
 from regllm.cli import main
 from regllm.errors import SourceError
-from regllm.sources import LocalTextAdapter, SourceAdapter
+from regllm.sources import EurLexAdapter, LocalTextAdapter, SourceAdapter
 from tests.conftest import make_provision
 
 FRONT = """---
@@ -287,3 +288,17 @@ def test_exclude_skips_excluded_folder_only(tmp_path):
 
     provs = list(LocalTextAdapter(tmp_path, exclude=[excluded]).provisions())
     assert [p.provision_id for p in provs] == ["X 1", "X 2"]
+
+
+def test_eurlex_directory_skips_stray_files_only_with_filter(tmp_path, fixtures_dir):
+    stray = tmp_path / "00-index.html"
+    stray.write_text("<html/>")
+    shutil.copy(fixtures_dir / "cellar_32022R2554.xhtml", tmp_path / "32022R2554.xhtml")
+
+    expected = list(EurLexAdapter(["DORA"], path=tmp_path / "32022R2554.xhtml").provisions())
+    assert expected
+    assert list(EurLexAdapter(["DORA"], path=tmp_path).provisions()) == expected
+    with pytest.raises(SourceError) as exc:
+        list(EurLexAdapter([], path=tmp_path).provisions())
+    assert str(stray) in str(exc.value)
+    assert "CELEX" in str(exc.value)
