@@ -251,6 +251,29 @@ def test_vertex_sft(records, tmp_path):
         assert set(roles) <= {"user", "model"} and roles[-1] == "model"
 
 
+@pytest.mark.parametrize("split", ["train", "eval", "all"])
+def test_vertex_sft_readme_uses_only_written_split_files(split, records, tmp_path):
+    out, _ = run(records, "vertex-gemini", tmp_path, split=split)
+    readme = (out / "README.md").read_text()
+    sdk = re.search(r"```bash\n(.*?)```", readme, re.DOTALL).group(1)
+    has_train = (out / "train.jsonl").is_file()
+    has_validation = (out / "validation.jsonl").is_file()
+    assert has_train == (split in ("train", "all"))
+    assert has_validation == (split in ("eval", "all"))
+    assert ("train.jsonl" in readme) == has_train
+    assert ("validation.jsonl" in readme) == has_validation
+    assert ("train.jsonl" in sdk) == has_train
+    assert ("validation.jsonl" in sdk) == has_validation
+    assert ("training_dataset=" in readme) == has_train
+    assert ("validation_dataset=" in readme) == has_validation
+    if not has_validation:
+        assert "--split all" in readme and "validation file" in readme
+    if not has_train:
+        assert "--split all" in readme and "training file" in readme
+    if split == "all":
+        assert "--split all" not in readme
+
+
 def test_vertex_preference(records, tmp_path):
     out, _ = run(records, "vertex-gemini-preference", tmp_path)
     for row in rows(out / "train.jsonl"):
