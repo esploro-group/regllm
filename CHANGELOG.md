@@ -43,6 +43,7 @@ All notable changes to this project are recorded here.
 - Sentences such as "This means that ..." no longer produce a definition record for the term "This" (#182).
 - A file named directly with `--path` must have one of the source's accepted suffixes, as files in a `--path` folder already must. `--source mas` and `--source fca` therefore refuse a PDF (with the conversion help) or other unsupported file instead of reading it as text (#199).
 - The README written by the TRL exports loads only the files that `--split` wrote, so the snippet no longer points at a missing `eval.jsonl` or `train.jsonl` (#202).
+- regllm export --to bedrock-nova --split train writes a README that does not reference the validation file it did not write.
 - `regllm export` refuses an output folder that is the folder holding the records, instead of writing there and suggesting the records be deleted (#203).
 - The sentence splitter no longer breaks after "U.S.C." and "C.F.R." in citations such as "15 U.S.C. Section 78o" (#181).
 - The `fetch` and `build` help now lists the `lexcore` source, and the help test asserts every source in the registry appears in the help (#183).
