@@ -51,6 +51,38 @@ valid = client.files.create(file=open("validation.jsonl", "rb"), purpose="fine-t
 ```"""
 
 
+def _sft_client(names: list[str]) -> str:
+    lines = [
+        "from openai import OpenAI",
+        "",
+        "# Foundry resource endpoint; the key is under Keys and Endpoint in the portal.",
+        'client = OpenAI(base_url="https://<resource>.openai.azure.com/openai/v1/", '
+        'api_key="<key>")',
+    ]
+    if "train.jsonl" in names:
+        lines.append(
+            'train = client.files.create(file=open("train.jsonl", "rb"), purpose="fine-tune")'
+        )
+    if "validation.jsonl" in names:
+        lines.append(
+            'valid = client.files.create(file=open("validation.jsonl", "rb"), purpose="fine-tune")'
+        )
+    return "```python\n" + "\n".join(lines) + "\n```"
+
+
+def _sft_job(names: list[str]) -> str:
+    lines = [
+        "job = client.fine_tuning.jobs.create(",
+        '    model="gpt-4.1-mini",  # any SFT-capable model in your region',
+    ]
+    if "train.jsonl" in names:
+        lines.append("    training_file=train.id,")
+    if "validation.jsonl" in names:
+        lines.append("    validation_file=valid.id,")
+    lines.extend([")", "print(job.id, job.status)"])
+    return "```python\n" + "\n".join(lines) + "\n```"
+
+
 def write_sft(ctx: ExportContext) -> None:
     names = []
     for split, name in split_file_names(ctx, "train.jsonl", "validation.jsonl"):
@@ -61,6 +93,20 @@ def write_sft(ctx: ExportContext) -> None:
     train = ctx.records_for("train")
     if train and len(train) < 10:
         ctx.warn(f"OpenAI-format fine-tuning needs at least 10 training examples; got {len(train)}")
+    has_train = "train.jsonl" in names
+    has_validation = "validation.jsonl" in names
+    upload_files = "both files" if has_train and has_validation else "the exported file"
+    split_note = ""
+    if not has_validation:
+        split_note = (
+            "\nOnly training records were exported; export with `--split all` to get a "
+            "validation file."
+        )
+    elif not has_train:
+        split_note = (
+            "\nOnly evaluation records were exported; export with `--split all` to get a "
+            "training file."
+        )
     ctx.finish(
         f"""# Azure AI Foundry supervised fine-tuning (OpenAI chat format)
 
@@ -70,18 +116,11 @@ the regllm reference answer. {citation_note()}
 
 ## Upload and train
 
-{_CLIENT}
+{_sft_client(names)}
 
-```python
-job = client.fine_tuning.jobs.create(
-    model="gpt-4.1-mini",  # any SFT-capable model in your region
-    training_file=train.id,
-    validation_file=valid.id,
-)
-print(job.id, job.status)
-```
+{_sft_job(names)}
 
-Portal: Build > Fine-tune > Supervised, then upload both files.
+Portal: Build > Fine-tune > Supervised, then upload {upload_files}.{split_note}
 
 {EVAL_STEP}"""
     )
