@@ -22,6 +22,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `regllm export --to azure-foundry-sft --split train` writes a README that does not reference the validation file it did not write, and `--split eval` omits the missing training file (#253).
 - User-supplied text, markdown and HTML files saved with a UTF-8 BOM keep their first provision (#246).
 - `text_ref` in the front matter of a markdown or text provision file works like it does in JSON: the referenced file is no longer read as a provision of its own.
 - Section headings with a lower-case letter suffix (Section 12a) are split into their own provision (#247).
