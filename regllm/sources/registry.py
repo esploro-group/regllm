@@ -26,6 +26,7 @@ from regllm.sources import (
     legislation_uk,
     lexcore,
     mas,
+    new_zealand,
     saudi,
     sg_statutes,
     uae,
@@ -192,6 +193,15 @@ def _frl(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
     select = _need(o.select, "--select", "au-frl")
     return australia.FrlAdapter(select, date=o.date, client=client, clock=clock)
 
+
+def _nz(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
+    if o.path:
+        raise SourceError(
+            "--source nz-legislation does not read saved files (--path); for a machine without "
+            "network access, run 'regllm fetch' elsewhere and give its output folder to 'regllm build'"
+        )
+    select = _need(o.select, "--select", "nz-legislation")
+    return new_zealand.NzLegislationAdapter(select, date=o.date, client=client, clock=clock)
 
 #: Sources whose law text the user may mark ``ships`` with --law-text-ships.
 LAW_TEXT_SHIPS = ("uae-federal", "ksa-boe")

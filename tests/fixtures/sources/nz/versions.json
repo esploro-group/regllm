@@ -1,0 +1,16 @@
+{
+  "versions": [
+    {
+      "version_id": "v-2020-01-01",
+      "start_date": "2020-01-01",
+      "end_date": "2023-06-30",
+      "xml_url": "https://api.legislation.govt.nz/v0/versions/v-2020-01-01/xml"
+    },
+    {
+      "version_id": "v-2024-01-01",
+      "start_date": "2024-01-01",
+      "end_date": null,
+      "xml_url": "https://api.legislation.govt.nz/v0/versions/v-2024-01-01/xml"
+    }
+  ]
+}

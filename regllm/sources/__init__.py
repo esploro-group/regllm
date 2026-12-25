@@ -13,6 +13,7 @@ from regllm.sources.legislation_uk import UkLegislationAdapter
 from regllm.sources.lexcore import LexcoreCorpusAdapter
 from regllm.sources.local import LocalTextAdapter
 from regllm.sources.mas import MasAdapter
+from regllm.sources.new_zealand import NzLegislationAdapter
 from regllm.sources.registry import SOURCES, SourceOptions, SourceSpec, create_adapter
 from regllm.sources.sg_statutes import SgStatutesAdapter
 
@@ -33,6 +34,7 @@ __all__ = [
     "LexcoreCorpusAdapter",
     "LocalTextAdapter",
     "MasAdapter",
+    "NzLegislationAdapter",
     "PlanaltoAdapter",
     "SgStatutesAdapter",
     "SourceAdapter",
