@@ -236,6 +236,24 @@ def test_bedrock_nova(records, tmp_path):
         assert labels == ["preferred", "non-preferred"]
 
 
+@pytest.mark.parametrize("split", ["train", "eval", "all"])
+def test_bedrock_nova_readme_uses_only_written_sft_files(split, records, tmp_path):
+    out, _ = run(records, "bedrock-nova", tmp_path, split=split)
+    readme = (out / "README.md").read_text()
+    has_train = (out / "sft_train.jsonl").is_file()
+    has_validation = (out / "sft_validation.jsonl").is_file()
+    assert has_train == (split in ("train", "all"))
+    assert has_validation == (split in ("eval", "all"))
+    assert ("sft_train.jsonl" in readme) == has_train
+    assert ("sft_validation.jsonl" in readme) == has_validation
+    assert ("--training-data-config" in readme) == has_train
+    assert ("--validation-data-config" in readme) == has_validation
+    if not has_validation:
+        assert "--split all" in readme and "validation file" in readme
+    if not has_train:
+        assert "--split all" in readme and "training file" in readme
+
+
 def test_bedrock_prompt_completion(records, tmp_path):
     out, ctx = run(records, "bedrock-prompt-completion", tmp_path)
     for row in rows(out / "train.jsonl"):

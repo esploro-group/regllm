@@ -207,6 +207,8 @@ def write_nova(ctx: ExportContext) -> None:
         ctx.write_jsonl(name, (nova_sft_row(r) for r in recs), recs)
         names.append(name)
     require_rows(ctx, "bedrock-nova", len(names))
+    has_train = "sft_train.jsonl" in names
+    has_validation = "sft_validation.jsonl" in names
     names += write_pair_files(
         ctx,
         "bedrock-nova (DPO)",
@@ -216,6 +218,43 @@ def write_nova(ctx: ExportContext) -> None:
         required=False,
     )
     write_lambda(ctx)
+    commands = []
+    if has_train:
+        commands.append("aws s3 cp sft_train.jsonl s3://<bucket>/regllm/sft_train.jsonl")
+    if has_validation:
+        commands.append("aws s3 cp sft_validation.jsonl s3://<bucket>/regllm/sft_validation.jsonl")
+    commands += [
+        "aws bedrock create-model-customization-job --region us-east-1 \\",
+        "  --job-name regllm-nova-sft --custom-model-name regllm-nova-lite \\",
+        "  --role-arn arn:aws:iam::<account>:role/<bedrock-customization-role> \\",
+        "  --base-model-identifier amazon.nova-lite-v1:0:300k --customization-type FINE_TUNING \\",
+    ]
+    if has_train:
+        commands.append(
+            "  --training-data-config"
+            " '{\"s3Uri\": \"s3://<bucket>/regllm/sft_train.jsonl\"}' \\"
+        )
+    if has_validation:
+        commands.append(
+            "  --validation-data-config"
+            " 'validators=[{s3Uri=s3://<bucket>/regllm/sft_validation.jsonl}]' \\"
+        )
+    commands += [
+        "  --output-data-config s3Uri=s3://<bucket>/regllm/output/ \\",
+        "  --hyper-parameters epochCount=2",
+    ]
+    readme_commands = "\n".join(commands)
+    split_note = ""
+    if not has_validation:
+        split_note = (
+            "\nOnly training records were exported; export with `--split all` to get a "
+            "validation file.\n"
+        )
+    elif not has_train:
+        split_note = (
+            "\nOnly evaluation records were exported; export with `--split all` to get a "
+            "training file.\n"
+        )
     ctx.finish(
         f"""# Amazon Nova customization (Bedrock, SageMaker AI, Nova Forge)
 
@@ -237,18 +276,9 @@ reward Lambda as `bedrock-rft`, for Nova RFT).
 ## Train (Bedrock SFT)
 
 ```bash
-aws s3 cp sft_train.jsonl s3://<bucket>/regllm/sft_train.jsonl
-aws s3 cp sft_validation.jsonl s3://<bucket>/regllm/sft_validation.jsonl
-aws bedrock create-model-customization-job --region us-east-1 \\
-  --job-name regllm-nova-sft --custom-model-name regllm-nova-lite \\
-  --role-arn arn:aws:iam::<account>:role/<bedrock-customization-role> \\
-  --base-model-identifier amazon.nova-lite-v1:0:300k --customization-type FINE_TUNING \\
-  --training-data-config '{{"s3Uri": "s3://<bucket>/regllm/sft_train.jsonl"}}' \\
-  --validation-data-config 'validators=[{{s3Uri=s3://<bucket>/regllm/sft_validation.jsonl}}]' \\
-  --output-data-config s3Uri=s3://<bucket>/regllm/output/ \\
-  --hyper-parameters epochCount=2
+{readme_commands}
 ```
-
+{split_note}
 Console: Bedrock > Custom models > Create fine-tuning job.
 
 {EVAL_STEP}"""
