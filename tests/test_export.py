@@ -313,6 +313,26 @@ def test_nebius(records, tmp_path):
         check_chat(row["messages"])
 
 
+@pytest.mark.parametrize("split", ["train", "eval", "all"])
+def test_nebius_readme_uses_only_written_split_files(split, records, tmp_path):
+    out, _ = run(records, "nebius", tmp_path, split=split)
+    readme = (out / "README.md").read_text()
+    has_train = (out / "train.jsonl").is_file()
+    has_validation = (out / "validation.jsonl").is_file()
+    assert has_train == (split in ("train", "all"))
+    assert has_validation == (split in ("eval", "all"))
+    assert ("train.jsonl" in readme) == has_train
+    assert ("validation.jsonl" in readme) == has_validation
+    assert ("training_file=" in readme) == has_train
+    assert ("validation_file=" in readme) == has_validation
+    if not has_validation:
+        assert "--split all" in readme and "validation file" in readme
+    if not has_train:
+        assert "--split all" in readme and "training file" in readme
+    if split == "all":
+        assert "--split all" not in readme
+
+
 def test_axolotl(records, tmp_path):
     out, _ = run(records, "unsloth", tmp_path)
     cfg = yaml.safe_load((out / "axolotl.yml").read_text())
