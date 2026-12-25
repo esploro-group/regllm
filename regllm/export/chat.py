@@ -252,6 +252,50 @@ GRPO-style post-training on Together runs your own training loop; use
 
 def write_nebius(ctx: ExportContext) -> None:
     names = write_messages(ctx, "nebius", "train.jsonl", "validation.jsonl")
+    has_train = "train.jsonl" in names
+    has_validation = "validation.jsonl" in names
+    uploads = []
+    if has_train:
+        uploads.append(
+            'train = client.files.create(file=open("train.jsonl", "rb"), purpose="fine-tune")'
+        )
+    if has_validation:
+        uploads.append(
+            'valid = client.files.create(file=open("validation.jsonl", "rb"), purpose="fine-tune")'
+        )
+    job = [
+        "job = client.fine_tuning.jobs.create(",
+        '    model="meta-llama/Llama-3.1-8B-Instruct",',
+    ]
+    if has_train:
+        job.append("    training_file=train.id,")
+    if has_validation:
+        job.append("    validation_file=valid.id,")
+    job.extend(
+        ['    hyperparameters={"n_epochs": 3, "lora": True},', ")", "print(job.id, job.status)"]
+    )
+    code = "\n".join(
+        [
+            "import os",
+            "from openai import OpenAI",
+            "",
+            'client = OpenAI(base_url="https://api.tokenfactory.nebius.com/v1/",',
+            '                api_key=os.environ["NEBIUS_API_KEY"])',
+            *uploads,
+            *job,
+        ]
+    )
+    split_note = ""
+    if not has_validation:
+        split_note = (
+            "\nOnly training records were exported; export with `--split all` to get a "
+            "validation file."
+        )
+    elif not has_train:
+        split_note = (
+            "\nOnly evaluation records were exported; export with `--split all` to get a "
+            "training file."
+        )
     ctx.finish(
         f"""# Nebius Token Factory fine-tuning
 
@@ -261,21 +305,9 @@ chat format). {citation_note()}
 ## Upload and train
 
 ```python
-import os
-from openai import OpenAI
-
-client = OpenAI(base_url="https://api.tokenfactory.nebius.com/v1/",
-                api_key=os.environ["NEBIUS_API_KEY"])
-train = client.files.create(file=open("train.jsonl", "rb"), purpose="fine-tune")
-valid = client.files.create(file=open("validation.jsonl", "rb"), purpose="fine-tune")
-job = client.fine_tuning.jobs.create(
-    model="meta-llama/Llama-3.1-8B-Instruct",
-    training_file=train.id,
-    validation_file=valid.id,
-    hyperparameters={{"n_epochs": 3, "lora": True}},
-)
-print(job.id, job.status)
+{code}
 ```
+{split_note}
 
 {EVAL_STEP}"""
     )
