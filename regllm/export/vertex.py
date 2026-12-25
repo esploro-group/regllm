@@ -102,6 +102,31 @@ def write_sft(ctx: ExportContext) -> None:
         ctx.write_jsonl(name, (sft_row(r) for r in recs), recs)
         names.append(name)
     require_rows(ctx, "vertex-gemini", len(names))
+    has_train = "train.jsonl" in names
+    has_validation = "validation.jsonl" in names
+    training_dataset = (
+        '    training_dataset=types.TuningDataset(gcs_uri="gs://<bucket>/regllm/train.jsonl"),\n'
+        if has_train
+        else ""
+    )
+    validation_dataset = (
+        "        validation_dataset=types.TuningValidationDataset(\n"
+        '            gcs_uri="gs://<bucket>/regllm/validation.jsonl"\n'
+        "        ),\n"
+        if has_validation
+        else ""
+    )
+    split_note = ""
+    if not has_validation:
+        split_note = (
+            "\nOnly training records were exported; export with `--split all` to get a "
+            "validation file.\n"
+        )
+    elif not has_train:
+        split_note = (
+            "\nOnly evaluation records were exported; export with `--split all` to get a "
+            "training file.\n"
+        )
     ctx.finish(
         f"""# Vertex AI Gemini supervised tuning
 
@@ -120,17 +145,13 @@ from google.genai import types
 client = genai.Client(vertexai=True, project="<project>", location="us-central1")
 job = client.tunings.tune(
     base_model="gemini-2.5-flash",  # any tunable Gemini model in your region
-    training_dataset=types.TuningDataset(gcs_uri="gs://<bucket>/regllm/train.jsonl"),
-    config=types.CreateTuningJobConfig(
+{training_dataset}    config=types.CreateTuningJobConfig(
         tuned_model_display_name="regllm-gemini",
-        validation_dataset=types.TuningValidationDataset(
-            gcs_uri="gs://<bucket>/regllm/validation.jsonl"
-        ),
-    ),
+{validation_dataset}    ),
 )
 print(job.name, job.state)
 ```
-
+{split_note}
 Console: Vertex AI > Tuning > Create tuned model > Supervised.
 
 {EVAL_STEP}"""
