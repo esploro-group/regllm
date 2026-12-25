@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import pytest
@@ -34,7 +35,8 @@ def test_missing_key_raises_clear_error(monkeypatch):
         NzLegislationAdapter(["act-2013-069"])
 
 
-def test_parses_sections_skips_repealed_and_never_leaks_key():
+def test_parses_sections_skips_repealed_and_never_leaks_key(caplog):
+    caplog.set_level(logging.DEBUG)
     fetch = FakeFetch(_routes())
     timer = FakeTime()
     adapter = NzLegislationAdapter(
@@ -54,6 +56,7 @@ def test_parses_sections_skips_repealed_and_never_leaks_key():
     assert "Copyright Act 1994, s 27" in p.source_licence
     assert "25 December 2026" in p.source_licence
     assert FAKE_KEY not in repr(p)
+    assert FAKE_KEY not in caplog.text
     assert timer.sleeps == [1.0, 1.0]
 
 
@@ -88,3 +91,22 @@ def test_waf_challenge_stops_immediately_without_retry():
     with pytest.raises(SourceError, match="WAF challenge"):
         list(adapter.provisions())
     assert len(fetch.calls) == 1
+
+
+def test_backoff_on_429_respects_retry_after():
+    routes = _routes()
+    routes[f"{API}/v0/works/act-2013-069"] = [
+        HttpResponse(429, b"too many requests", {"Retry-After": "3"}, ""),
+        HttpResponse(200, (FIX / "work.json").read_bytes(), {}, ""),
+    ]
+    fetch = FakeFetch(routes)
+    timer = FakeTime()
+    adapter = NzLegislationAdapter(
+        ["act-2013-069"],
+        api_key=FAKE_KEY,
+        client=client(fetch, timer),
+        clock=fixed_clock(2026, 12, 25),
+    )
+    provs = list(adapter.provisions())
+    assert len(provs) == 1
+    assert 3.0 in timer.sleeps

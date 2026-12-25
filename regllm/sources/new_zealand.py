@@ -161,18 +161,15 @@ class NzLegislationAdapter:
         parts = urlsplit(url)
         if parts.scheme != "https" or parts.netloc != API_HOST:
             raise SourceError(f"not a PCO API URL (refusing non-API fetch): {url!r}")
-        if self.client.offline:
-            raise SourceError(f"offline mode: not fetching {url}")
-        self.client._throttle()
-        self.client.requests += 1
-        resp = self.client.fetch(url, {"User-Agent": self.client.user_agent, **self._headers(accept)})
-        if resp.status == 202 and resp.header("x-amzn-waf-action"):
-            raise SourceError(
-                f"{url}: received AWS WAF challenge (HTTP 202); stopping without retrying."
-            )
-        if resp.status != 200:
-            raise SourceError(f"{url}: HTTP {resp.status}")
-        return resp
+        try:
+            return self.client.get(url, self._headers(accept))
+        except SourceError as exc:
+            # HttpClient raises on non-200 after retrying 429/503; surface WAF clearly.
+            if "HTTP 202" in str(exc):
+                raise SourceError(
+                    f"{url}: received AWS WAF challenge (HTTP 202); stopping without retrying."
+                ) from exc
+            raise
 
     def provisions(self) -> Iterator[Provision]:
         retrieved = iso_date(self.clock)
