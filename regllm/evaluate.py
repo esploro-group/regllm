@@ -58,9 +58,7 @@ def _answer_text(value: Any, lineno: int) -> str:
             return response_text({"content": value})
         # Without an assistant turn, response_text falls back to the last message,
         # which would score the prompt as if the model had written it.
-        if not all(isinstance(m, dict) for m in value) or not any(
-            "role" in m for m in value
-        ):
+        if not all(isinstance(m, dict) for m in value) or not any("role" in m for m in value):
             raise RegllmError(
                 f"prediction {lineno}: unsupported answer shape "
                 "(expected a string, a chat message list, a content parts list, "
