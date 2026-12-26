@@ -231,7 +231,5 @@ All notable changes to this project are recorded here.
   modules, the FCA PDF downloader and the old documentation trees.
 
 ### Fixed
-- `regllm evaluate` rejects a prediction whose answer has an unsupported shape instead of scoring its repr or an empty answer (#242).
-
 - Local sources skip files inside hidden folders (such as
   `.ipynb_checkpoints`) and README files in any letter case (#9).
