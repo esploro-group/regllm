@@ -22,6 +22,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `regllm fetch` and `build` reject `--select`, `--date`, `--celex` and `--articles` when the chosen source does not use them, instead of silently ignoring them (#23).
 - User-supplied text, markdown and HTML files saved with a UTF-8 BOM keep their first provision (#246).
 - `text_ref` in the front matter of a markdown or text provision file works like it does in JSON: the referenced file is no longer read as a provision of its own.
 - Section headings with a lower-case letter suffix (Section 12a) are split into their own provision (#247).

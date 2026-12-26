@@ -552,6 +552,34 @@ def test_law_text_ships_only_where_allowed(tmp_path):
         list(adapter("ksa-boe", path=str(tmp_path / "n"), law_text_ships=True).provisions())
 
 
+@pytest.mark.parametrize(
+    ("name", "options", "flag"),
+    [
+        ("ecfr", {"articles": ["1010.311"]}, "--articles"),
+        ("ecfr", {"celex": ["DORA"]}, "--celex"),
+        ("eurlex", {"select": ["title=17"]}, "--select"),
+        ("eurlex", {"date": "2026-12-01"}, "--date"),
+        ("jp-egov", {"select": ["1"]}, "--select"),
+        ("uk-legislation", {"articles": ["1"]}, "--articles"),
+    ],
+)
+def test_source_flags_only_where_used(name, options, flag, tmp_path):
+    with pytest.raises(SourceError, match=flag):
+        adapter(name, path=str(tmp_path), **options)
+
+
+def test_source_flags_allowed_where_used(tmp_path):
+    adapter(
+        "ecfr",
+        path=str(tmp_path),
+        select=["title=31,part=1010,section=1010.311"],
+        date="2026-12-01",
+    )
+    adapter("au-frl", select=["C2004A00818"], date="2026-12-01")
+    adapter("eurlex", path=str(tmp_path), celex=["DORA"], articles=["6"])
+    adapter("jp-egov", path=str(tmp_path), act="FIEA", articles=["1"])
+
+
 def test_ksa_boe_arabic_ordinal_articles(tmp_path):
     write(tmp_path, "law.txt", KSA_AR)
     provs = list(adapter("ksa-boe", path=str(tmp_path), law_text_ships=True).provisions())
