@@ -21,6 +21,7 @@ All notable changes to this project are recorded here.
 - South Korea and New Zealand, and the APRA and ASIC websites, are on the jurisdiction roadmap as Planned (not supported): README.md and docs/legal-positions.md set out what regllm would fetch, what it would read only from your copies, and the legal basis for each source (#164, #165, #166).
 
 ### Fixed
+- `regllm evaluate` rejects a prediction whose answer has an unsupported shape instead of scoring its repr or an empty answer (#242).
 
 - User-supplied text, markdown and HTML files saved with a UTF-8 BOM keep their first provision (#246).
 - `text_ref` in the front matter of a markdown or text provision file works like it does in JSON: the referenced file is no longer read as a provision of its own.

@@ -108,6 +108,19 @@ def test_evaluate_scores_a_chat_without_an_assistant_turn_as_empty(built):
     assert chat == overall_for_answer(built, lambda r: "")
 
 
+@pytest.mark.parametrize("answer", [{"message": "Yes"}, ["Yes"]], ids=["dict", "list"])
+def test_evaluate_rejects_unsupported_answer_shape(built, answer):
+    records = read_records(built / "records.jsonl")
+    with pytest.raises(RegllmError, match="prediction 1: unsupported answer shape"):
+        evaluate(records, [{"id": records[0].id, "answer": answer}])
+
+
+@pytest.mark.parametrize("key", ["content", "text"])
+def test_evaluate_accepts_a_dict_answer_with_content_or_text(built, key):
+    wrapped = overall_for_answer(built, lambda r: {key: r.reference})
+    assert wrapped == overall_for_answer(built, lambda r: r.reference)
+
+
 def test_evaluate_rejects_bad_predictions(built):
     records = read_records(built / "records.jsonl")
     with pytest.raises(RegllmError, match="not in the records"):
