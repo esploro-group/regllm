@@ -265,6 +265,13 @@ def test_supported_single_file_keeps_caller_suffixes(name, suffixes, tmp_path):
     assert user_files(path, suffixes) == [path]
 
 
+@pytest.mark.parametrize("suffix", [".txt", ".md", ".markdown"])
+def test_read_user_text_keeps_negative_numbers(tmp_path, suffix):
+    path = write(tmp_path, "doc" + suffix, "# Limits\n-5 degrees\n- -0.25%\n> -.5 units\n- End\n")
+
+    assert read_user_text(path) == "Limits\n-5 degrees\n-0.25%\n-.5 units\nEnd"
+
+
 def test_read_user_text_strips_markdown_emphasis_only_for_markdown(tmp_path):
     md = write(
         tmp_path,

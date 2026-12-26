@@ -195,6 +195,7 @@ def html_to_text(html: str, *, drop: frozenset[str] = frozenset(), wrap: bool = 
     return "\n".join(line for line in lines if line)
 
 
+_LINE_MARKERS = re.compile(r"^(?:[#>* \t]|-(?!\.?\d))+")
 _MD_EMPHASIS_PATTERNS = (
     re.compile(r"\*\*([^\s*](?:.*?[^\s*])?)\*\*"),
     re.compile(r"(?<!\w)__([^\s_](?:.*?[^\s_])?)__(?!\w)"),
@@ -218,7 +219,7 @@ def read_user_text(path: Path) -> str:
         return html_to_text(raw)
     is_markdown = suffix in (".md", ".markdown")
     lines = [
-        clean((_strip_markdown_emphasis(line) if is_markdown else line).lstrip("#>*- \t"))
+        clean(_LINE_MARKERS.sub("", _strip_markdown_emphasis(line) if is_markdown else line))
         for line in raw.splitlines()
     ]
     return "\n".join(line for line in lines if line)
