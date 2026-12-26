@@ -196,6 +196,14 @@ def _frl(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
 #: Sources whose law text the user may mark ``ships`` with --law-text-ships.
 LAW_TEXT_SHIPS = ("uae-federal", "ksa-boe")
 
+#: Source-specific flags: (flag name, sources that use it, SourceOptions attribute).
+SOURCE_ONLY_FLAGS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("--select", ("ecfr", "au-frl"), "select"),
+    ("--date", ("ecfr", "au-frl"), "date"),
+    ("--celex", ("eurlex",), "celex"),
+    ("--articles", ("eurlex", "jp-egov"), "articles"),
+)
+
 
 SOURCES: dict[str, SourceSpec] = {
     s.name: s
@@ -381,6 +389,9 @@ def create_adapter(
         raise SourceError(
             f"--law-text-ships applies only to {' and '.join(LAW_TEXT_SHIPS)}, not {name}"
         )
+    for flag, sources, attr in SOURCE_ONLY_FLAGS:
+        if getattr(options, attr) and name not in sources:
+            raise SourceError(f"{flag} applies only to {' and '.join(sources)}, not {name}")
     if options.offline and spec.network and not options.path:
         raise SourceError(
             f"--offline: --source {name} would fetch over the network; pass --path with "
