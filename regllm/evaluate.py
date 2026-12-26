@@ -47,7 +47,7 @@ def _field(row: dict[str, Any], keys: tuple[str, ...], what: str, lineno: int) -
     raise RegllmError(f"prediction {lineno}: no {what} field (expected one of {', '.join(keys)})")
 
 
-def _answer_text(value: Any) -> str:
+def _answer_text(value: Any, lineno: int) -> str:
     if isinstance(value, str):
         return value
     if isinstance(value, list):
@@ -58,10 +58,24 @@ def _answer_text(value: Any) -> str:
             return response_text({"content": value})
         # Without an assistant turn, response_text falls back to the last message,
         # which would score the prompt as if the model had written it.
+        if not all(isinstance(m, dict) for m in value) or not any(
+            "role" in m for m in value
+        ):
+            raise RegllmError(
+                f"prediction {lineno}: unsupported answer shape "
+                "(expected a string, a chat message list, a content parts list, "
+                "or a dict with content or text)"
+            )
         if not any(isinstance(m, dict) and m.get("role") == "assistant" for m in value):
             return ""
         return response_text(value)
     if isinstance(value, dict):
+        if "content" not in value and "text" not in value:
+            raise RegllmError(
+                f"prediction {lineno}: unsupported answer shape "
+                "(expected a string, a chat message list, a content parts list, "
+                "or a dict with content or text)"
+            )
         if "content" in value:
             return response_text(value)
         if "text" in value:
@@ -101,7 +115,7 @@ def evaluate(
         if rid in seen:
             raise RegllmError(f"prediction {lineno}: duplicate answer for {rid!r}")
         seen.add(rid)
-        answer = _answer_text(_field(row, ANSWER_KEYS, "answer", lineno))
+        answer = _answer_text(_field(row, ANSWER_KEYS, "answer", lineno), lineno)
         grades[record.task].append(grade(record, answer, verdict_gate=verdict_gate))
     if not seen:
         raise RegllmError("no predictions to score")
