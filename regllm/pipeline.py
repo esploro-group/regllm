@@ -20,6 +20,7 @@ from regllm.checks import CheckReport, resolve_grounding_thresholds, run_checks
 from regllm.crosswalk import (
     CROSSWALK_FILE,
     Crosswalk,
+    connected_groups,
     load_crosswalk,
     validate_crosswalk,
     write_crosswalk,
@@ -54,6 +55,10 @@ DEFAULT_EVAL_FRACTION = 0.2
 #: share by more than this.
 _QUANTILE_WARN_GAP = 0.1
 
+#: Warn when keeping crosswalk-linked provisions together misses the requested
+#: eval share by more than this.
+_CROSSWALK_WARN_GAP = 0.1
+
 
 def _parse_split_by(split_by: str) -> tuple[str, str | None]:
     """Return ``(mode, field)`` for a ``--split-by`` value.
@@ -81,6 +86,19 @@ def _bucket(value: str) -> float:
     """Stable hash of a provision citation or group value, in [0, 1]."""
     digest = hashlib.sha256(value.encode("utf-8")).hexdigest()
     return int(digest[:8], 16) / 0xFFFFFFFF
+
+
+def _group_bucket(group: tuple[str, ...]) -> float:
+    """Stable hash of a connected group of provisions, in [0, 1].
+
+    A group of one hashes exactly like the provision itself, so provisions
+    with no crosswalk link keep the split they had before crosswalks were
+    taken into account. Larger groups hash their sorted members, so the
+    result does not depend on link or record order.
+    """
+    if len(group) == 1:
+        return _bucket(group[0])
+    return _bucket("crosswalk-group\x00" + "\x00".join(group))
 
 
 def _preview_ids(ids: list[str]) -> str:
@@ -144,6 +162,10 @@ class BuildResult:
     llm_report: LLMReport | None = None
     llm_failed: bool = False
     crosswalk: Crosswalk | None = None
+    #: Size of the largest connected group of crosswalk-linked provisions
+    #: among the kept records' citations, when a crosswalk was supplied and
+    #: the citation split kept each group together; otherwise None.
+    largest_crosswalk_group: int | None = None
 
 
 def load_provisions(adapters: Iterable[SourceAdapter]) -> list[Provision]:
@@ -330,12 +352,17 @@ def assign_splits(
     *,
     split_by: str = "citation",
     split_at: str | None = None,
+    crosswalk: Crosswalk | None = None,
 ) -> None:
     """Assign ``train``/``eval`` splits to *records*.
 
     ``split_by="citation"`` (the default) holds out whole provisions by a stable
     hash of each citation: a record goes to eval if any provision it cites is held
-    out, so no eval provision appears in a training record.
+    out, so no eval provision appears in a training record. When ``crosswalk``
+    is given, each connected group of crosswalk-linked provisions is held out
+    or kept as one unit instead, so linked provisions never land on opposite
+    sides of the split; a warning is emitted when keeping groups together puts
+    the eval share of provisions far from ``eval_fraction``.
 
     ``split_by="time"`` orders records by ``metadata["timestamp"]`` (ISO 8601
     ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``; a bare date is
@@ -351,13 +378,24 @@ def assign_splits(
 
     ``time`` and ``group`` splits apply to records that already carry the
     metadata key, and unlike ``citation`` they do not guarantee separation per
-    provision: the same provision can appear in both train and eval.
+    provision: the same provision can appear in both train and eval. A
+    ``crosswalk`` therefore only groups provisions under ``citation``; with
+    ``time`` or ``group`` a warning says the linked provisions can still be
+    split apart.
     """
     if not 0.0 <= eval_fraction < 1.0:
         raise ValueError("eval_fraction must be in [0, 1)")
     mode, field = _parse_split_by(split_by)
     if split_at is not None and mode != "time":
         raise ValueError("--split-at requires --split-by time")
+    if crosswalk is not None and mode != "citation":
+        warnings.warn(
+            "--crosswalk groups are only kept together by the citation split; "
+            f"--split-by {split_by} can put crosswalk-linked provisions in both "
+            "train and eval",
+            UserWarning,
+            stacklevel=2,
+        )
     if mode == "time":
         _assign_time_splits(records, eval_fraction, split_at)
         return
@@ -367,16 +405,39 @@ def assign_splits(
         return
 
     citations = sorted({c for r in records for c in r.citations})
-    eval_set = {c for c in citations if _bucket(c) < eval_fraction}
-    # Small corpora can hash every provision into train; keep at least one
-    # provision out for evaluation whenever that still leaves training data.
-    if eval_fraction > 0 and not eval_set and len(citations) > 1:
-        eval_set = {min(citations, key=_bucket)}
-    # A high fraction can hold out every provision; keep at least one for training.
-    elif len(eval_set) == len(citations) > 1:
-        eval_set.remove(max(citations, key=_bucket))
+    # The unit being split: a single provision, or the whole connected group
+    # of crosswalk-linked provisions it belongs to. Provisions the crosswalk
+    # does not link (or that no kept record cites) stay units of one, hashing
+    # as before.
+    groups = (
+        connected_groups(crosswalk, citations)
+        if crosswalk is not None
+        else [(citation,) for citation in citations]
+    )
+    eval_groups = {group for group in groups if _group_bucket(group) < eval_fraction}
+    # Small corpora can hash every unit into train; keep at least one unit out
+    # for evaluation whenever that still leaves training data.
+    if eval_fraction > 0 and not eval_groups and len(groups) > 1:
+        eval_groups = {min(groups, key=_group_bucket)}
+    # A high fraction can hold out every unit; keep at least one for training.
+    elif len(eval_groups) == len(groups) > 1:
+        eval_groups.remove(max(groups, key=_group_bucket))
+    eval_set = {citation for group in eval_groups for citation in group}
     for r in records:
         r.split = "eval" if any(c in eval_set for c in r.citations) else "train"
+
+    if crosswalk is not None and citations:
+        largest = max(len(group) for group in groups)
+        actual = len(eval_set) / len(citations)
+        if largest > 1 and abs(actual - eval_fraction) > _CROSSWALK_WARN_GAP:
+            warnings.warn(
+                f"keeping crosswalk-linked provisions together puts "
+                f"{len(eval_set)} of {len(citations)} provision(s) ({actual:.0%}) "
+                f"in eval, far from the requested {eval_fraction:.0%}; the largest "
+                f"connected group has {largest} provision(s)",
+                UserWarning,
+                stacklevel=2,
+            )
 
 
 def _language_metadata(record: Record, cited: list[Provision]) -> None:
@@ -518,7 +579,14 @@ def build(
         eval_fraction,
         split_by=config.split_by,
         split_at=config.split_at,
+        crosswalk=crosswalk,
     )
+    largest_crosswalk_group = None
+    if crosswalk is not None and config.split_by == "citation":
+        cited = {c for r in report.passed for c in r.citations}
+        largest_crosswalk_group = max(
+            (len(group) for group in connected_groups(crosswalk, cited)), default=0
+        )
 
     result = BuildResult(
         provisions=provisions,
@@ -527,6 +595,7 @@ def build(
         llm_report=llm_report,
         llm_failed=llm_report is not None and llm_report.failed(config.llm_max_failures),
         crosswalk=crosswalk,
+        largest_crosswalk_group=largest_crosswalk_group,
     )
     if out_dir is not None:
         out = Path(out_dir)

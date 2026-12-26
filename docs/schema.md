@@ -182,7 +182,16 @@ record, so the same provision can appear in both train and eval.
 
 - `citation` (default): each provision is hashed to train or eval, and a record
 goes to eval if any provision it cites is held out, so no held-out provision
-appears in a training record.
+appears in a training record. With `--crosswalk`, each connected group of
+crosswalk-linked provisions (links are undirected, so a chain A-B, B-C is one
+group) is hashed as a single unit: the whole group goes to train or the whole
+group to eval, so linked provisions never land on opposite sides and no
+cross-jurisdiction record leaks across the split. Provisions with no link keep
+their per-provision hash. The build summary reports the size of the largest
+connected group, and the build warns when keeping groups together puts the
+eval share of provisions far from `--eval-fraction`. The `time` and
+`group:<field>` splits do not keep crosswalk groups together; combining them
+with `--crosswalk` warns that linked provisions can be split apart.
 - `time`: records are ordered by `metadata["timestamp"]`, an ISO 8601 date or
 datetime in the extended form
 `YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]` (a bare date counts as

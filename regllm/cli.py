@@ -387,7 +387,8 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         metavar="FILE",
         help="YAML or JSON cross-jurisdiction crosswalk file; validates links against the "
-        "loaded corpus and writes crosswalk.json",
+        "loaded corpus, writes crosswalk.json, and keeps each connected group of "
+        "linked provisions in one train/eval split under the default citation split",
     )
 
     _add_grounding_arg(b)
@@ -510,7 +511,13 @@ def _cmd_build(args: argparse.Namespace) -> int:
     )
     print(f"grounding:  {_format_thresholds(result.report.grounding_thresholds)}")
     if result.crosswalk is not None:
-        print(f"crosswalk:  {len(result.crosswalk.links)} link(s) ({result.crosswalk.topic})")
+        line = f"crosswalk:  {len(result.crosswalk.links)} link(s) ({result.crosswalk.topic})"
+        if result.largest_crosswalk_group is not None:
+            line += (
+                f"; largest connected group: {result.largest_crosswalk_group} "
+                f"provision(s) split together"
+            )
+        print(line)
     if result.llm_report is not None:
         print(result.llm_report.summary())
     print(f"written to: {result.out_dir}")

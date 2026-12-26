@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from regllm.cli import _parser, main
+from regllm.crosswalk import Crosswalk, CrosswalkLink
 from regllm.generate.templates import TemplateGenerator
 from regllm.pipeline import BuildConfig, assign_splits, build
 from regllm.schema import Record, read_provisions, read_records
@@ -32,6 +33,35 @@ def _splits(records):
     return [r.split for r in records]
 
 
+def _rec_citing(index, citations):
+    record = _rec(index, citation=citations[0])
+    record.citations = list(citations)
+    record.provenance = {citation: "sha256:" + "0" * 64 for citation in citations}
+    return record
+
+
+def _crosswalk(*pairs):
+    return Crosswalk(
+        topic="test",
+        links=[
+            CrosswalkLink(
+                source_provision_id=source,
+                target_provision_id=target,
+                relation="equivalent",
+                note="test link",
+                author_role="tester",
+                reviewed="2026-12-20",
+            )
+            for source, target in pairs
+        ],
+    )
+
+
+def _provision_splits(records):
+    """Split of each provision, from the records citing only that provision."""
+    return {r.citations[0]: r.split for r in records if len(r.citations) == 1}
+
+
 def test_citation_is_default_and_unchanged():
     default = [_rec(i) for i in range(1, 8)]
     explicit = [_rec(i) for i in range(1, 8)]
@@ -39,6 +69,207 @@ def test_citation_is_default_and_unchanged():
     assign_splits(explicit, 0.2, split_by="citation")
     assert _splits(default) == _splits(explicit)
     assert set(_splits(default)) == {"train", "eval"}
+
+
+def test_crosswalk_chain_lands_in_one_split():
+    # A-B and B-C link A, B and C into one connected group, even though A and
+    # C are not linked directly.
+    citations = ["A", "B", "C", "D", "E", "F", "G", "H"]
+    for fraction in (0.1, 0.25, 0.5, 0.75, 0.9):
+        records = [_rec(i, citation=c) for i, c in enumerate(citations, start=1)]
+        records.append(_rec_citing(99, ["A", "B", "C"]))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            assign_splits(records, fraction, crosswalk=_crosswalk(("A", "B"), ("B", "C")))
+        by_provision = _provision_splits(records)
+        assert by_provision["A"] == by_provision["B"] == by_provision["C"]
+        assert records[-1].split == by_provision["A"]
+        assert set(_splits(records)) == {"train", "eval"}
+
+
+def test_crosswalk_split_is_deterministic_whatever_the_order():
+    citations = [f"P{i}" for i in range(12)]
+    pairs = [("P0", "P1"), ("P1", "P2"), ("P4", "P5")]
+
+    def run(order, links):
+        records = [_rec(i, citation=citations[i]) for i in order]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            assign_splits(records, 0.3, crosswalk=_crosswalk(*links))
+        return _provision_splits(records)
+
+    forward = run(range(12), pairs)
+    shuffled = run([5, 0, 11, 2, 7, 1, 3, 10, 4, 9, 6, 8], list(reversed(pairs)))
+    assert forward == shuffled
+    assert forward["P0"] == forward["P1"] == forward["P2"]
+    assert forward["P4"] == forward["P5"]
+
+
+def test_crosswalk_property_no_record_citations_span_both_splits():
+    rng = random.Random(20261264)
+    for _ in range(50):
+        citations = [f"P{i}" for i in range(30)]
+        pairs = [(a, b) for a, b in (rng.sample(citations, 2) for _ in range(rng.randint(1, 25)))]
+        records = [_rec(i, citation=c) for i, c in enumerate(citations, start=1)]
+        # Cross-jurisdiction records cite both sides of a link.
+        records += [_rec_citing(100 + i, [a, b]) for i, (a, b) in enumerate(pairs)]
+        fraction = rng.choice([0.1, 0.2, 0.3, 0.5, 0.7])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            assign_splits(records, fraction, crosswalk=_crosswalk(*pairs))
+        by_provision = _provision_splits(records)
+        for a, b in pairs:
+            assert by_provision[a] == by_provision[b]
+        for record in records:
+            cited_splits = {by_provision[c] for c in record.citations}
+            assert len(cited_splits) == 1
+            assert record.split == cited_splits.pop()
+
+
+def test_crosswalk_unlinked_provisions_keep_their_citation_split():
+    citations = [f"P{i}" for i in range(10)]
+    plain = [_rec(i, citation=c) for i, c in enumerate(citations, start=1)]
+    assign_splits(plain, 0.3)
+    # A link between provisions no record cites changes nothing.
+    linked = [_rec(i, citation=c) for i, c in enumerate(citations, start=1)]
+    assign_splits(linked, 0.3, crosswalk=_crosswalk(("X", "Y")))
+    assert _splits(linked) == _splits(plain)
+
+
+def test_crosswalk_warns_when_a_big_group_pushes_eval_share_far_from_request():
+    # One group of 9 plus a single provision: at a requested 50% the eval
+    # share is 10% or 90% whichever side the group lands on.
+    citations = [f"P{i}" for i in range(10)]
+    pairs = [(f"P{i}", f"P{i + 1}") for i in range(8)]
+    records = [_rec(i, citation=c) for i, c in enumerate(citations, start=1)]
+    with pytest.warns(UserWarning, match="largest connected group has 9 provision") as caught:
+        assign_splits(records, 0.5, crosswalk=_crosswalk(*pairs))
+    assert "far from the requested 50%" in str(caught[0].message)
+    by_provision = _provision_splits(records)
+    assert len({by_provision[f"P{i}"] for i in range(9)}) == 1
+
+
+def test_crosswalk_does_not_warn_when_eval_share_matches_request():
+    citations = ["A", "B", "C", "D"]
+    records = [_rec(i, citation=c) for i, c in enumerate(citations, start=1)]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assign_splits(records, 0.0, crosswalk=_crosswalk(("A", "B")))
+    assert not caught
+    assert set(_splits(records)) == {"train"}
+
+
+def test_crosswalk_with_time_or_group_split_warns_groups_can_be_split_apart():
+    records = [
+        _rec(1, citation="A", timestamp="2024-01-01", case_id="x"),
+        _rec(2, citation="B", timestamp="2024-06-01", case_id="y"),
+    ]
+    with pytest.warns(UserWarning, match="only kept together by the citation split"):
+        assign_splits(
+            records,
+            0.5,
+            split_by="time",
+            split_at="2024-03-01",
+            crosswalk=_crosswalk(("A", "B")),
+        )
+    with pytest.warns(UserWarning, match="only kept together by the citation split"):
+        assign_splits(records, 0.5, split_by="group:case_id", crosswalk=_crosswalk(("A", "B")))
+
+
+def _write_crosswalk_corpus(tmp_path):
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    provisions = [
+        ("a.md", "US", "SEC", "US Rule A"),
+        ("b.md", "UK", "FCA", "UK Rule B"),
+        ("c.md", "EU", "ESMA", "EU Rule C"),
+        ("d.md", "US", "CFTC", "US Rule D"),
+        ("e.md", "UK", "PRA", "UK Rule E"),
+        ("f.md", "EU", "EBA", "EU Rule F"),
+    ]
+    for name, jurisdiction, regulator, pid in provisions:
+        (corpus / name).write_text(
+            "---\n"
+            f"jurisdiction: {jurisdiction}\n"
+            f"regulator: {regulator}\n"
+            f"instrument: {pid} instrument\n"
+            f"provision_id: {pid}\n"
+            f"title: Example {pid}\n"
+            "source_url: https://example.com/rules\n"
+            "source_licence: Public domain\n"
+            "---\n" + _BODY,
+            encoding="utf-8",
+        )
+    crosswalk = tmp_path / "crosswalk.yaml"
+    crosswalk.write_text(
+        "topic: record keeping\n"
+        "links:\n"
+        "  - source_provision_id: US Rule A\n"
+        "    target_provision_id: UK Rule B\n"
+        "    relation: equivalent\n"
+        "    note: same duty\n"
+        "    author_role: tester\n"
+        "    reviewed: 2026-12-20\n"
+        "  - source_provision_id: UK Rule B\n"
+        "    target_provision_id: EU Rule C\n"
+        "    relation: broader\n"
+        "    note: wider duty\n"
+        "    author_role: tester\n"
+        "    reviewed: 2026-12-20\n",
+        encoding="utf-8",
+    )
+    return corpus, crosswalk
+
+
+def test_build_keeps_crosswalk_group_together_and_reports_largest_group(tmp_path):
+    corpus, crosswalk = _write_crosswalk_corpus(tmp_path)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = build(
+            [LocalTextAdapter(corpus)],
+            BuildConfig(crosswalk_path=crosswalk, eval_fraction=0.5),
+        )
+    assert result.largest_crosswalk_group == 3
+    by_provision = {}
+    for record in result.records:
+        for citation in record.citations:
+            by_provision.setdefault(citation, set()).add(record.split)
+    assert all(len(splits) == 1 for splits in by_provision.values())
+    group_splits = {
+        next(iter(by_provision[pid])) for pid in ("US Rule A", "UK Rule B", "EU Rule C")
+    }
+    assert len(group_splits) == 1
+    assert {r.split for r in result.records} == {"train", "eval"}
+
+
+def test_cli_build_reports_largest_crosswalk_group(tmp_path, capsys):
+    corpus, crosswalk = _write_crosswalk_corpus(tmp_path)
+    out = tmp_path / "out"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        code = main(
+            [
+                "build",
+                str(corpus),
+                "-o",
+                str(out),
+                "--crosswalk",
+                str(crosswalk),
+                "--eval-fraction",
+                "0.5",
+            ]
+        )
+    assert code == 0, capsys.readouterr().err
+    assert "largest connected group: 3 provision(s) split together" in capsys.readouterr().out
+    records = read_records(out / "records.jsonl")
+    by_provision = {}
+    for record in records:
+        for citation in record.citations:
+            by_provision.setdefault(citation, set()).add(record.split)
+    group_splits = {
+        next(iter(by_provision[pid])) for pid in ("US Rule A", "UK Rule B", "EU Rule C")
+    }
+    assert len(group_splits) == 1
 
 
 def test_split_at_puts_the_cutoff_itself_in_eval():

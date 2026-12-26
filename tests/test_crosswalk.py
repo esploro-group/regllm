@@ -11,7 +11,10 @@ import pytest
 from regllm.cli import main
 from regllm.crosswalk import (
     ALLOWED_RELATIONS,
+    Crosswalk,
+    CrosswalkLink,
     check_crosswalk_staleness,
+    connected_groups,
     load_crosswalk,
     validate_crosswalk,
 )
@@ -65,6 +68,27 @@ def test_load_and_validate_fixture_crosswalk(tmp_path: Path) -> None:
     assert link.source_hash == provisions["17 CFR 240.10b-5"].content_hash
     assert link.target_hash == provisions["UK FCA COBS 1.1.1"].content_hash
     assert check_crosswalk_staleness(validated, provisions) == []
+
+
+def _link(source: str, target: str) -> CrosswalkLink:
+    return CrosswalkLink(
+        source_provision_id=source,
+        target_provision_id=target,
+        relation="equivalent",
+        note="test link",
+        author_role="tester",
+        reviewed="2026-12-20",
+    )
+
+
+def test_connected_groups_chain_and_filter() -> None:
+    crosswalk = Crosswalk(topic="test", links=[_link("B", "C"), _link("A", "B"), _link("D", "E")])
+    # A-B-C is one group through B; groups come back largest first.
+    assert connected_groups(crosswalk) == [("A", "B", "C"), ("D", "E")]
+    # Restricting to a provision set drops outside provisions and keeps
+    # unlinked members as groups of one.
+    assert connected_groups(crosswalk, ["A", "B", "Z"]) == [("A", "B"), ("Z",)]
+    assert connected_groups(crosswalk, []) == []
 
 
 def test_load_crosswalk_json(tmp_path: Path) -> None:
