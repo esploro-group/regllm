@@ -1,0 +1,14 @@
+topic: synthetic comparison
+links:
+  - source_provision_id: US Rule A
+    target_provision_id: UK Rule B
+    relation: broader
+    note: Synthetic broader link for testing.
+    author_role: tester
+    reviewed: 2026-12-20
+  - source_provision_id: UK Rule B
+    target_provision_id: US Rule D
+    relation: no-equivalent
+    note: No equivalent mapped in this fixture.
+    author_role: tester
+    reviewed: 2026-12-20
