@@ -94,7 +94,12 @@ def test_confidentiality_is_required(tmp_path):
 
 
 def test_jsonl_errors_include_line_number(tmp_path):
-    (tmp_path / "bad.jsonl").write_text('{"doc_id": "ok"}\n{broken}\n', encoding="utf-8")
+    valid = {
+        "doc_id": "valid", "title": "Valid", "kind": "policy", "owner": "Test",
+        "issued": "2026-10-15", "status": "current", "interprets": ["17 CFR 240.10b-5"],
+        "jurisdictions": ["US"], "confidentiality": "internal", "text": "Text",
+    }
+    (tmp_path / "bad.jsonl").write_text(json.dumps(valid) + '\n{broken}\n', encoding="utf-8")
     with pytest.raises(SourceError, match=r"bad.jsonl:2"):
         InternalDocumentsReader(tmp_path, [provision()]).interpretations()
 
