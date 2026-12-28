@@ -1,13 +1,15 @@
 """The walkthroughs in docs/demos keep working offline.
 
 scripts/demo.sh runs demos 1 to 3 in CI. This file covers what that script
-does not: the fictional provisions of demo 2 and the grader comparison of
-demo 4.
+does not: the fictional provisions of demo 2, the grader comparison of demo 4
+and the answer trace of demo 5.
 """
 
 import importlib.util
 import json
 import sys
+
+import pytest
 
 from regllm.cli import main
 from tests.conftest import ROOT
@@ -17,9 +19,9 @@ PREDICTIONS = ROOT / "examples" / "try" / "predictions.jsonl"
 GRADER_TARGETS = ("azure-foundry-rft", "bedrock-rft", "vertex-gemini-rlft", "trl-grpo")
 
 
-def load_helper():
-    path = DEMOS / "score_with_exported_graders.py"
-    spec = importlib.util.spec_from_file_location("score_with_exported_graders", path)
+def load_helper(name="score_with_exported_graders"):
+    path = DEMOS / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -28,7 +30,7 @@ def load_helper():
 def test_every_demo_is_indexed():
     index = (DEMOS / "README.md").read_text(encoding="utf-8")
     pages = sorted(p.name for p in DEMOS.glob("0*.md"))
-    assert len(pages) == 4
+    assert len(pages) == 5
     for page in pages:
         assert f"({page})" in index, page
 
@@ -79,3 +81,36 @@ def test_scope_caveat_example_still_scores_high(tmp_path, capsys):
     capsys.readouterr()
     assert main(["eval", str(predictions), "--records", str(records), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["overall"]["score"] == 0.7766
+
+
+def test_trace_an_answer_offline(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("REGLLM_OFFLINE", "1")
+    out = tmp_path / "fictional"
+    assert main(["build", str(DEMOS / "fictional-rules"), "-o", str(out)]) == 0
+    capsys.readouterr()
+    trace = load_helper("trace_answer")
+    record_id = "qa-96248b960413d775"
+    trace.main([str(out), record_id])
+    output = capsys.readouterr().out
+    assert f"Record: {record_id}" in output
+    assert "Answer: Under NCR 4.3" in output
+    assert "Score: 0.750  Citation: 1.000  Grounding: 0.500" in output
+    assert "Source: NCR 4.3 (Complaint records)" in output
+    assert "A firm must keep a record of each complaint" in output.split("Source:")[1]
+    assert "Hash matches: sha256:" in output
+    page = (DEMOS / "05-trace-an-answer.md").read_text(encoding="utf-8")
+    assert output.strip() in page
+
+    trace.main([str(out), "comparison-49b858e6ed6ed587"])
+    comparison = capsys.readouterr().out
+    assert "Source: NCR 4.2 (Final response)" in comparison
+    assert "Source: NCR 4.3 (Complaint records)" in comparison
+    assert comparison.count("Hash matches:") == 2
+
+    # A change in the cited text must invalidate the stored hash.
+    path = out / "provisions.jsonl"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("five years", "six years"), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        trace.main([str(out), record_id])
+    assert "provenance mismatch for NCR 4.3" in capsys.readouterr().err

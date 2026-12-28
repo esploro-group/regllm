@@ -1,6 +1,6 @@
 # Demos
 
-Four short walkthroughs you can run on a laptop, or show to a colleague. Each
+Five short walkthroughs you can run on a laptop, or show to a colleague. Each
 page lists the exact commands, the output they print and a few plain sentences
 that explain what the viewer has just seen.
 
@@ -13,6 +13,7 @@ dependencies are installed. Nothing is uploaded and no model is trained.
 | [2. Your own regulation files](02-your-own-regulation-files.md) | Compliance teams, platform architects | 10 min | Building records from a folder of your own provision files, reading their citations, and how a changed rule is caught by the hash check |
 | [3. One dataset, many services](03-one-dataset-many-services.md) | Platform architects | 10 min | The same records exported for Azure AI Foundry, Amazon Bedrock RFT, Vertex AI and Hugging Face TRL, each with its upload README and the same grader |
 | [4. Same score everywhere](04-same-score-everywhere.md) | Model risk, compliance and platform teams | 5 min | One set of sample answers scored by `regllm eval` and by four exported graders, with the same result, and what that score does not prove |
+| [5. Trace an answer](05-trace-an-answer.md) | Compliance reviewers | 5 min | Follow a scored answer back to the fictional rule, check its hash and spot a missing duty |
 
 ## Before you start
 
@@ -38,7 +39,7 @@ scripts/demo.sh
 
 This runs the commands of demos 1 to 3 in order and stops at the first
 failure. CI runs it on every pull request, and `tests/test_demos.py` runs
-demo 4, so the commands on these pages stay correct.
+demos 4 and 5, so the commands on these pages stay correct.
 
 ## Use them from Claude Code or Codex
 
