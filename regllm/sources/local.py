@@ -31,6 +31,19 @@ TEXT_SUFFIXES = (".md", ".txt")
 JSON_SUFFIXES = (".json", ".jsonl")
 
 
+def _read_utf8(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        if 0 <= exc.start < len(exc.object):
+            detail = f"byte 0x{exc.object[exc.start]:02x} at position {exc.start}"
+        else:
+            detail = exc.reason
+        raise SourceError(
+            f"{path}: not valid UTF-8 text ({detail}); save the file as UTF-8"
+        ) from exc
+
+
 class LocalTextAdapter:
     """Reads plain-text, markdown or JSON provisions from a directory."""
 
@@ -107,7 +120,7 @@ class LocalTextAdapter:
         # Validate field types before resolving a path or replacing missing text.
         if not provision.text and provision.text_ref:
             target = self._resolve_ref(provision.text_ref, path)
-            provision.text = target.read_text(encoding="utf-8-sig").strip()
+            provision.text = _read_utf8(target).strip()
             referenced.add(target)
         return provision
 
@@ -120,7 +133,7 @@ class LocalTextAdapter:
         return target
 
     def _from_text_file(self, path: Path, referenced: set[Path]) -> Provision:
-        raw = path.read_text(encoding="utf-8-sig")
+        raw = _read_utf8(path)
         meta: dict[str, Any] = {}
         body = raw
         if raw.startswith("---"):
@@ -150,7 +163,7 @@ class LocalTextAdapter:
         return self._build(meta, path, referenced)
 
     def _from_json_file(self, path: Path, referenced: set[Path]) -> Iterator[Provision]:
-        text = path.read_text(encoding="utf-8-sig")
+        text = _read_utf8(path)
         try:
             if path.suffix.lower() == ".jsonl":
                 rows = [json.loads(line) for line in text.splitlines() if line.strip()]

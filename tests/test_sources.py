@@ -250,6 +250,55 @@ def test_yaml_timestamp_date_is_preserved(tmp_path):
     assert prov.timestamp == "2026-12-20"
 
 
+def test_invalid_utf8_markdown_names_file(tmp_path, capsys):
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    path = corpus / "a.md"
+    raw = FRONT.format(pid="X 1", body="Caf").encode("utf-8") + b"\xe9 rule.\n"
+    path.write_bytes(raw)
+
+    with pytest.raises(SourceError, match=r"a\.md: not valid UTF-8 text .*UTF-8"):
+        list(LocalTextAdapter(corpus).provisions())
+
+    assert main(["build", str(corpus), "-o", str(tmp_path / "out")]) == 1
+    lines = capsys.readouterr().err.splitlines()
+    assert len(lines) == 1
+    assert lines[0].startswith(f"regllm: error: {path}: not valid UTF-8 text")
+    assert "UTF-8" in lines[0]
+
+
+def test_invalid_utf8_jsonl_names_file(tmp_path):
+    path = tmp_path / "bad.jsonl"
+    row = json.dumps(make_provision(provision_id="X 1", text="Caf").to_dict()).encode("utf-8")
+    path.write_bytes(row.replace(b"Caf", b"Caf\xe9") + b"\n")
+
+    with pytest.raises(SourceError, match=r"bad\.jsonl: not valid UTF-8 text .*UTF-8"):
+        list(LocalTextAdapter(tmp_path).provisions())
+
+
+def test_invalid_utf8_text_ref_target_names_file(tmp_path):
+    target = tmp_path / "body.txt"
+    target.write_bytes(b"Caf\xe9 rule.\n")
+    row = make_provision(provision_id="X 1", text="", text_ref="body.txt").to_dict()
+    (tmp_path / "a.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+    with pytest.raises(SourceError, match=r"body\.txt: not valid UTF-8 text .*UTF-8"):
+        list(LocalTextAdapter(tmp_path).provisions())
+
+
+def test_utf8_bom_files_still_load(tmp_path):
+    md_content = FRONT.format(pid="X 1", body="A firm shall file.")
+    (tmp_path / "a.md").write_bytes(b"\xef\xbb\xbf" + md_content.encode("utf-8"))
+    row = make_provision(provision_id="X 2", text="", text_ref="body.txt").to_dict()
+    (tmp_path / "b.jsonl").write_bytes(b"\xef\xbb\xbf" + (json.dumps(row) + "\n").encode("utf-8"))
+    (tmp_path / "body.txt").write_bytes(b"\xef\xbb\xbfA firm must report.\n")
+
+    provs = {p.provision_id: p for p in LocalTextAdapter(tmp_path).provisions()}
+    assert set(provs) == {"X 1", "X 2"}
+    assert provs["X 1"].text == "A firm shall file."
+    assert provs["X 2"].text == "A firm must report."
+
+
 def test_missing_directory(tmp_path):
     with pytest.raises(SourceError, match="not found"):
         list(LocalTextAdapter(tmp_path / "nope").provisions())

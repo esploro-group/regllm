@@ -27,6 +27,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `regllm build` names the file when a local provision file is not valid UTF-8, instead of printing only the codec error (#286).
 - `--crosswalk` loads JSON and YAML crosswalk files saved with a UTF-8 BOM (#275).
 - `regllm export --to together` with `--split train` or `--split eval` writes a README that uses only the files it wrote (#256).
 - Negative numbers in text and Markdown inputs keep their minus signs, including after list and quote markers (#267).
