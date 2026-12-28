@@ -24,6 +24,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Graders: blank citations no longer count as found in citation_score (#236).
 - Negative numbers in text and Markdown inputs keep their minus signs, including after list and quote markers (#267).
 - User-supplied text, markdown and HTML files saved with a UTF-8 BOM keep their first provision (#246).
 - `text_ref` in the front matter of a markdown or text provision file works like it does in JSON: the referenced file is no longer read as a provision of its own.

@@ -55,7 +55,8 @@ def _citation_list(citations) -> list[str]:
             citations = [decoded] if decoded.strip() else []
         else:
             citations = [citations] if citations.strip() else []
-    return [str(c) for c in (citations or [])]
+    # A blank entry would become an empty pattern that matches any answer.
+    return [str(c) for c in (citations or []) if str(c).strip()]
 
 
 def _citation_jurisdictions(value) -> dict[str, str]:

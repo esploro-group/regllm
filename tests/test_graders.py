@@ -119,6 +119,27 @@ def test_citation_list_accepts_encoded_and_plain_strings(citations, expected):
     assert _citation_list(citations) == expected
 
 
+class _RawRow:
+    """An exported row read back as is, without Record validation."""
+
+    metadata: dict = {}
+
+    def __init__(self, citations):
+        self.citations = citations
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [("nothing relevant", 0.0), ("See Art 5 for details.", 1.0)],
+)
+def test_citation_score_ignores_blank_citations(answer, expected):
+    assert citation_score(_RawRow(["Art 5", "  "]), answer) == expected
+
+
+def test_citation_list_drops_blank_entries():
+    assert _citation_list(["Art 5", "", "  "]) == ["Art 5"]
+
+
 def test_citation_score_accepts_json_encoded_single_citation():
     record = _rec("qa", "Art 5 requires disclosure.")
     record.citations = '"Art 5"'
