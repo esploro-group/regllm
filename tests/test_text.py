@@ -194,3 +194,20 @@ def test_negate_obligation_preserves_case():
     )
     assert negate_obligation("Must not destroy records.") == "Must destroy records."
     assert negate_obligation("(2) No person shall lie.") is None
+
+
+@pytest.mark.parametrize(
+    ("sentence", "expected"),
+    [
+        ('The terms "broker" and "dealer" mean any person.', ["broker", "dealer"]),
+        ('The terms "a", "b" and "c" mean the same thing.', ["a", "b", "c"]),
+        (
+            "The terms \u201cbank\u201d or \u201clender\u201d shall mean a creditor.",
+            ["bank", "lender"],
+        ),
+    ],
+)
+def test_find_definitions_keeps_every_listed_term(sentence, expected):
+    definitions = find_definitions(sentence)
+    assert [d.term for d in definitions] == expected
+    assert all(d.sentence == sentence for d in definitions)

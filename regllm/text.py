@@ -100,6 +100,15 @@ _DEFINITION_PATTERNS = (
     ),
 )
 
+# The terms "broker" and "dealer" mean ... (two or more quoted terms in one sentence)
+_QUOTED_TERM = rf"[{_OPEN_Q}][^{_ANY_Q}]{{1,80}}[{_CLOSE_Q}]"
+_TERMS_LIST = re.compile(
+    rf"\bthe terms\s+(?P<terms>{_QUOTED_TERM}(?:\s*,?\s*(?:and\s+|or\s+)?{_QUOTED_TERM})+)\s+"
+    r"(?:shall\s+)?means?\b",
+    re.IGNORECASE,
+)
+_QUOTED_TERM_TEXT = re.compile(rf"[{_OPEN_Q}](?P<term>[^{_ANY_Q}]{{1,80}})[{_CLOSE_Q}]")
+
 # Pairs of (pattern, replacement) used to flip the polarity of an obligation.
 _NEGATIONS = (
     (re.compile(r"\bshall not\b", re.IGNORECASE), "shall"),
@@ -194,15 +203,22 @@ def find_definitions(text: str, language: str | None = None) -> list[Definition]
     found: list[Definition] = []
     seen: set[str] = set()
     for sentence in split_sentences(text):
-        for pattern in _DEFINITION_PATTERNS:
-            match = pattern.search(sentence)
-            if match:
-                term = match.group("term").strip(" ,;:")
-                key = term.lower()
-                if term and key not in seen and len(term.split()) <= 8:
-                    seen.add(key)
-                    found.append(Definition(term=term, sentence=sentence))
-                break
+        listed = _TERMS_LIST.search(sentence)
+        if listed:
+            terms = [m.group("term") for m in _QUOTED_TERM_TEXT.finditer(listed.group("terms"))]
+        else:
+            terms = []
+            for pattern in _DEFINITION_PATTERNS:
+                match = pattern.search(sentence)
+                if match:
+                    terms = [match.group("term")]
+                    break
+        for term in terms:
+            term = term.strip(" ,;:")
+            key = term.lower()
+            if term and key not in seen and len(term.split()) <= 8:
+                seen.add(key)
+                found.append(Definition(term=term, sentence=sentence))
     return found
 
 
