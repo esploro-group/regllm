@@ -277,7 +277,7 @@ regllm eval predictions.jsonl --records out/records.jsonl  # score per task
 | --- | --- | --- |
 | `--records-from DIR` | none | Import finished records from `DIR/*.jsonl` instead of generating them; check against the loaded corpus and reassign splits ([input format](docs/schema.md#external-records)) |
 | `--crosswalk FILE` | none | Load and validate a YAML/JSON cross-jurisdiction crosswalk against the loaded corpus, recording both-side provision hashes in `crosswalk.json`; under the default `citation` split each connected group of linked provisions is split together, so linked provisions never land in both train and eval |
-| `--templates` | `requirement_qa,definition,compliance_check,comparison` | Comma-separated list of record types to generate |
+| `--templates` | `requirement_qa,definition,compliance_check,comparison,xj_compare,xj_gap` | With `--crosswalk`, `xj_gap` asks about links marked `no-equivalent` and `xj_compare` compares the other links. Both quote the linked provisions and report the supplied relation and note. Without a crosswalk these templates produce no records. |
 | `--closed-book` | Off | Leave the provision text out of prompts |
 | `--eval-fraction` | `0.2` | Set the share of provisions held out for evaluation (with `--split-by`, the share of records or groups) |
 | `--max-items` | `3` | Cap definition and compliance-check items per provision |
