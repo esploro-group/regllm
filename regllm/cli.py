@@ -450,7 +450,7 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument(
         "predictions",
         type=Path,
-        help='JSONL prediction rows or a Serum scorecard JSON file',
+        help="JSONL prediction rows or a Serum scorecard JSON file",
     )
     ev.add_argument("--records", type=Path, required=True, help="records JSONL or build directory")
     ev.add_argument("--json", action="store_true", help="print machine-readable JSON")
