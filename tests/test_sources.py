@@ -333,3 +333,15 @@ def test_eurlex_directory_skips_stray_files_only_with_filter(tmp_path, fixtures_
         list(EurLexAdapter([], path=tmp_path).provisions())
     assert str(stray) in str(exc.value)
     assert "CELEX" in str(exc.value)
+
+
+def test_eurlex_directory_rejects_requested_act_with_no_saved_file(tmp_path, fixtures_dir):
+    shutil.copy(fixtures_dir / "cellar_32022R2554.xhtml", tmp_path / "32022R2554.xhtml")
+
+    with pytest.raises(SourceError) as exc:
+        list(EurLexAdapter(["DORA", "MIFIR", "MIFID2"], path=tmp_path).provisions())
+    message = str(exc.value)
+    assert "32014R0600.xhtml" in message
+    assert "32014L0065.xhtml" in message
+    assert "32022R2554" not in message
+    assert str(tmp_path) in message

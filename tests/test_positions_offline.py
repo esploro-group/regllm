@@ -297,3 +297,16 @@ def test_cli_invalid_offline_env_stops_before_source(command, flags, tmp_path, c
     assert "empty or unset" in captured.err
     assert "Traceback" not in captured.err
     assert not out.exists()
+
+
+def test_build_fails_when_a_requested_eurlex_act_has_no_saved_file(tmp_path, fixtures_dir, capsys):
+    saved = tmp_path / "eu"
+    saved.mkdir()
+    shutil.copy(fixtures_dir / "cellar_32022R2554.xhtml", saved / "32022R2554.xhtml")
+    out = tmp_path / "out"
+    args = ["build", "--source", "eurlex", "--path", str(saved), "--celex", "DORA"]
+    args += ["--celex", "MIFIR", "-o", str(out)]
+
+    assert main(args) == 1
+    assert "32014R0600.xhtml" in capsys.readouterr().err
+    assert not (out / "records.jsonl").exists()

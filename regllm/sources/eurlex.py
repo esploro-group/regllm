@@ -237,6 +237,7 @@ class EurLexAdapter:
                 yield self.celex[0], self.path.read_bytes(), None
                 return
             wanted = set(self.celex)
+            saved: list[tuple[str, Path]] = []
             for file in user_files(self.path, (".xhtml", ".html", ".xml")):
                 try:
                     celex = resolve_celex(file.stem)
@@ -245,7 +246,13 @@ class EurLexAdapter:
                         continue
                     raise SourceError(f"{file}: {exc}") from exc
                 if not wanted or celex in wanted:
-                    yield celex, file.read_bytes(), None
+                    saved.append((celex, file))
+            missing = [c for c in dict.fromkeys(self.celex) if c not in {c for c, _ in saved}]
+            if missing:
+                names = ", ".join(f"{c}.xhtml" for c in missing)
+                raise SourceError(f"EUR-Lex: no saved file in {self.path} for {names}")
+            for celex, file in saved:
+                yield celex, file.read_bytes(), None
             return
         retrieved = iso_date(self.clock)
         for celex in self.celex:
