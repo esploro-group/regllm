@@ -216,6 +216,28 @@ tg fine-tuning create --training-file <dpo-file-id> \\
         if has_dpo
         else ""
     )
+    has_train = "sft_train.jsonl" in names
+    has_validation = "sft_validation.jsonl" in names
+    if has_train and has_validation:
+        sft = """```bash
+tg files upload sft_train.jsonl
+tg files upload sft_validation.jsonl
+tg fine-tuning create --training-file <train-file-id> --validation-file <validation-file-id> \\
+  --n-evals 1 --model meta-llama/Meta-Llama-3.1-8B-Instruct-Reference --lora
+```"""
+    elif has_train:
+        sft = """```bash
+tg files upload sft_train.jsonl
+tg fine-tuning create --training-file <train-file-id> \\
+  --model meta-llama/Meta-Llama-3.1-8B-Instruct-Reference --lora
+```
+
+Only training records were exported. Export with `--split all` to get a validation file."""
+    else:
+        sft = (
+            "Only evaluation records were exported. "
+            "Export with `--split all` to get a training file."
+        )
     ctx.finish(
         f"""# Together AI fine-tuning
 
@@ -233,12 +255,7 @@ export TOGETHER_API_KEY=...
 `sft_*.jsonl` are conversational `{{"messages": [...]}}` rows; loss is on the
 assistant turn.
 
-```bash
-tg files upload sft_train.jsonl
-tg files upload sft_validation.jsonl
-tg fine-tuning create --training-file <train-file-id> --validation-file <validation-file-id> \\
-  --n-evals 1 --model meta-llama/Meta-Llama-3.1-8B-Instruct-Reference --lora
-```
+{sft}
 {dpo}
 GRPO-style post-training on Together runs your own training loop; use
 `regllm export --to trl-grpo` for a ready reward function.

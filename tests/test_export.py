@@ -294,6 +294,19 @@ def test_together(records, tmp_path):
         assert len(row["preferred_output"]) == len(row["non_preferred_output"]) == 1
 
 
+@pytest.mark.parametrize("split", ["train", "eval", "all"])
+def test_together_readme_uses_only_exported_files(split, records, tmp_path):
+    out, _ = run(records, "together", tmp_path, split=split)
+    readme = (out / "README.md").read_text()
+    mentioned = set(re.findall(r"(?:sft|dpo)_\w+\.jsonl", readme))
+    assert mentioned
+    assert all((out / name).is_file() for name in mentioned)
+    assert ("--training-file <train-file-id>" in readme) == (split != "eval")
+    assert ("--validation-file" in readme) == (split == "all")
+    assert ("--n-evals" in readme) == (split == "all")
+    assert ("`--split all`" in readme) == (split != "all")
+
+
 def test_together_without_verdicts_writes_sft_only(records, tmp_path):
     qa = [r for r in records if r.task != "compliance_check"]
     out, ctx = run(qa, "together", tmp_path)
