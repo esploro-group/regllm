@@ -30,6 +30,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from regllm.crosswalk import Crosswalk
 from regllm.schema import Provision, Record, make_record_id
 from regllm.text import (
     find_definitions,
@@ -45,7 +46,14 @@ SYSTEM_PROMPT = (
     "quote the operative text where it matters, and always name the citation."
 )
 
-ALL_TEMPLATES = ("requirement_qa", "definition", "compliance_check", "comparison")
+ALL_TEMPLATES = (
+    "requirement_qa",
+    "definition",
+    "compliance_check",
+    "comparison",
+    "xj_compare",
+    "xj_gap",
+)
 
 
 @dataclass(frozen=True)
@@ -77,7 +85,10 @@ def _quote(text: str) -> str:
 class TemplateGenerator:
     """Turns provisions into records using fixed templates only."""
 
-    def __init__(self, config: TemplateConfig | None = None) -> None:
+    def __init__(
+        self, config: TemplateConfig | None = None, *, crosswalk: Crosswalk | None = None
+    ) -> None:
+        self.crosswalk = crosswalk
         self.config = config or TemplateConfig()
         limit = self.config.max_items_per_template
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
@@ -108,9 +119,46 @@ class TemplateGenerator:
         if "comparison" in self.config.templates:
             for a, b in _neighbour_pairs(provs):
                 records.extend(self.comparison(a, b))
+        if self.crosswalk is not None:
+            records.extend(self._crosswalk_records(provs, self.crosswalk))
         return _dedupe(records)
 
     # ------------------------------------------------------------- templates
+
+    def _crosswalk_records(self, provs: list[Provision], crosswalk: Crosswalk) -> Iterable[Record]:
+        """Use validated links in file order, keeping the source first for directional relations."""
+        by_id = {p.citation: p for p in provs}
+        for link in crosswalk.links:
+            gap = link.relation == "no-equivalent"
+            template = "xj_gap" if gap else "xj_compare"
+            if template not in self.config.templates:
+                continue
+            a = by_id[link.source_provision_id]
+            b = by_id[link.target_provision_id]
+            if gap:
+                question = (
+                    f"Does {b.jurisdiction} have an equivalent of {a.citation} ({a.jurisdiction})?"
+                )
+            else:
+                question = (
+                    f"How does {a.citation} ({a.jurisdiction}) compare with "
+                    f"{b.citation} ({b.jurisdiction}) on {crosswalk.topic}?"
+                )
+            if self.config.include_context:
+                question = f"{_context_block(a)}\n\n{_context_block(b)}\n\n{question}"
+            reference = (
+                f"Crosswalk ({a.citation} → {b.citation}): {link.relation}. {link.note}\n\n"
+                f"{a.citation}: {_quote(a.text)}\n\n{b.citation}: {_quote(b.text)}"
+            )
+            yield self._make(
+                [a, b],
+                "qa" if gap else "comparison",
+                template,
+                question,
+                reference,
+                difficulty=3,
+                extra={"jurisdictions": sorted([a.jurisdiction, b.jurisdiction])},
+            )
 
     def requirement_qa(self, p: Provision) -> list[Record]:
         obligations = obligation_sentences(p.text or "", p.language)
