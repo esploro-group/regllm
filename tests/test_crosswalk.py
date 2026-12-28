@@ -168,6 +168,26 @@ def test_bad_crosswalk_files_name_file_and_line(tmp_path: Path, content: str, ma
     assert "bad.yaml" in str(exc_info.value)
 
 
+@pytest.mark.parametrize("reviewed", ["20261220", "2026-W51-7", "2026-02-30"])
+def test_crosswalk_rejects_non_extended_and_invalid_reviewed_dates(
+    tmp_path: Path, reviewed: str
+) -> None:
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(
+        "topic: test\n"
+        "links:\n"
+        "  - source_provision_id: 17 CFR 240.10b-5\n"
+        "    target_provision_id: UK FCA COBS 1.1.1\n"
+        "    relation: equivalent\n"
+        "    note: human note\n"
+        "    author_role: lawyer\n"
+        f'    reviewed: "{reviewed}"\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(SchemaError, match=r"bad\.yaml:3:.*'reviewed'"):
+        load_crosswalk(bad)
+
+
 def test_crosswalk_rejects_unknown_provision_and_same_jurisdiction(tmp_path: Path) -> None:
     corpus_dir = _copy_us_and_uk_corpus(tmp_path)
     provisions = {p.citation: p for p in LocalTextAdapter(corpus_dir).provisions()}

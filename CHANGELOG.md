@@ -24,6 +24,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Crosswalk `reviewed` dates now require `YYYY-MM-DD` before calling `datetime.date.fromisoformat`, rejecting Python 3.11+ alternate forms such as `20261220` and `2026-W51-7` consistently with Python 3.10 (#276).
 - `regllm export --to together` with `--split train` or `--split eval` writes a README that uses only the files it wrote (#256).
 - Negative numbers in text and Markdown inputs keep their minus signs, including after list and quote markers (#267).
 - User-supplied text, markdown and HTML files saved with a UTF-8 BOM keep their first provision (#246).

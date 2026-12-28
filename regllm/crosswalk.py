@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -106,6 +107,9 @@ def _require_non_empty_str(
     return val.strip()
 
 
+_REVIEWED_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def _parse_reviewed_date(
     mapping: Mapping[str, Any],
     *,
@@ -120,6 +124,8 @@ def _parse_reviewed_date(
         raise SchemaError(f"{_loc(path, line)}: 'reviewed' must be an ISO 8601 date (YYYY-MM-DD)")
     raw = val.strip()
     try:
+        if not _REVIEWED_DATE_RE.fullmatch(raw):
+            raise ValueError("expected YYYY-MM-DD")
         datetime.date.fromisoformat(raw)
     except ValueError as exc:
         raise SchemaError(
