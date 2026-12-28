@@ -162,7 +162,9 @@ def test_provenance_wraps_string_source_url(records):
     assert provenance_fields(with_none)["source_urls"] == []
 
 
-@pytest.mark.parametrize("target", sorted(set(TARGETS) - {"mlflow", "pydantic-evals", "serum-battery"}))
+@pytest.mark.parametrize(
+    "target", sorted(set(TARGETS) - {"mlflow", "pydantic-evals", "serum-battery"})
+)
 def test_split_train_writes_no_eval_files(target, many_records, tmp_path):
     out, ctx = run(many_records, target, tmp_path, split="train")
     data = [p for p in ctx.written if p.suffix in (".jsonl", ".csv")]

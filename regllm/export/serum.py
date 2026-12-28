@@ -10,12 +10,14 @@ def write_battery(ctx: ExportContext) -> None:
     require_rows(ctx, "serum-battery", len(records))
     probes = []
     for index, record in enumerate(records):
-        probes.append({
-            "id": record.id,
-            "family": {"qa": "qa", "definition": "concept"}.get(record.task, "general"),
-            "instruction": flat_prompt(record),
-            "expected_output": record.reference,
-        })
+        probes.append(
+            {
+                "id": record.id,
+                "family": {"qa": "qa", "definition": "concept"}.get(record.task, "general"),
+                "instruction": flat_prompt(record),
+                "expected_output": record.reference,
+            }
+        )
         ctx.add_provenance("battery.json", index + 1, record, json_pointer=f"/probes/{index}")
     battery = {
         "name": "regllm evaluation",
