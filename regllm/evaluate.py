@@ -21,7 +21,7 @@ from regllm.schema import Record
 #: Keys accepted for the answer text in a predictions row, in order.
 ANSWER_KEYS = ("answer", "output", "completion", "response", "prediction")
 #: Keys accepted for the record id.
-ID_KEYS = ("id", "regllm_id", "record_id", "task_id")
+ID_KEYS = ("id", "regllm_id", "record_id", "task_id", "probe_id")
 
 
 @dataclass

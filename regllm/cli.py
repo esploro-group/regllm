@@ -450,7 +450,7 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument(
         "predictions",
         type=Path,
-        help='JSONL of {"id": <record id>, "answer": "..."} rows',
+        help='JSONL prediction rows or a Serum scorecard JSON file',
     )
     ev.add_argument("--records", type=Path, required=True, help="records JSONL or build directory")
     ev.add_argument("--json", action="store_true", help="print machine-readable JSON")
@@ -681,11 +681,25 @@ def _cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def _prediction_rows(path: Path):
+    if path.suffix.lower() == ".json":
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            # Existing callers may use .json for line-delimited predictions.
+            return iter_jsonl(path)
+        if isinstance(document, dict) and "probe_results" in document:
+            if not isinstance(document["probe_results"], list):
+                raise RegllmError("scorecard probe_results must be an array")
+            return document["probe_results"]
+    return iter_jsonl(path)
+
+
 def _cmd_eval(args: argparse.Namespace) -> int:
     records = _load_records(args.records)
     if not args.predictions.is_file():
         raise RegllmError(f"predictions file not found: {args.predictions}")
-    report = evaluate(records, iter_jsonl(args.predictions), verdict_gate=args.verdict_gate)
+    report = evaluate(records, _prediction_rows(args.predictions), verdict_gate=args.verdict_gate)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
         return 0

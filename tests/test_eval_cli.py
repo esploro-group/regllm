@@ -193,3 +193,19 @@ def test_eval_explicit_label_verdict_gate_flag(built, tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["overall"]["score"] > 0
     assert main([*args, "--verdict-gate"]) == 0
     assert json.loads(capsys.readouterr().out)["overall"]["score"] == 0
+
+
+def test_serum_battery_and_scorecard(built, tmp_path, capsys):
+    out = tmp_path / "serum"
+    assert main(["export", str(built), "--to", "serum-battery", "-o", str(out)]) == 0
+    records = read_records(built / "records.jsonl")
+    probes = json.loads((out / "battery.json").read_text())["probes"]
+    assert [p["id"] for p in probes] == [r.id for r in records if r.split == "eval"]
+    scorecard = tmp_path / "scorecard.json"
+    results = [{"probe_id": p["id"], "response": p["expected_output"]} for p in probes]
+    scorecard.write_text(json.dumps({"probe_results": results}, indent=2))
+    capsys.readouterr()
+    assert main(["eval", str(scorecard), "--records", str(built), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["scored"] == len(probes)
+    assert report["overall"]["score"] == 1.0

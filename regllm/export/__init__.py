@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from regllm.export import azure, bedrock, chat, vertex, warehouse
+from regllm.export import azure, bedrock, chat, serum, vertex, warehouse
 from regllm.export.base import EXPORT_SPLITS, ExportContext, ExportError, Target
 from regllm.schema import Record
 
@@ -22,6 +22,7 @@ _ALL: list[Target] = [
     *bedrock.TARGETS,
     *vertex.TARGETS,
     *chat.TARGETS,
+    *serum.TARGETS,
     *warehouse.TARGETS,
 ]
 

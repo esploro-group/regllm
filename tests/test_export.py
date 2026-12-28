@@ -101,6 +101,7 @@ def test_registry_has_every_target():
         "snowflake",
         "mlflow",
         "pydantic-evals",
+        "serum-battery",
     }
     assert set(TARGETS) == expected
     assert get_target("unsloth").name == "axolotl"
@@ -131,10 +132,14 @@ def test_split_rule_and_provenance(target, many_records, tmp_path):
         if "train" in name:
             assert rec.split == "train", (target, name)
         else:
-            assert "eval" in name or "validation" in name, name
+            assert "eval" in name or "validation" in name or name == "battery.json", name
             assert rec.split == "eval", (target, name)
         # The sidecar points at a real line of the written file.
-        if target == "pydantic-evals":
+        if target == "serum-battery":
+            probes = json.loads((out / name).read_text())["probes"]
+            assert probes[p["line"] - 1]["id"] == rec.id
+            assert p["json_pointer"] == f"/probes/{p['line'] - 1}"
+        elif target == "pydantic-evals":
             cases = json.loads((out / p["file"]).read_text(encoding="utf-8"))["cases"]
             assert cases[p["line"] - 1]["name"] == rec.id
             assert p["json_pointer"] == f"/cases/{p['line'] - 1}"
@@ -157,7 +162,7 @@ def test_provenance_wraps_string_source_url(records):
     assert provenance_fields(with_none)["source_urls"] == []
 
 
-@pytest.mark.parametrize("target", sorted(set(TARGETS) - {"mlflow", "pydantic-evals"}))
+@pytest.mark.parametrize("target", sorted(set(TARGETS) - {"mlflow", "pydantic-evals", "serum-battery"}))
 def test_split_train_writes_no_eval_files(target, many_records, tmp_path):
     out, ctx = run(many_records, target, tmp_path, split="train")
     data = [p for p in ctx.written if p.suffix in (".jsonl", ".csv")]

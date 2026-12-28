@@ -40,6 +40,7 @@ gives a command sequence you can run from start to finish.
 | Axolotl / Unsloth | `axolotl` (alias `unsloth`) | Chat JSONL, `axolotl.yml`, an Unsloth snippet | Supported |
 | Snowflake Cortex | `snowflake` | `prompt`/`completion` CSV and JSONL for `CORTEX.FINETUNE`; chat and GRPO files for Cortex Training | Supported for FINETUNE (deprecated by Snowflake in Q1 2027). Cortex Training is Planned: the recipe's dataset settings are not yet verified |
 | Databricks / MLflow | `mlflow` (alias `databricks`) | Eval rows + an MLflow `@scorer` | Supported (evaluation). For training, use the TRL files on Databricks AI Runtime |
+| Serum | `serum-battery` | Local eval-only battery and model comparison instructions. Score responses with `regllm eval scorecard.json --records out`. The regllm grade is the score of record. Serum’s judge score is a separate signal. | Supported (evaluation) |
 | Pydantic AI / Pydantic Evals | `pydantic-evals` (alias `pydantic-ai`) | Eval Dataset + deterministic `RegllmScore` | Supported (evaluation) |
 | Alibaba Cloud Model Studio | none yet | | Planned. RL training is invitation-only, and its reward class (`AbstractRewardProcessor` in the `dashscope` SDK) and SFT/DPO formats are not yet verified or tested |
 
