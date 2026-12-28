@@ -524,7 +524,7 @@ def build(
             seen.add(record.id)
             record.metadata.setdefault("origin", {"type": "external"})
     else:
-        records = TemplateGenerator(config.templates).generate(provisions)
+        records = TemplateGenerator(config.templates, crosswalk=crosswalk).generate(provisions)
         if config.llm_model:
             from regllm.generate.llm import LLMGenerator
 
