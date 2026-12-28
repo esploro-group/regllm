@@ -231,8 +231,7 @@ def write_nova(ctx: ExportContext) -> None:
     ]
     if has_train:
         commands.append(
-            "  --training-data-config"
-            " '{\"s3Uri\": \"s3://<bucket>/regllm/sft_train.jsonl\"}' \\"
+            '  --training-data-config \'{"s3Uri": "s3://<bucket>/regllm/sft_train.jsonl"}\' \\'
         )
     if has_validation:
         commands.append(
