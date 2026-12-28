@@ -10,7 +10,7 @@ import pytest
 
 from regllm.cli import _parser, main
 from regllm.crosswalk import Crosswalk, CrosswalkLink
-from regllm.generate.templates import TemplateGenerator
+from regllm.generate.templates import TemplateConfig, TemplateGenerator
 from regllm.pipeline import BuildConfig, assign_splits, build
 from regllm.schema import Record, read_provisions, read_records
 from regllm.sources import LocalTextAdapter
@@ -949,3 +949,80 @@ def test_cli_build_time_split_uses_local_front_matter_timestamps(tmp_path, capsy
         assert datetime.fromisoformat(record.metadata["timestamp"]) == latest
         assert record.split == ("train" if latest < cutoff else "eval")
     assert {r.split for r in records} == {"train", "eval"}
+
+
+def test_xj_golden_build(tmp_path):
+    corpus, _ = _write_crosswalk_corpus(tmp_path)
+    fixtures = Path(__file__).parent / "fixtures"
+    args = [
+        "build",
+        str(corpus),
+        "--crosswalk",
+        str(fixtures / "xj.yaml"),
+        "--templates",
+        "xj_compare,xj_gap",
+        "--eval-fraction",
+        "0",
+    ]
+    for name in ("first", "second"):
+        out = tmp_path / name
+        assert main([*args, "-o", str(out)]) == 0
+        assert main(["validate", str(out)]) == 0
+    first = (tmp_path / "first/records.jsonl").read_bytes()
+    assert first == (tmp_path / "second/records.jsonl").read_bytes()
+    assert first.splitlines() == (fixtures / "xj.jsonl").read_bytes().splitlines()
+
+
+@pytest.mark.parametrize(
+    "relation", ["equivalent", "broader", "narrower", "stricter", "no-equivalent"]
+)
+def test_xj_selection_and_order(tmp_path, relation):
+    corpus, _ = _write_crosswalk_corpus(tmp_path)
+    provs = list(LocalTextAdapter(corpus).provisions())
+    cw = _crosswalk(("US Rule A", "UK Rule B"))
+    cw.links[0] = replace(cw.links[0], relation=relation)
+    template = "xj_gap" if relation == "no-equivalent" else "xj_compare"
+    config = TemplateConfig(templates=(template,), include_context=False)
+    assert TemplateGenerator(config).generate(provs) == []
+    (record,) = TemplateGenerator(config, crosswalk=cw).generate(reversed(provs))
+    assert record.citations == ["US Rule A", "UK Rule B"]
+    assert record.metadata["jurisdictions"] == ["UK", "US"]
+    assert "Provision text" not in record.messages[-1]["content"]
+    assert f"{relation}. test link" in record.reference
+    default = TemplateGenerator()
+    original = default.generate(provs)
+    assert original == TemplateGenerator(
+        TemplateConfig(
+            templates=("requirement_qa", "definition", "compliance_check", "comparison")
+        ),
+        crosswalk=cw,
+    ).generate(provs)
+    combined = TemplateGenerator(crosswalk=cw).generate(provs)
+    assert combined[:-1] == original
+    assert combined[-1].metadata["template"] == template
+
+
+def test_xj_target_provenance_and_split(tmp_path):
+    corpus, _ = _write_crosswalk_corpus(tmp_path)
+    for name, fields in [
+        ("a.md", "position: ships"),
+        ("b.md", "translation: true\nposition: user-files"),
+    ]:
+        path = corpus / name
+        text = path.read_text(encoding="utf-8").replace("title:", f"{fields}\ntitle:")
+        if name == "b.md":
+            text += "The firm must also keep a receipt.\n"
+        path.write_text(text, encoding="utf-8")
+    cw = Path(__file__).parent / "fixtures/xj.yaml"
+    result = build([LocalTextAdapter(corpus)], BuildConfig(crosswalk_path=cw, eval_fraction=0.5))
+    splits = _provision_splits(result.records)
+    assert set(splits.values()) == {"train", "eval"}
+    linked = [r for r in result.records if r.metadata["template"].startswith("xj_")]
+    assert len(linked) == 2
+    by_id = {p.citation: p for p in result.provisions}
+    for record in linked:
+        assert {splits[c] for c in record.citations} == {record.split}
+        assert record.metadata["translation"] is True
+        assert record.metadata["position"] == "user-files"
+        assert record.provenance == {c: by_id[c].content_hash for c in record.citations}
+        assert "keep a receipt" in record.reference
