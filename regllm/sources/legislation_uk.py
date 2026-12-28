@@ -13,6 +13,7 @@ never one faster than the 1,500-per-5-minutes ceiling.
 
 from __future__ import annotations
 
+import math
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Iterator
@@ -205,6 +206,11 @@ class UkLegislationAdapter:
         self.path = Path(path) if path else None
         if not self.urls and self.path is None:
             raise SourceError("uk-legislation: give at least one legislation.gov.uk URL")
+        if not (math.isfinite(crawl_delay) and crawl_delay >= 0):
+            raise SourceError(
+                f"uk-legislation: crawl_delay must be a number of seconds, 0 or more; "
+                f"got {crawl_delay}"
+            )
         interval = max(crawl_delay, MIN_INTERVAL_FLOOR)
         if client is None:
             client = HttpClient(min_interval=interval)

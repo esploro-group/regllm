@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -17,7 +18,7 @@ from regllm.crosswalk import (
     check_crosswalk_unhashed,
     load_crosswalk,
 )
-from regllm.errors import EmptyOutputError, RegllmError
+from regllm.errors import EmptyOutputError, RegllmError, SourceError
 from regllm.evaluate import evaluate
 from regllm.export import ALIASES, TARGETS, export
 from regllm.generate.templates import ALL_TEMPLATES, TemplateConfig
@@ -216,6 +217,10 @@ def _add_source_args(p: argparse.ArgumentParser, required: bool, plugins: dict[s
 def _source_adapter(args: argparse.Namespace) -> SourceAdapter | None:
     if not args.source:
         return None
+    if not (math.isfinite(args.crawl_delay) and args.crawl_delay >= 0):
+        raise SourceError(
+            f"--crawl-delay must be a number of seconds, 0 or more; got {args.crawl_delay}"
+        )
     options = SourceOptions(
         select=args.select,
         date=args.date,

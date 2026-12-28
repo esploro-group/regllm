@@ -497,3 +497,28 @@ def test_build_never_overwrites_existing_citation_jurisdictions(pair_everything,
     records = build([_TwoJurisdictions()]).records
     (cross,) = [r for r in records if r.citations == list(own)]
     assert cross.metadata["citation_jurisdictions"] == own
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-5"])
+def test_cli_fetch_rejects_bad_crawl_delay(tmp_path, capsys, monkeypatch, value):
+    def no_fetch(*args, **kwargs):
+        raise AssertionError("no request should be made")
+
+    monkeypatch.setattr("regllm.sources.http.urllib_fetch", no_fetch)
+    code = main(
+        [
+            "fetch",
+            "--source",
+            "uk-legislation",
+            "--url",
+            "https://www.legislation.gov.uk/ukpga/2000/8/section/19",
+            "--crawl-delay",
+            value,
+            "-o",
+            str(tmp_path),
+        ]
+    )
+    assert code == 1
+    err = capsys.readouterr().err
+    assert "--crawl-delay" in err
+    assert len(err.strip().splitlines()) == 1
