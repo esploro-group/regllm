@@ -302,6 +302,7 @@ def test_together_readme_uses_only_exported_files(split, records, tmp_path):
     assert mentioned
     assert all((out / name).is_file() for name in mentioned)
     assert ("--training-file <train-file-id>" in readme) == (split != "eval")
+    assert ("tg files upload sft_validation.jsonl" in readme) == (split == "all")
     assert ("--validation-file" in readme) == (split == "all")
     assert ("--n-evals" in readme) == (split == "all")
     assert ("`--split all`" in readme) == (split != "all")
