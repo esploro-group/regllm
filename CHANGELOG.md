@@ -27,6 +27,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `regllm validate`, `stats`, `export`, `eval` and `build --records-from` name the file and line when a JSONL file is not valid UTF-8, instead of printing only the codec error (#292).
 - An unquoted impossible date such as 2026-02-30 in a crosswalk or Markdown front matter gives an error naming the file, instead of a bare Python date message (#289).
 - The lexcore source names the file when a corpus file is not valid UTF-8, and rejects a row whose text is not a string, instead of a raw Python error (#288).
 - `regllm build` names the file when a local provision file is not valid UTF-8, instead of printing only the codec error (#286).
