@@ -497,3 +497,34 @@ def test_build_never_overwrites_existing_citation_jurisdictions(pair_everything,
     records = build([_TwoJurisdictions()]).records
     (cross,) = [r for r in records if r.citations == list(own)]
     assert cross.metadata["citation_jurisdictions"] == own
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        ["--articles", "6", "--articles", "7"],
+        ["--articles", "6", "--articles", "7,23"],
+    ],
+)
+def test_cli_fetch_repeated_articles_matches_comma_separated(fixtures_dir, tmp_path, given):
+    base = [
+        "fetch",
+        "--offline",
+        "--source",
+        "eurlex",
+        "--celex",
+        "DORA",
+        "--path",
+        str(fixtures_dir / "cellar_32022R2554.xhtml"),
+    ]
+    combined = ",".join(given[1::2])
+    assert main([*base, *given, "-o", str(tmp_path / "repeated")]) == 0
+    assert main([*base, "--articles", combined, "-o", str(tmp_path / "combined")]) == 0
+
+    repeated = read_provisions(tmp_path / "repeated" / "eurlex.jsonl")
+    expected = read_provisions(tmp_path / "combined" / "eurlex.jsonl")
+    assert repeated == expected
+    ids = [p.provision_id for p in repeated]
+    assert "Regulation (EU) 2022/2554, Article 6(1)" in ids
+    assert "Regulation (EU) 2022/2554, Article 7" in ids
+    assert len(ids) == (5 if "23" in combined else 4)

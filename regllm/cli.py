@@ -155,7 +155,10 @@ def _add_source_args(p: argparse.ArgumentParser, required: bool, plugins: dict[s
         help="eurlex: CELEX number or shortcut DORA/MIFID2/MIFIR/AIACT (repeatable)",
     )
     g.add_argument(
-        "--articles", default="", help="eurlex, jp-egov: comma-separated article numbers to keep"
+        "--articles",
+        action="append",
+        default=[],
+        help="eurlex, jp-egov: comma-separated article numbers to keep (repeatable)",
     )
     g.add_argument(
         "--url",
@@ -220,7 +223,7 @@ def _source_adapter(args: argparse.Namespace) -> SourceAdapter | None:
         select=args.select,
         date=args.date,
         celex=args.celex,
-        articles=[a for a in args.articles.split(",") if a.strip()],
+        articles=[a for value in args.articles for a in value.split(",") if a.strip()],
         url=args.url,
         crawl_delay=args.crawl_delay,
         path=args.path,
