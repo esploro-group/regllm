@@ -391,6 +391,28 @@ def _link_yaml(source: str, target: str, relation: str) -> str:
     )
 
 
+@pytest.mark.parametrize("key", ["source_hsah", "line"])
+def test_unknown_crosswalk_link_key_is_rejected(tmp_path: Path, key: str) -> None:
+    path = _write_crosswalk(
+        tmp_path,
+        _link_yaml("A 1", "B 1", "equivalent") + f"    {key}: sha256:0000\n",
+    )
+    with pytest.raises(SchemaError) as excinfo:
+        load_crosswalk(path)
+    assert "crosswalk.yaml:3" in str(excinfo.value)
+    assert key in str(excinfo.value)
+
+
+def test_unknown_crosswalk_root_key_is_rejected(tmp_path: Path) -> None:
+    path = _write_crosswalk(tmp_path, _link_yaml("A 1", "B 1", "equivalent"))
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write("extra: unexpected\n")
+    with pytest.raises(SchemaError) as excinfo:
+        load_crosswalk(path)
+    assert "crosswalk.yaml:1" in str(excinfo.value)
+    assert "extra" in str(excinfo.value)
+
+
 def test_duplicate_ordered_pair_is_rejected(tmp_path: Path) -> None:
     path = _write_crosswalk(
         tmp_path,

@@ -27,6 +27,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- A crosswalk file with an unknown key, such as a misspelt source_hash, is rejected instead of the key being ignored (#311).
 - A repeated --articles option keeps every value instead of only the last one (#302).
 - Build identifies a source file and asks for its containing directory (#301).
 

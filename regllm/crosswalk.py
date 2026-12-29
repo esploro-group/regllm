@@ -12,7 +12,7 @@ from __future__ import annotations
 import datetime
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +72,9 @@ class CrosswalkLink:
         if data["target_hash"] is None:
             data.pop("target_hash")
         return data
+
+
+_LINK_KEYS = frozenset(field.name for field in fields(CrosswalkLink) if field.name != "line")
 
 
 @dataclass(frozen=True)
@@ -147,6 +150,9 @@ def _parse_raw_crosswalk(data: Any, *, path: Path | str | None) -> Crosswalk:
     if not isinstance(data, Mapping):
         raise SchemaError(f"{_loc(path)}: crosswalk root must be a mapping")
     root_line = data.get(_LINE_KEY)
+    for key in data:
+        if key not in {"topic", "links", _LINE_KEY}:
+            raise SchemaError(f"{_loc(path, root_line)}: unknown crosswalk key {key!r}")
     topic = _require_non_empty_str(data, "topic", path=path, line=root_line)
 
     raw_links = data.get("links")
@@ -159,6 +165,9 @@ def _parse_raw_crosswalk(data: Any, *, path: Path | str | None) -> Crosswalk:
         if not isinstance(item, Mapping):
             raise SchemaError(f"{_loc(path, root_line)}: links[{idx}] must be a mapping")
         line = item.get(_LINE_KEY)
+        for key in item:
+            if key != _LINE_KEY and key not in _LINK_KEYS:
+                raise SchemaError(f"{_loc(path, line)}: unknown key {key!r} in links[{idx}]")
         source_id = _require_non_empty_str(item, "source_provision_id", path=path, line=line)
         target_id = _require_non_empty_str(item, "target_provision_id", path=path, line=line)
         relation = _require_non_empty_str(item, "relation", path=path, line=line)
