@@ -223,6 +223,16 @@ def test_invalid_jsonl_reports_line(tmp_path):
         read_records(path)
 
 
+def test_invalid_utf8_jsonl_names_the_file_and_line(tmp_path):
+    path = tmp_path / "records.jsonl"
+    path.write_bytes(b'{"id": "Caf\xe9"}\n')
+    with pytest.raises(SchemaError) as excinfo:
+        read_records(path)
+    message = str(excinfo.value)
+    assert str(path) in message and ":1:" in message
+    assert "not valid UTF-8" in message and "0xe9" in message
+
+
 def test_missing_fields_error_names_fields(provision):
     data = provision.to_dict()
     data.pop("title", None)

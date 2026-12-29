@@ -406,8 +406,21 @@ def write_jsonl(path: str | Path, items: Iterable[Provision | Record | dict[str,
 
 def iter_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
     path = Path(path)
-    with path.open(encoding="utf-8-sig") as fh:
-        for lineno, line in enumerate(fh, start=1):
+    # Read bytes and decode line by line, so a file that is not valid UTF-8
+    # (saved as Windows-1252, say) is reported with its path and line, like
+    # invalid JSON already is, instead of a bare codec message naming neither.
+    # The first line keeps utf-8-sig so a BOM still reads as before.
+    with path.open("rb") as fh:
+        for lineno, raw in enumerate(fh, start=1):
+            try:
+                line = raw.decode("utf-8-sig" if lineno == 1 else "utf-8")
+            except UnicodeDecodeError as exc:
+                bad = exc.object[exc.start] if exc.start < len(exc.object) else None
+                detail = f"byte 0x{bad:02x}" if bad is not None else exc.reason
+                raise SchemaError(
+                    f"{path}:{lineno}: not valid UTF-8 text ({detail}); "
+                    "save the file as UTF-8"
+                ) from exc
             if not line.strip():
                 continue
             try:
