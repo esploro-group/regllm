@@ -250,4 +250,3 @@ All notable changes to this project are recorded here.
 
 - Local sources skip files inside hidden folders (such as
   `.ipynb_checkpoints`) and README files in any letter case (#9).
-
