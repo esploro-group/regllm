@@ -27,6 +27,8 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- A crosswalk that lists the same source and target pair twice is rejected, naming both lines (#298).
+
 - `regllm build DIR` names the provision file and the `text_ref` when the referenced text file is empty (#295).
 - An unquoted impossible date such as 2026-02-30 in a crosswalk or Markdown front matter gives an error naming the file, instead of a bare Python date message (#289).
 - The lexcore source names the file when a corpus file is not valid UTF-8, and rejects a row whose text is not a string, instead of a raw Python error (#288).
@@ -248,3 +250,6 @@ All notable changes to this project are recorded here.
 
 - Local sources skip files inside hidden folders (such as
   `.ipynb_checkpoints`) and README files in any letter case (#9).
+
+- A crosswalk that lists the same source and 
+
