@@ -256,7 +256,6 @@ def validate_crosswalk(
     """Validate crosswalk links against ``provisions`` and record side hashes."""
     path = crosswalk.source_path
     validated_links: list[CrosswalkLink] = []
-    seen_pairs: dict[tuple[str, str], int | None] = {}
     for link in crosswalk.links:
         if link.source_provision_id not in provisions:
             raise SchemaError(
