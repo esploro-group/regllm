@@ -481,6 +481,23 @@ def _check_out_dir(path: Path) -> None:
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
+    if args.source is None:
+        source_options = {
+            "--select": args.select,
+            "--date": args.date is not None,
+            "--celex": args.celex,
+            "--articles": args.articles,
+            "--url": args.url,
+            "--path": args.path is not None,
+            "--act": args.act is not None,
+            "--instrument": args.instrument is not None,
+            "--language": args.language is not None,
+            "--law-text-ships": args.law_text_ships,
+        }
+        ignored_options = [flag for flag, given in source_options.items() if given]
+        if ignored_options:
+            raise RegllmError(f"these options require --source: {', '.join(ignored_options)}")
+
     if args.records_from is not None:
         ignored = []
         if args.llm_model is not None:

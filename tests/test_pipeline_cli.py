@@ -242,6 +242,32 @@ def test_cli_build_rejects_empty_templates(examples_dir, tmp_path, capsys):
     assert not (out / "records.jsonl").exists()
 
 
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--celex", "DORA"],
+        ["--path", "saved-copy"],
+        ["--select", "title=17", "--date", "2026-01-01"],
+        ["--articles", "5", "--act", "FIEA"],
+        ["--url", "https://example.org", "--instrument", "Act", "--language", "en"],
+        ["--law-text-ships"],
+    ],
+)
+def test_cli_build_rejects_options_without_source(examples_dir, tmp_path, capsys, options):
+    out = tmp_path / "out"
+    assert main(["build", str(examples_dir), "-o", str(out), *options]) == 1
+    err = capsys.readouterr().err
+    assert "--source" in err
+    for option in options[::2]:
+        assert option in err
+    assert not out.exists()
+
+
+def test_cli_build_local_offline(examples_dir, tmp_path):
+    assert main(["build", str(examples_dir), "-o", str(tmp_path), "--offline"]) == 0
+    assert read_records(tmp_path / "records.jsonl")
+
+
 def test_cli_validate_empty_file_exits_nonzero(tmp_path, capsys):
     path = tmp_path / "records.jsonl"
     path.write_text("")
