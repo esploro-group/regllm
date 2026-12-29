@@ -204,6 +204,8 @@ def test_load_crosswalk_json(tmp_path: Path) -> None:
             ":3:.*'reviewed'",
         ),
         ("topic: [\n", "invalid YAML"),
+        ("topic: test\nlinks:\n  - reviewed: 2026-02-30\n", "invalid YAML"),
+        ("topic: test\nlinks:\n  - reviewed: 2026-13-01\n", "invalid YAML"),
     ],
 )
 def test_bad_crosswalk_files_name_file_and_line(tmp_path: Path, content: str, match: str) -> None:
@@ -212,6 +214,28 @@ def test_bad_crosswalk_files_name_file_and_line(tmp_path: Path, content: str, ma
     with pytest.raises(SchemaError, match=match) as exc_info:
         load_crosswalk(bad)
     assert "bad.yaml" in str(exc_info.value)
+
+
+@pytest.mark.parametrize("command", ["build", "validate"])
+def test_cli_invalid_yaml_date_names_crosswalk_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
+) -> None:
+    corpus = _copy_us_and_uk_corpus(tmp_path)
+    out = tmp_path / "out"
+    assert main(["build", str(corpus), "-o", str(out)]) == 0
+    crosswalk = tmp_path / "bad.yaml"
+    crosswalk.write_text("topic: test\nlinks:\n  - reviewed: 2026-02-30\n", encoding="utf-8")
+    capsys.readouterr()
+
+    args = [command, str(corpus if command == "build" else out), "--crosswalk", str(crosswalk)]
+    if command == "build":
+        args.extend(["-o", str(tmp_path / "bad-out")])
+    assert main(args) == 1
+
+    error = capsys.readouterr().err
+    assert f"{crosswalk}: invalid YAML" in error
+    assert "Traceback" not in error
+    assert not (tmp_path / "bad-out" / "records.jsonl").exists()
 
 
 def test_crosswalk_rejects_unknown_provision_and_same_jurisdiction(tmp_path: Path) -> None:

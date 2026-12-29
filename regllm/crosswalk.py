@@ -207,7 +207,8 @@ def load_crosswalk(path: str | Path) -> Crosswalk:
     else:
         try:
             data = yaml.load(text, Loader=_LineSafeLoader)
-        except yaml.YAMLError as exc:
+        except (yaml.YAMLError, ValueError) as exc:
+            # PyYAML's timestamp constructor raises ValueError for impossible dates.
             mark = getattr(exc, "problem_mark", None)
             line = mark.line + 1 if mark is not None else None
             raise SchemaError(f"{_loc(file_path, line)}: invalid YAML ({exc})") from exc

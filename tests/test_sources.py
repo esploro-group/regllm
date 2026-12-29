@@ -230,6 +230,30 @@ def test_invalid_optional_fields_name_source_file(tmp_path, capsys, field, overr
     assert field in error[0]
 
 
+@pytest.mark.parametrize("field", ["retrieved_at", "timestamp"])
+@pytest.mark.parametrize("value", ["2026-02-30", "2026-13-01"])
+def test_impossible_front_matter_date_names_file(tmp_path, capsys, field, value):
+    # Unquoted dates fail in the YAML constructor, before provision validation.
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    path = corpus / "bad.md"
+    text = FRONT.format(pid="X 1", body="A firm shall file.")
+    text = text.replace(
+        "source_licence: Public domain", f"source_licence: Public domain\n{field}: {value}"
+    )
+    path.write_text(text, encoding="utf-8")
+
+    with pytest.raises(SourceError, match=r"bad\.md: invalid YAML front matter"):
+        list(LocalTextAdapter(corpus).provisions())
+
+    out = tmp_path / "out"
+    assert main(["build", str(corpus), "-o", str(out)]) == 1
+    error = capsys.readouterr().err
+    assert f"regllm: error: {path}: invalid YAML front matter:" in error
+    assert "Traceback" not in error
+    assert not (out / "records.jsonl").exists()
+
+
 def test_yaml_retrieved_at_date_is_preserved(tmp_path):
     text = FRONT.format(pid="X 1", body="A firm shall file.")
     text = text.replace(

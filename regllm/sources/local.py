@@ -142,7 +142,8 @@ class LocalTextAdapter:
                 raise SourceError(f"{path}: front matter starts with '---' but is never closed")
             try:
                 loaded = yaml.safe_load(parts[0][3:]) or {}
-            except yaml.YAMLError as exc:
+            except (yaml.YAMLError, ValueError) as exc:
+                # Unquoted impossible dates raise ValueError during YAML construction.
                 raise SourceError(f"{path}: invalid YAML front matter: {exc}") from exc
             if not isinstance(loaded, dict):
                 raise SourceError(f"{path}: front matter must be a mapping")
