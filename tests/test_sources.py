@@ -310,6 +310,45 @@ def test_invalid_utf8_text_ref_target_names_file(tmp_path):
         list(LocalTextAdapter(tmp_path).provisions())
 
 
+@pytest.mark.parametrize("filename", ["a.json", "a.md"])
+@pytest.mark.parametrize("body", ["", " \t\n"])
+def test_empty_text_ref_names_both_files(tmp_path, filename, body, capsys):
+    root = tmp_path / "src"
+    root.mkdir()
+    path = root / filename
+    (root / "body.txt").write_text(body, encoding="utf-8")
+    if filename.endswith(".json"):
+        row = make_provision(provision_id="X 1", text="", text_ref="body.txt").to_dict()
+        path.write_text(json.dumps(row), encoding="utf-8")
+    else:
+        header = FRONT.format(pid="X 1", body="").replace("\n---", "\ntext_ref: body.txt\n---")
+        path.write_text(header, encoding="utf-8")
+
+    message = f"{path}: text_ref 'body.txt' is empty"
+    with pytest.raises(SourceError) as exc:
+        list(LocalTextAdapter(root).provisions())
+    assert str(exc.value) == message
+
+    assert main(["build", str(root), "-o", str(tmp_path / "out")]) == 1
+    assert capsys.readouterr().err.strip() == f"regllm: error: {message}"
+
+
+@pytest.mark.parametrize("filename", ["a.json", "a.md"])
+def test_nonempty_text_ref_still_loads(tmp_path, filename):
+    (tmp_path / "body.txt").write_text("  A firm must report.\n", encoding="utf-8")
+    path = tmp_path / filename
+    if filename.endswith(".json"):
+        row = make_provision(provision_id="X 1", text="", text_ref="body.txt").to_dict()
+        path.write_text(json.dumps(row), encoding="utf-8")
+    else:
+        header = FRONT.format(pid="X 1", body="").replace("\n---", "\ntext_ref: body.txt\n---")
+        path.write_text(header, encoding="utf-8")
+
+    (provision,) = LocalTextAdapter(tmp_path).provisions()
+    assert provision.text == "A firm must report."
+    assert provision.text_ref == "body.txt"
+
+
 def test_utf8_bom_files_still_load(tmp_path):
     md_content = FRONT.format(pid="X 1", body="A firm shall file.")
     (tmp_path / "a.md").write_bytes(b"\xef\xbb\xbf" + md_content.encode("utf-8"))
