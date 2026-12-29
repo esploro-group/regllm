@@ -28,6 +28,9 @@ dependencies = [
 [project.optional-dependencies]
 llm = ["litellm>=1.40"]
 pydantic-evals = ["pydantic-evals>=2.84.0,<3; python_version >= '3.11'"]
+redact = [
+    "jpype1>=1.5",
+]
 
 [project.urls]
 Repository = "https://github.com/esploro-group/regllm"
