@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Added
 
+- `regllm eval --fail-under SCORE` exits 1 when the overall score is below SCORE, so CI can stop on a low score (#284).
 - Optional `integrations/carveout` converter: matching binary golden scenarios become deterministic, citation-pinned `compliance_check` eval records, with stale and non-binary scenarios reported and omitted. Includes offline validation against the bundled Rule 144 corpus; measures draft rulebook agreement, not legal correctness (#32).
 
 - With `--crosswalk`, two new templates turn validated crosswalk links into cross-jurisdiction records: `xj_compare` asks how two linked provisions compare on the crosswalk topic, and `xj_gap` asks whether the other jurisdiction has an equivalent for links marked `no-equivalent`. The reference quotes both provisions and reports only the link's own `relation` and `note`, never an inferred answer. Each record cites and hashes both provisions and sets a sorted `metadata["jurisdictions"]`; output follows the crosswalk file order, so the same input gives the same records. Both are in the default `--templates` list and produce nothing without a crosswalk (part of #63).

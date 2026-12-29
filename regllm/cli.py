@@ -462,6 +462,12 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="score a wrong or missing verdict in a compliance check as 0",
     )
+    ev.add_argument(
+        "--fail-under",
+        type=float,
+        metavar="SCORE",
+        help="exit 1 if the overall score is below SCORE",
+    )
     return parser
 
 
@@ -715,26 +721,35 @@ def _prediction_rows(path: Path):
 
 
 def _cmd_eval(args: argparse.Namespace) -> int:
+    threshold = args.fail_under
+    if threshold is not None and not 0 <= threshold <= 1:
+        raise ValueError(f"--fail-under must be a number from 0 to 1, got {threshold}")
     records = _load_records(args.records)
     if not args.predictions.is_file():
         raise RegllmError(f"predictions file not found: {args.predictions}")
     report = evaluate(records, _prediction_rows(args.predictions), verdict_gate=args.verdict_gate)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
-        return 0
+    else:
 
-    def fmt(v):
-        return "-" if v is None else f"{v:.3f}"
+        def fmt(v):
+            return "-" if v is None else f"{v:.3f}"
 
-    print(f"{'task':<18} {'n':>4} {'score':>7} {'citation':>9} {'grounding':>10} {'verdict':>8}")
-    rows = [*report.by_task.items(), ("all", report.overall)]
-    for task, m in rows:
         print(
-            f"{task:<18} {m['n']:>4} {fmt(m['score']):>7} {fmt(m['citation']):>9} "
-            f"{fmt(m['grounding']):>10} {fmt(m['verdict']):>8}"
+            f"{'task':<18} {'n':>4} {'score':>7} {'citation':>9} {'grounding':>10} {'verdict':>8}"
         )
-    if report.missing:
-        print(f"note: {report.missing} records in the scored split(s) have no prediction")
+        rows = [*report.by_task.items(), ("all", report.overall)]
+        for task, m in rows:
+            print(
+                f"{task:<18} {m['n']:>4} {fmt(m['score']):>7} {fmt(m['citation']):>9} "
+                f"{fmt(m['grounding']):>10} {fmt(m['verdict']):>8}"
+            )
+        if report.missing:
+            print(f"note: {report.missing} records in the scored split(s) have no prediction")
+    score = report.overall["score"]
+    if threshold is not None and score < threshold:
+        print(f"regllm: score {score} is below --fail-under {threshold}", file=sys.stderr)
+        return 1
     return 0
 
 

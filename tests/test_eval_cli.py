@@ -166,6 +166,59 @@ def test_eval_verdict_gate_flag(built, tmp_path, capsys):
     assert scores == [0.6, 0.0]
 
 
+@pytest.mark.parametrize("flags", [[], ["--json"]], ids=["table", "json"])
+def test_eval_fail_under(built, tmp_path, capsys, flags):
+    records = read_records(built / "records.jsonl")
+    record = next(r for r in records if r.task == "compliance_check")
+    preds = tmp_path / "preds.jsonl"
+    args = ["eval", str(preds), "--records", str(built), "--verdict-gate", *flags]
+    capsys.readouterr()
+
+    preds.write_text(json.dumps({"id": record.id, "answer": record.reference}), encoding="utf-8")
+    for threshold in ("0.9", "1"):
+        assert main([*args, "--fail-under", threshold]) == 0
+        assert not capsys.readouterr().err
+
+    preds.write_text(
+        json.dumps({"id": record.id, "answer": reverse_verdict(record.reference)}), encoding="utf-8"
+    )
+    assert main(args) == 0
+    default = capsys.readouterr()
+    assert not default.err
+    assert main([*args, "--fail-under", "0"]) == 0
+    assert capsys.readouterr() == default
+
+    assert main([*args, "--fail-under", "0.5"]) == 1
+    failed = capsys.readouterr()
+    assert failed.out == default.out
+    assert failed.err == "regllm: score 0.0 is below --fail-under 0.5\n"
+    if "--json" in flags:
+        assert json.loads(failed.out)["overall"]["score"] == 0.0
+
+
+@pytest.mark.parametrize("threshold", ["-0.1", "1.5", "nan", "inf", "-inf"])
+def test_eval_fail_under_invalid(built, tmp_path, capsys, threshold):
+    capsys.readouterr()
+    # Invalid thresholds fail before opening or scoring prediction data.
+    assert (
+        main(
+            [
+                "eval",
+                str(tmp_path / "missing.jsonl"),
+                "--records",
+                str(built),
+                f"--fail-under={threshold}",
+            ]
+        )
+        == 1
+    )
+    output = capsys.readouterr()
+    assert not output.out
+    assert (
+        f"regllm: error: --fail-under must be a number from 0 to 1, got {threshold}" in output.err
+    )
+
+
 def test_export_verdict_gate_flag(built, tmp_path, capsys):
     out = tmp_path / "grpo"
     args = ["export", str(built), "--verdict-gate"]

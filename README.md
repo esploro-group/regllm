@@ -263,6 +263,7 @@ Run every command from the repository root with `uv run`. `regllm <command>
 | `regllm stats OUT` | Count records by task, split, jurisdiction and redistribution position |
 | `regllm export OUT --to TARGET -o DIR` | Write the files for one service, with a `README.md` of next steps |
 | `regllm eval PREDICTIONS --records OUT` | Score a model's answers per task and overall |
+| `regllm eval PREDICTIONS --records OUT --fail-under SCORE` | Exit 1 when the overall score is below SCORE (0 to 1), after printing the report |
 
 ```bash
 regllm build examples/corpus -o out                        # records.jsonl + provisions.jsonl
