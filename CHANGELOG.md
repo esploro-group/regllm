@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Added
 
+- Add an optional local Regulus adapter for redacting internal memo titles and text before hashing (#57). The build command is unchanged.
 - `regllm eval --fail-under SCORE` exits 1 when the overall score is below SCORE, so CI can stop on a low score (#284).
 - Optional `integrations/carveout` converter: matching binary golden scenarios become deterministic, citation-pinned `compliance_check` eval records, with stale and non-binary scenarios reported and omitted. Includes offline validation against the bundled Rule 144 corpus; measures draft rulebook agreement, not legal correctness (#32).
 

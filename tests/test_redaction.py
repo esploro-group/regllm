@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from dataclasses import asdict
 from unittest.mock import Mock
@@ -33,6 +34,21 @@ def test_incomplete_configuration(key):
     options[key] = ""
     with pytest.raises(RedactionError, match="local policy"):
         local_redactor(**options)
+
+
+def test_empty_pattern_reports_specific_error(monkeypatch):
+    bridge = Mock()
+    bridge.isJVMStarted.return_value = False
+
+    def compile_rule(rule):
+        compiled = Mock()
+        compiled.matcher.return_value.find.return_value = re.search(rule, "") is not None
+        return compiled
+
+    bridge.JClass.return_value.compile.side_effect = compile_rule
+    monkeypatch.setitem(sys.modules, "jpype", bridge)
+    with pytest.raises(RedactionError, match=r"^Empty matches are not supported\.$"):
+        local_redactor(classpath=["local.jar"], version="test", names="a*", accounts="BRK")
 
 
 def test_failed_redaction_stops_without_echoing_input(monkeypatch):

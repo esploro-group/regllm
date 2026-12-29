@@ -62,6 +62,8 @@ def local_redactor(
                 raise RedactionError("Empty matches are not supported.")
             builder.pattern(label, compiled)
         engine = builder.build().redactor()
+    except RedactionError:
+        raise
     except Exception:
         raise RedactionError("Cannot load Regulus or its local policy.") from None
 

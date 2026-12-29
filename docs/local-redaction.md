@@ -1,5 +1,8 @@
 # Local Regulus adapter for internal memos
 
+> **Warning:** Pattern matching can miss sensitive text. A human must review
+> the output before it leaves the firm.
+
 This is the library part of #57. The ordinary build command does not invoke
 the adapter. Do not pass private material to the existing public source
 readers. The internal reader and its output schema are still under design
