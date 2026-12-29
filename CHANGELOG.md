@@ -27,7 +27,10 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- A record whose metadata.source_urls is not a string or a list of strings fails with a schema error instead of a traceback on export (#294).
+- A crosswalk that lists the same source and target pair twice is rejected, naming both lines (#298).
 - `regllm validate`, `stats`, `export`, `eval` and `build --records-from` name the file and line when a JSONL file is not valid UTF-8, instead of printing only the codec error (#292).
+- `regllm build DIR` names the provision file and the `text_ref` when the referenced text file is empty (#295).
 - An unquoted impossible date such as 2026-02-30 in a crosswalk or Markdown front matter gives an error naming the file, instead of a bare Python date message (#289).
 - The lexcore source names the file when a corpus file is not valid UTF-8, and rejects a row whose text is not a string, instead of a raw Python error (#288).
 - `regllm build` names the file when a local provision file is not valid UTF-8, instead of printing only the codec error (#286).

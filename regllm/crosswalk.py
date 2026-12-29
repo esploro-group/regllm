@@ -154,6 +154,7 @@ def _parse_raw_crosswalk(data: Any, *, path: Path | str | None) -> Crosswalk:
         raise SchemaError(f"{_loc(path, root_line)}: 'links' must be a non-empty list")
 
     links: list[CrosswalkLink] = []
+    seen_pairs: dict[tuple[str, str], int | None] = {}
     for idx, item in enumerate(raw_links, start=1):
         if not isinstance(item, Mapping):
             raise SchemaError(f"{_loc(path, root_line)}: links[{idx}] must be a mapping")
@@ -169,6 +170,14 @@ def _parse_raw_crosswalk(data: Any, *, path: Path | str | None) -> Crosswalk:
         note = _require_non_empty_str(item, "note", path=path, line=line)
         author_role = _require_non_empty_str(item, "author_role", path=path, line=line)
         reviewed = _parse_reviewed_date(item, path=path, line=line)
+        pair = (source_id, target_id)
+        if pair in seen_pairs:
+            raise SchemaError(
+                f"{_loc(path, line)}: duplicate crosswalk link for "
+                f"{source_id!r} -> {target_id!r}; first listed at "
+                f"{_loc(path, seen_pairs[pair])}"
+            )
+        seen_pairs[pair] = line
         source_hash = _parse_optional_hash(item, "source_hash", path=path, line=line)
         target_hash = _parse_optional_hash(item, "target_hash", path=path, line=line)
         links.append(

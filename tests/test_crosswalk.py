@@ -372,3 +372,44 @@ def test_validate_crosswalk_requires_provisions_and_warns_unhashed(
     assert rc == 0
     assert "WARN crosswalk" in captured.err
     assert "no hashes recorded, run build --crosswalk" in captured.err
+
+
+def _write_crosswalk(tmp_path: Path, links_yaml: str) -> Path:
+    path = tmp_path / "crosswalk.yaml"
+    path.write_text("topic: example\nlinks:\n" + links_yaml, encoding="utf-8")
+    return path
+
+
+def _link_yaml(source: str, target: str, relation: str) -> str:
+    return (
+        f"  - source_provision_id: {source}\n"
+        f"    target_provision_id: {target}\n"
+        f"    relation: {relation}\n"
+        "    note: A note.\n"
+        "    author_role: tester\n"
+        "    reviewed: 2026-12-20\n"
+    )
+
+
+def test_duplicate_ordered_pair_is_rejected(tmp_path: Path) -> None:
+    path = _write_crosswalk(
+        tmp_path,
+        _link_yaml("A 1", "B 1", "equivalent") + _link_yaml("A 1", "B 1", "stricter"),
+    )
+    with pytest.raises(SchemaError) as excinfo:
+        load_crosswalk(path)
+    message = str(excinfo.value)
+    assert "crosswalk.yaml:9" in message
+    assert "crosswalk.yaml:3" in message
+
+
+def test_opposite_direction_pair_still_loads(tmp_path: Path) -> None:
+    path = _write_crosswalk(
+        tmp_path,
+        _link_yaml("A 1", "B 1", "stricter") + _link_yaml("B 1", "A 1", "broader"),
+    )
+    cw = load_crosswalk(path)
+    assert [(link.source_provision_id, link.target_provision_id) for link in cw.links] == [
+        ("A 1", "B 1"),
+        ("B 1", "A 1"),
+    ]

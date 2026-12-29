@@ -443,3 +443,16 @@ def test_citation_jurisdictions_validation(provision, value):
     make_record(provision, metadata={"citation_jurisdictions": {"1 TEST 1.1": "UK"}}).validate()
     with pytest.raises(SchemaError, match="metadata.citation_jurisdictions must"):
         make_record(provision, metadata={"citation_jurisdictions": value}).validate()
+
+
+@pytest.mark.parametrize("value", [5, True, {"main": "x"}, ["x", 5]])
+def test_record_rejects_invalid_source_urls(provision, value):
+    record = make_record(provision, metadata={"source_urls": value})
+    with pytest.raises(SchemaError, match=r"metadata\.source_urls") as excinfo:
+        record.validate()
+    assert repr(record.id) in str(excinfo.value)
+
+
+@pytest.mark.parametrize("value", [None, "https://example.com/1", ["https://example.com/1", "x"]])
+def test_record_accepts_valid_source_urls(provision, value):
+    make_record(provision, metadata={"source_urls": value}).validate()

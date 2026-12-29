@@ -338,6 +338,19 @@ class Record:
                     f"{where}: metadata.citation_jurisdictions must name exactly the record's "
                     "citations"
                 )
+        if "source_urls" in self.metadata:
+            source_urls = self.metadata["source_urls"]
+            if not (
+                source_urls is None
+                or isinstance(source_urls, str)
+                or (
+                    isinstance(source_urls, list)
+                    and all(isinstance(url, str) for url in source_urls)
+                )
+            ):
+                raise SchemaError(
+                    f"{where}: metadata.source_urls must be a string, a list of strings, or null"
+                )
         missing = [c for c in self.citations if c not in self.provenance]
         if missing:
             raise SchemaError(f"{where}: no provenance hash for citation(s) {missing}")

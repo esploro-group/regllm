@@ -121,6 +121,8 @@ class LocalTextAdapter:
         if not provision.text and provision.text_ref:
             target = self._resolve_ref(provision.text_ref, path)
             provision.text = _read_utf8(target).strip()
+            if not provision.text:
+                raise SourceError(f"{path}: text_ref {provision.text_ref!r} is empty")
             referenced.add(target)
         return provision
 
