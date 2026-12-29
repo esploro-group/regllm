@@ -167,6 +167,33 @@ def test_checkout_root_is_accepted(tmp_path):
     assert set(by_id(tmp_path)) == set(by_id())
 
 
+@pytest.mark.parametrize("path", ["MANIFEST.json", "eurlex/32099R0001.jsonl"])
+def test_invalid_utf8_names_the_file(corpus, path):
+    (corpus / path).write_bytes(b"\xff")
+    with pytest.raises(SourceError, match="not valid UTF-8") as exc:
+        by_id(corpus)
+    assert path in str(exc.value)
+
+
+@pytest.mark.parametrize("text", [5, ["a"], False, 0])
+def test_non_string_text_names_the_row(corpus, text):
+    f = corpus / "eurlex" / "32099R0001.jsonl"
+    row = json.loads(f.read_text(encoding="utf-8"))
+    row["text"] = text
+    f.write_text("\n" + json.dumps(row) + "\n", encoding="utf-8")
+    with pytest.raises(
+        SourceError, match=r"eurlex/32099R0001\.jsonl:2: provision text must be a string"
+    ):
+        by_id(corpus)
+
+
+def test_missing_null_and_blank_text_are_skipped(corpus):
+    f = corpus / "eurlex" / "32099R0001.jsonl"
+    rows = [{}, {"text": None}, {"text": ""}, {"text": "   "}]
+    f.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    assert "eurlex:32099R0001[article-1]" not in by_id(corpus)
+
+
 def test_bad_manifest_and_paths(tmp_path, corpus):
     with pytest.raises(SourceError, match="no lexcore MANIFEST.json"):
         by_id(tmp_path / "missing")

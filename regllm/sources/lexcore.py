@@ -125,6 +125,8 @@ class LexcoreCorpusAdapter:
         where = root / MANIFEST_NAME
         try:
             manifest = json.loads(where.read_text(encoding="utf-8"))
+        except UnicodeDecodeError as exc:
+            raise SourceError(f"{where}: not valid UTF-8 text") from exc
         except json.JSONDecodeError as exc:
             raise SourceError(f"{where}: invalid JSON ({exc.msg})") from exc
         if not isinstance(manifest, dict) or manifest.get("schema") != MANIFEST_SCHEMA:
@@ -159,26 +161,31 @@ class LexcoreCorpusAdapter:
                 yield prov
 
     def _read_doc(self, file: Path, rel: str, entry: Mapping[str, Any]) -> Iterator[Provision]:
-        with file.open(encoding="utf-8") as fh:
-            for lineno, line in enumerate(fh, start=1):
-                if not line.strip():
-                    continue
-                where = f"{rel}:{lineno}"
-                try:
-                    row = json.loads(line)
-                except json.JSONDecodeError as exc:
-                    raise SourceError(f"{where}: invalid JSON ({exc.msg})") from exc
-                if not isinstance(row, dict):
-                    raise SourceError(f"{where}: each row must be a JSON object")
-                prov = self._map_row(row, entry, where)
-                if prov is not None:
-                    yield prov
+        try:
+            with file.open(encoding="utf-8") as fh:
+                for lineno, line in enumerate(fh, start=1):
+                    if not line.strip():
+                        continue
+                    where = f"{rel}:{lineno}"
+                    try:
+                        row = json.loads(line)
+                    except json.JSONDecodeError as exc:
+                        raise SourceError(f"{where}: invalid JSON ({exc.msg})") from exc
+                    if not isinstance(row, dict):
+                        raise SourceError(f"{where}: each row must be a JSON object")
+                    prov = self._map_row(row, entry, where)
+                    if prov is not None:
+                        yield prov
+        except UnicodeDecodeError as exc:
+            raise SourceError(f"{rel}: not valid UTF-8 text") from exc
 
     def _map_row(
         self, row: Mapping[str, Any], entry: Mapping[str, Any], where: str
     ) -> Provision | None:
-        text = row.get("text") or ""
-        if row.get("store_text") is False or not text.strip():
+        text = row.get("text")
+        if text is not None and not isinstance(text, str):
+            raise SourceError(f"{where}: provision text must be a string")
+        if row.get("store_text") is False or text is None or not text.strip():
             return None  # heading-only row, or text lexcore may not keep
         pid = row.get("id")
         if not isinstance(pid, str) or not pid:
