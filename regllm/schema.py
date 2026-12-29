@@ -418,8 +418,7 @@ def iter_jsonl(path: str | Path) -> Iterator[dict[str, Any]]:
                 bad = exc.object[exc.start] if exc.start < len(exc.object) else None
                 detail = f"byte 0x{bad:02x}" if bad is not None else exc.reason
                 raise SchemaError(
-                    f"{path}:{lineno}: not valid UTF-8 text ({detail}); "
-                    "save the file as UTF-8"
+                    f"{path}:{lineno}: not valid UTF-8 text ({detail}); save the file as UTF-8"
                 ) from exc
             if not line.strip():
                 continue
