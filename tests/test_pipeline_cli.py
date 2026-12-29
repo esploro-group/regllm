@@ -497,3 +497,26 @@ def test_build_never_overwrites_existing_citation_jurisdictions(pair_everything,
     records = build([_TwoJurisdictions()]).records
     (cross,) = [r for r in records if r.citations == list(own)]
     assert cross.metadata["citation_jurisdictions"] == own
+
+
+def test_cli_fetch_repeatable_articles_matches_comma_separated(tmp_path):
+    from pathlib import Path
+
+    fixture = Path(__file__).parent / "fixtures" / "sources" / "cellar_32022R2554.xhtml"
+    out_comma = tmp_path / "comma"
+    out_repeat = tmp_path / "repeat"
+    out_mixed = tmp_path / "mixed"
+    base = ["fetch", "--offline", "--source", "eurlex", "--celex", "DORA", "--path", str(fixture)]
+
+    assert main([*base, "--articles", "6,7", "-o", str(out_comma)]) == 0
+    assert main([*base, "--articles", "6", "--articles", "7", "-o", str(out_repeat)]) == 0
+    assert main([*base, "--articles", "6,6", "--articles", "7", "-o", str(out_mixed)]) == 0
+
+    comma_ids = [p.provision_id for p in read_provisions(out_comma / "eurlex.jsonl")]
+    repeat_ids = [p.provision_id for p in read_provisions(out_repeat / "eurlex.jsonl")]
+    mixed_ids = [p.provision_id for p in read_provisions(out_mixed / "eurlex.jsonl")]
+
+    assert repeat_ids == comma_ids
+    assert mixed_ids == comma_ids
+    assert any("Article 6" in pid for pid in repeat_ids)
+    assert any("Article 7" in pid for pid in repeat_ids)
