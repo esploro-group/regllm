@@ -362,6 +362,15 @@ def test_utf8_bom_files_still_load(tmp_path):
     assert provs["X 2"].text == "A firm must report."
 
 
+def test_file_as_source_names_the_containing_directory_requirement(tmp_path):
+    path = tmp_path / "rule.md"
+    path.touch()
+    with pytest.raises(SourceError, match="is a file") as exc:
+        list(LocalTextAdapter(path).provisions())
+    assert str(path) in str(exc.value)
+    assert "directory" in str(exc.value)
+
+
 def test_missing_directory(tmp_path):
     with pytest.raises(SourceError, match="not found"):
         list(LocalTextAdapter(tmp_path / "nope").provisions())

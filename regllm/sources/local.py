@@ -60,6 +60,8 @@ class LocalTextAdapter:
         self.exclude = tuple(Path(path).resolve() for path in exclude)
 
     def provisions(self) -> Iterator[Provision]:
+        if self.root.is_file():
+            raise SourceError(f"source path is a file: {self.root}; pass its containing directory")
         if not self.root.is_dir():
             raise SourceError(f"source directory not found: {self.root}")
         files = []
