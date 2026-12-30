@@ -405,6 +405,16 @@ def test_mlflow(records, tmp_path):
         export(records, "mlflow", tmp_path / "t", split="train")
 
 
+def test_serum_battery_needs_eval_records(records, tmp_path):
+    with pytest.raises(ExportError, match="evaluation data only"):
+        export(records, "serum-battery", tmp_path / "t", split="train")
+    train_only = [dataclasses.replace(r, split="train") for r in records]
+    with pytest.raises(ExportError, match="evaluation data only"):
+        export(train_only, "serum-battery", tmp_path / "t2", split="all")
+    out, _ = run(records, "serum-battery", tmp_path)
+    assert json.loads((out / "battery.json").read_text())["probes"]
+
+
 def test_pydantic_evals(records, tmp_path):
     out, _ = run(records, "pydantic-evals", tmp_path)
     dataset = json.loads((out / "eval_dataset.json").read_text(encoding="utf-8"))

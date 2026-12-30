@@ -29,6 +29,7 @@ All notable changes to this project are recorded here.
 - Demo 5 traces a scored answer to its fictional source provision and checks the provenance hash offline (#239).
 
 ### Fixed
+- export --to serum-battery says it needs eval records when there are none, as mlflow and pydantic-evals do (#331).
 - `--source br-bcb` treats a blank or separator-only `--act` like a missing one, with the same actionable error (#339).
 - br-bcb, india-code and jp-egov read saved JSON responses (`--path`) that start with a UTF-8 BOM, and name the file when one is not valid UTF-8 (#336).
 
