@@ -60,6 +60,24 @@ def test_splits_hold_out_whole_provisions(examples_dir):
     assert not train & evals
 
 
+def test_cli_build_xj_templates_without_crosswalk_names_flag(examples_dir, tmp_path, capsys):
+    for templates in ("xj_compare", "xj_compare,xj_gap"):
+        out = tmp_path / templates.replace(",", "-")
+        code = main(["build", str(examples_dir), "--templates", templates, "-o", str(out)])
+        assert code == 1
+        err = capsys.readouterr().err
+        assert "--crosswalk" in err
+        assert "full sentences" not in err
+
+
+def test_cli_build_xj_with_other_template_needs_no_crosswalk(examples_dir, tmp_path):
+    out = tmp_path / "out"
+    code = main(
+        ["build", str(examples_dir), "--templates", "requirement_qa,xj_compare", "-o", str(out)]
+    )
+    assert code == 0
+
+
 def test_assign_splits_rejects_bad_fraction(examples_dir):
     with pytest.raises(ValueError):
         assign_splits([], 1.5)
