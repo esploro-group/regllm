@@ -35,7 +35,15 @@ from urllib.parse import quote, urlencode
 
 from regllm.errors import SourceError
 from regllm.schema import Provision
-from regllm.sources._util import Clock, clean, html_to_text, iso_date, user_files, utc_now
+from regllm.sources._util import (
+    Clock,
+    clean,
+    html_to_text,
+    iso_date,
+    read_json_file,
+    user_files,
+    utc_now,
+)
 from regllm.sources.documents import DocumentSource
 from regllm.sources.http import HttpClient
 
@@ -164,10 +172,7 @@ class IndiaCodeAdapter:
         retrieved = None
         if self.path is not None:
             for file in user_files(self.path, (".json",)):
-                try:
-                    data = json.loads(file.read_text(encoding="utf-8"))
-                except json.JSONDecodeError as exc:
-                    raise SourceError(f"{file}: invalid JSON ({exc.msg})") from exc
+                data = read_json_file(file)
                 items.extend(search_items(data, str(file))[0])
         else:
             client = self.client or HttpClient(min_interval=MIN_INTERVAL)

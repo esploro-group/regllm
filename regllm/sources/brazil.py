@@ -48,6 +48,7 @@ from regllm.sources._util import (
     html_to_text,
     iso_date,
     nfc,
+    read_json_file,
     read_user_text,
     user_files,
     utc_now,
@@ -443,10 +444,7 @@ class BcbAdapter:
         provs: list[Provision] = []
         if self.path is not None:
             for file in user_files(self.path, (".json",)):
-                try:
-                    data = json.loads(file.read_text(encoding="utf-8"))
-                except json.JSONDecodeError as exc:
-                    raise SourceError(f"{file}: invalid JSON ({exc.msg})") from exc
+                data = read_json_file(file)
                 provs.extend(parse_bcb_response(data, str(file)))
         else:
             client = self.client or HttpClient(min_interval=BCB_MIN_INTERVAL)

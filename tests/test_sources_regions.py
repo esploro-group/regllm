@@ -23,6 +23,39 @@ from tests.fakes import FakeFetch, FakeTime, client, fixed_clock
 CLOCK = fixed_clock(2026, 12, 20, 12, 0)
 
 
+@pytest.mark.parametrize(
+    "source,fixture",
+    [
+        ("jp-egov", "egov_323AC0000000025.json"),
+        ("br-bcb", "bcb_resolucao_bcb_1.json"),
+    ],
+)
+def test_saved_json_with_bom_matches_plain_utf8(source, fixture, fixtures_dir, tmp_path):
+    path = tmp_path / "saved.json"
+    text = (fixtures_dir / fixture).read_text(encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
+    expected = list(adapter(source, path=path).provisions())
+    path.write_text(text, encoding="utf-8-sig")
+    assert list(adapter(source, path=path).provisions()) == expected
+
+
+@pytest.mark.parametrize("source", ["jp-egov", "br-bcb", "india-code"])
+@pytest.mark.parametrize(
+    "content,message",
+    [
+        (b"\xff\xfe{}", "not valid UTF-8 text (byte 0xff at position 0); save the file as UTF-8"),
+        (b"{broken", "invalid JSON"),
+    ],
+)
+def test_saved_json_decode_errors_name_the_file(source, content, message, tmp_path):
+    path = tmp_path / "bad.json"
+    path.write_bytes(content)
+    with pytest.raises(SourceError) as error:
+        list(adapter(source, path=path).provisions())
+    assert str(path) in str(error.value)
+    assert message in str(error.value)
+
+
 def write(directory, name, text, encoding="utf-8"):
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / name

@@ -29,6 +29,7 @@ All notable changes to this project are recorded here.
 - Demo 5 traces a scored answer to its fictional source provision and checks the provenance hash offline (#239).
 
 ### Fixed
+- br-bcb, india-code and jp-egov read saved JSON responses (`--path`) that start with a UTF-8 BOM, and name the file when one is not valid UTF-8 (#336).
 
 - File sources (and fetched-page sources reading `--path`) refuse more than one `--url` instead of silently keeping the first (#335).
 

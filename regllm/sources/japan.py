@@ -38,7 +38,7 @@ from urllib.parse import quote, urlencode
 
 from regllm.errors import SourceError
 from regllm.schema import Provision
-from regllm.sources._util import Clock, clean, iso_date, nfc, user_files, utc_now
+from regllm.sources._util import Clock, clean, iso_date, nfc, read_json_file, user_files, utc_now
 from regllm.sources.documents import DocumentSource
 from regllm.sources.http import HttpClient
 
@@ -282,10 +282,7 @@ class EgovAdapter:
         if self.path is not None:
             provs: list[Provision] = []
             for file in user_files(self.path, (".json",)):
-                try:
-                    data = json.loads(file.read_text(encoding="utf-8"))
-                except json.JSONDecodeError as exc:
-                    raise SourceError(f"{file}: invalid JSON ({exc.msg})") from exc
+                data = read_json_file(file)
                 provs.extend(parse_law_data(data, articles=self.articles))
         else:
             law_id = self.law_id()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -9,10 +10,27 @@ from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
 from regllm.errors import SourceError
 
 Clock = Callable[[], datetime]
+
+
+def read_json_file(path: Path) -> Any:
+    """Read a saved UTF-8 JSON response, accepting a byte order mark."""
+    try:
+        text = path.read_bytes().decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        detail = f"byte 0x{exc.object[exc.start]:02x} at position {exc.start}"
+        raise SourceError(
+            f"{path}: not valid UTF-8 text ({detail}); save the file as UTF-8"
+        ) from exc
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SourceError(f"{path}: invalid JSON ({exc.msg})") from exc
+
 
 _WS = re.compile(r"[ \t\r\f\v\u00a0\u2002-\u200a]+")
 _DOCTYPE = re.compile(rb"<!DOCTYPE[^>\[]*(\[[^\]]*\])?\s*>", re.IGNORECASE)
