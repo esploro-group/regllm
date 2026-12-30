@@ -30,6 +30,7 @@ All notable changes to this project are recorded here.
 - Demo 5 traces a scored answer to its fictional source provision and checks the provenance hash offline (#239).
 
 ### Fixed
+- `export --to serum-battery` says it needs eval records when there are none, as mlflow and pydantic-evals do (#331).
 - The `grounded` check no longer reports a share that rounds to the threshold, such as "only 60% ... (need 60%)" (#354).
 - `regllm validate --crosswalk` accepts a build output folder, like `--provisions`, and a missing crosswalk is reported before any record is checked (#356).
 - `regllm build` without `--crosswalk` removes a `crosswalk.json` left by an earlier build in the same folder, so `regllm validate` no longer checks it (#341).

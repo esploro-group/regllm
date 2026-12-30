@@ -412,6 +412,11 @@ def test_mlflow(records, tmp_path):
         assert {"reference", "citations", "task"} <= set(row["expectations"])
     with pytest.raises(ExportError, match="eval records"):
         export(records, "mlflow", tmp_path / "t", split="train")
+    with pytest.raises(ExportError, match="evaluation data only"):
+        export(records, "serum-battery", tmp_path / "t", split="train")
+    train_records = [dataclasses.replace(record, split="train") for record in records]
+    with pytest.raises(ExportError, match="evaluation data only"):
+        export(train_records, "serum-battery", tmp_path / "t", split="all")
 
 
 def test_pydantic_evals(records, tmp_path):

@@ -2,12 +2,16 @@
 
 import json
 
-from regllm.export.base import ExportContext, Target, flat_prompt, require_rows
+from regllm.export.base import ExportContext, ExportError, Target, flat_prompt
 
 
 def write_battery(ctx: ExportContext) -> None:
     records = ctx.records_for("eval")
-    require_rows(ctx, "serum-battery", len(records))
+    if not records:
+        raise ExportError(
+            "serum-battery exports evaluation data only: it needs eval records "
+            "(use --split eval or --split all)"
+        )
     probes = []
     for index, record in enumerate(records):
         probes.append(
