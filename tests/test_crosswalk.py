@@ -168,6 +168,42 @@ def test_load_crosswalk_json(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("field", "value", "error"),
+    [
+        ("note", "", "'note' must be a non-empty string"),
+        ("relation", "unknown", "invalid relation"),
+        ("reviewed", "not-a-date", "'reviewed' must be an ISO 8601 date"),
+        ("source_hash", "", "'source_hash' must be a non-empty string"),
+        ("typo", "x", "unknown key 'typo'"),
+    ],
+)
+def test_json_crosswalk_error_names_link(
+    tmp_path: Path, field: str, value: str, error: str
+) -> None:
+    path = tmp_path / "cw.json"
+    links = [_link("A", "B").to_dict(), _link("A", "C").to_dict()]
+    links[1][field] = value
+    path.write_text(json.dumps({"topic": "test", "links": links}), encoding="utf-8")
+
+    with pytest.raises(SchemaError) as exc_info:
+        load_crosswalk(path)
+    assert str(exc_info.value).startswith(f"{path}: links[2]: {error}")
+
+
+def test_json_crosswalk_duplicate_names_both_links(tmp_path: Path) -> None:
+    path = tmp_path / "cw.json"
+    link = _link("A", "B").to_dict()
+    path.write_text(json.dumps({"topic": "test", "links": [link, link]}), encoding="utf-8")
+
+    with pytest.raises(SchemaError) as exc_info:
+        load_crosswalk(path)
+    assert str(exc_info.value) == (
+        f"{path}: links[2]: duplicate crosswalk link for 'A' -> 'B'; "
+        f"first listed at {path}: links[1]"
+    )
+
+
+@pytest.mark.parametrize(
     ("content", "match"),
     [
         ("topic: ''\nlinks: []\n", "topic"),

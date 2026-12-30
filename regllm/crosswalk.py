@@ -96,99 +96,85 @@ def _loc(path: Path | str | None, line: int | None = None) -> str:
     return f"{path}:{line}" if line is not None else str(path)
 
 
-def _require_non_empty_str(
-    mapping: Mapping[str, Any],
-    key: str,
-    *,
-    path: Path | str | None,
-    line: int | None,
-) -> str:
+def _require_non_empty_str(mapping: Mapping[str, Any], key: str, *, loc: str) -> str:
     val = mapping.get(key)
     if not isinstance(val, str) or not val.strip():
-        raise SchemaError(f"{_loc(path, line)}: {key!r} must be a non-empty string")
+        raise SchemaError(f"{loc}: {key!r} must be a non-empty string")
     return val.strip()
 
 
-def _parse_reviewed_date(
-    mapping: Mapping[str, Any],
-    *,
-    path: Path | str | None,
-    line: int | None,
-) -> str:
+def _parse_reviewed_date(mapping: Mapping[str, Any], *, loc: str) -> str:
     val = mapping.get("reviewed")
     # PyYAML SafeLoader parses unquoted YYYY-MM-DD as datetime.date (not datetime.datetime).
     if isinstance(val, datetime.date) and not isinstance(val, datetime.datetime):
         return val.isoformat()
     if not isinstance(val, str) or not val.strip():
-        raise SchemaError(f"{_loc(path, line)}: 'reviewed' must be an ISO 8601 date (YYYY-MM-DD)")
+        raise SchemaError(f"{loc}: 'reviewed' must be an ISO 8601 date (YYYY-MM-DD)")
     raw = val.strip()
     try:
         datetime.date.fromisoformat(raw)
     except ValueError as exc:
         raise SchemaError(
-            f"{_loc(path, line)}: 'reviewed' must be an ISO 8601 date (YYYY-MM-DD), got {raw!r}"
+            f"{loc}: 'reviewed' must be an ISO 8601 date (YYYY-MM-DD), got {raw!r}"
         ) from exc
     return raw
 
 
-def _parse_optional_hash(
-    mapping: Mapping[str, Any],
-    key: str,
-    *,
-    path: Path | str | None,
-    line: int | None,
-) -> str | None:
+def _parse_optional_hash(mapping: Mapping[str, Any], key: str, *, loc: str) -> str | None:
     if key not in mapping or mapping[key] is None:
         return None
     val = mapping[key]
     if not isinstance(val, str) or not val.strip():
-        raise SchemaError(f"{_loc(path, line)}: {key!r} must be a non-empty string when set")
+        raise SchemaError(f"{loc}: {key!r} must be a non-empty string when set")
     return val.strip()
 
 
 def _parse_raw_crosswalk(data: Any, *, path: Path | str | None) -> Crosswalk:
     if not isinstance(data, Mapping):
         raise SchemaError(f"{_loc(path)}: crosswalk root must be a mapping")
-    root_line = data.get(_LINE_KEY)
+    root_loc = _loc(path, data.get(_LINE_KEY))
     for key in data:
         if key not in {"topic", "links", _LINE_KEY}:
-            raise SchemaError(f"{_loc(path, root_line)}: unknown crosswalk key {key!r}")
-    topic = _require_non_empty_str(data, "topic", path=path, line=root_line)
+            raise SchemaError(f"{root_loc}: unknown crosswalk key {key!r}")
+    topic = _require_non_empty_str(data, "topic", loc=root_loc)
 
     raw_links = data.get("links")
     if not isinstance(raw_links, list) or not raw_links:
-        raise SchemaError(f"{_loc(path, root_line)}: 'links' must be a non-empty list")
+        raise SchemaError(f"{root_loc}: 'links' must be a non-empty list")
 
     links: list[CrosswalkLink] = []
-    seen_pairs: dict[tuple[str, str], int | None] = {}
+    seen_pairs: dict[tuple[str, str], str] = {}
     for idx, item in enumerate(raw_links, start=1):
         if not isinstance(item, Mapping):
-            raise SchemaError(f"{_loc(path, root_line)}: links[{idx}] must be a mapping")
+            raise SchemaError(f"{root_loc}: links[{idx}] must be a mapping")
         line = item.get(_LINE_KEY)
+        loc = _loc(path, line)
+        if line is None:
+            loc += f": links[{idx}]"
         for key in item:
             if key != _LINE_KEY and key not in _LINK_KEYS:
-                raise SchemaError(f"{_loc(path, line)}: unknown key {key!r} in links[{idx}]")
-        source_id = _require_non_empty_str(item, "source_provision_id", path=path, line=line)
-        target_id = _require_non_empty_str(item, "target_provision_id", path=path, line=line)
-        relation = _require_non_empty_str(item, "relation", path=path, line=line)
+                suffix = f" in links[{idx}]" if line is not None else ""
+                raise SchemaError(f"{loc}: unknown key {key!r}{suffix}")
+        source_id = _require_non_empty_str(item, "source_provision_id", loc=loc)
+        target_id = _require_non_empty_str(item, "target_provision_id", loc=loc)
+        relation = _require_non_empty_str(item, "relation", loc=loc)
         if relation not in ALLOWED_RELATIONS:
             raise SchemaError(
-                f"{_loc(path, line)}: invalid relation {relation!r}; "
+                f"{loc}: invalid relation {relation!r}; "
                 f"expected one of {', '.join(ALLOWED_RELATIONS)}"
             )
-        note = _require_non_empty_str(item, "note", path=path, line=line)
-        author_role = _require_non_empty_str(item, "author_role", path=path, line=line)
-        reviewed = _parse_reviewed_date(item, path=path, line=line)
+        note = _require_non_empty_str(item, "note", loc=loc)
+        author_role = _require_non_empty_str(item, "author_role", loc=loc)
+        reviewed = _parse_reviewed_date(item, loc=loc)
         pair = (source_id, target_id)
         if pair in seen_pairs:
             raise SchemaError(
-                f"{_loc(path, line)}: duplicate crosswalk link for "
-                f"{source_id!r} -> {target_id!r}; first listed at "
-                f"{_loc(path, seen_pairs[pair])}"
+                f"{loc}: duplicate crosswalk link for {source_id!r} -> {target_id!r}; "
+                f"first listed at {seen_pairs[pair]}"
             )
-        seen_pairs[pair] = line
-        source_hash = _parse_optional_hash(item, "source_hash", path=path, line=line)
-        target_hash = _parse_optional_hash(item, "target_hash", path=path, line=line)
+        seen_pairs[pair] = loc
+        source_hash = _parse_optional_hash(item, "source_hash", loc=loc)
+        target_hash = _parse_optional_hash(item, "target_hash", loc=loc)
         links.append(
             CrosswalkLink(
                 source_provision_id=source_id,

@@ -31,6 +31,7 @@ All notable changes to this project are recorded here.
 ### Fixed
 
 - Errors in a `.jsonl` provision file read by `regllm build` name the file and line number (#139).
+- Errors in a JSON crosswalk file name the link (links[N]) they are about (#329).
 - Offline eCFR reads report every `--select` with no matching section in the saved files (#314).
 - `validate` says when it skips the crosswalk check because there are no provisions (#316).
 - `regllm build` rejects source options given without `--source` instead of ignoring them (#315).
