@@ -200,7 +200,11 @@ def test_gym_row_fields_are_declared_by_task_data(records_dir, script):
     plain = next(r for r in records if len(r.citations) == 2)
     labelled = replace(
         compliance,
-        metadata=dict(compliance.metadata, labels=["approve", "escalate"], expected_label="escalate"),
+        metadata={
+            **compliance.metadata,
+            "labels": ["approve", "escalate"],
+            "expected_label": "escalate",
+        },
     )
     cross_jurisdiction = replace(
         plain,
@@ -208,7 +212,8 @@ def test_gym_row_fields_are_declared_by_task_data(records_dir, script):
     )
 
     for row in (install.gym_row(labelled), install.gym_row(cross_jurisdiction)):
-        assert set(row) - {"responses_create_params", "agent_ref"} <= set(schema.TaskData.model_fields)
+        fields = set(row) - {"responses_create_params", "agent_ref"}
+        assert fields <= set(schema.TaskData.model_fields)
 
 
 def test_install_reports_missing_records(tmp_path, capsys, script):
