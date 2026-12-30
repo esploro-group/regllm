@@ -203,6 +203,9 @@ def _frl(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
     return australia.FrlAdapter(select, date=o.date, client=client, clock=clock)
 
 
+#: Network sources that read no saved files, so --offline must say to fetch elsewhere.
+NETWORK_NO_SAVED_FILES = ("au-frl",)
+
 #: Sources whose law text the user may mark ``ships`` with --law-text-ships.
 LAW_TEXT_SHIPS = ("uae-federal", "ksa-boe")
 
@@ -403,6 +406,12 @@ def create_adapter(
         if name in SOURCES and getattr(options, attr) and name not in sources:
             raise SourceError(f"{flag} applies only to {' and '.join(sources)}, not {name}")
     if options.offline and spec.network and not options.path:
+        if name in NETWORK_NO_SAVED_FILES:
+            raise SourceError(
+                f"--offline: --source {name} fetches over the network and does not read saved "
+                f"files; run 'regllm fetch --source {name}' on a machine with network access "
+                "and give its output folder to 'regllm build'"
+            )
         raise SourceError(
             f"--offline: --source {name} would fetch over the network; pass --path with "
             "files you saved earlier (or a 'regllm fetch' JSONL directory to 'regllm build')"

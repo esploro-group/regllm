@@ -336,6 +336,7 @@ def test_redirect_to_assets_and_other_hosts_are_refused():
         ({"select": ["C2004A00818"], "date": "01/01/2020"}, "YYYY-MM-DD"),
         ({"select": ["C2004A00818"], "date": "2020-02-30"}, "YYYY-MM-DD"),
         ({"select": ["C2004A00818"], "path": "ca.epub"}, "does not read saved files"),
+        ({"select": ["C2004A00818"], "offline": True}, "regllm fetch"),
     ],
 )
 def test_bad_options(options, message):
@@ -357,3 +358,13 @@ def test_cli_fetch_build_stats(tmp_path, monkeypatch, capsys):
     stats = json.loads(capsys.readouterr().out)
     assert stats["records"] > 0
     assert stats["by_position"] == {"ships": stats["records"]}
+
+
+def test_offline_message_does_not_suggest_path():
+    with pytest.raises(SourceError, match="not read saved files") as excinfo:
+        create_adapter(
+            "au-frl",
+            SourceOptions(select=["C2004A00818"], offline=True),
+            client=client(FakeFetch()),
+        )
+    assert "pass --path" not in str(excinfo.value)

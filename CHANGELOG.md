@@ -269,5 +269,6 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- --source au-frl --offline no longer tells you to pass --path, which au-frl does not read; it says to fetch elsewhere and build from that folder (#328).
 - Local sources skip files inside hidden folders (such as
   `.ipynb_checkpoints`) and README files in any letter case (#9).
