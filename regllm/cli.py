@@ -701,11 +701,12 @@ def _load_records(path: Path) -> list[Record]:
 def _cmd_export(args: argparse.Namespace) -> int:
     _check_out_dir(args.out)
 
-    if args.out.resolve() == _records_path(args.records).resolve().parent:
+    records_path = _records_path(args.records).resolve()
+    if records_path.is_relative_to(args.out.resolve()):
         raise RegllmError(
-            f"-o {args.out} is the folder that holds the records file; "
+            f"-o {args.out} is a folder that holds the records file {records_path}; "
             "export into a separate folder, "
-            f"for example -o {args.out / 'export' / args.to}"
+            f"for example -o {records_path.parent / 'export' / args.to}"
         )
 
     records = _load_records(args.records)

@@ -422,6 +422,35 @@ def test_cli_export_rejects_records_directory(
     assert {path.name: path.read_bytes() for path in out.iterdir()} == original_files
 
 
+@pytest.mark.parametrize("use_directory", [True, False])
+def test_cli_export_rejects_parent_of_records_directory(
+    examples_dir, tmp_path, capsys, use_directory
+):
+    built = tmp_path / "build"
+    assert main(["build", str(examples_dir), "-o", str(built)]) == 0
+    records = built if use_directory else built / "records.jsonl"
+    parent = tmp_path
+    before = {path.name: path.read_bytes() for path in parent.iterdir() if path.is_file()}
+    capsys.readouterr()
+
+    assert main(["export", str(records), "--to", "trl-sft", "-o", str(parent)]) == 1
+
+    err = capsys.readouterr().err
+    assert "folder that holds the records file" in err
+    assert not (parent / "train.jsonl").exists()
+    assert {path.name: path.read_bytes() for path in parent.iterdir() if path.is_file()} == before
+
+
+def test_cli_export_allows_subdirectory_of_records_directory(examples_dir, tmp_path):
+    built = tmp_path / "build"
+    assert main(["build", str(examples_dir), "-o", str(built)]) == 0
+
+    out = built / "export" / "trl-sft"
+
+    assert main(["export", str(built), "--to", "trl-sft", "-o", str(out)]) == 0
+    assert (out / "train.jsonl").is_file()
+
+
 @pytest.mark.parametrize("use_subdirectory", [True, False])
 def test_cli_export_allows_separate_directory(examples_dir, tmp_path, use_subdirectory):
     built = tmp_path / "build"
