@@ -154,6 +154,24 @@ def test_egov_ambiguous_title_and_offline_path(fixtures_dir):
 # ---------------------------------------------------------------------- BCB
 
 
+@pytest.mark.parametrize("act", [None, "", " ", ";", " ; ", ";;", " ; ; "])
+def test_bcb_empty_act_requests_the_act_before_fetching(act):
+    with pytest.raises(SourceError, match="--source br-bcb needs --act"):
+        adapter("br-bcb", act=act)
+
+
+@pytest.mark.parametrize("act", [" ", ";", " ; "])
+def test_bcb_empty_act_is_allowed_with_saved_responses(act, fixtures_dir):
+    path = fixtures_dir / "bcb_resolucao_bcb_1.json"
+    assert list(adapter("br-bcb", act=act, path=path).provisions()) == list(
+        adapter("br-bcb", path=path).provisions()
+    )
+
+
+def test_bcb_valid_act_ignores_empty_separators():
+    assert adapter("br-bcb", act=" ; Resolução BCB 1 ; ; ").acts == [("Resolução BCB", "1")]
+
+
 def test_bcb_parses_normativo(fixtures_dir):
     body = (fixtures_dir / "bcb_resolucao_bcb_1.json").read_bytes()
     fetch = FakeFetch(

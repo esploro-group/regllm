@@ -29,6 +29,7 @@ All notable changes to this project are recorded here.
 - Demo 5 traces a scored answer to its fictional source provision and checks the provenance hash offline (#239).
 
 ### Fixed
+- `--source br-bcb` treats a blank or separator-only `--act` like a missing one, with the same actionable error (#339).
 - br-bcb, india-code and jp-egov read saved JSON responses (`--path`) that start with a UTF-8 BOM, and name the file when one is not valid UTF-8 (#336).
 
 - File sources (and fetched-page sources reading `--path`) refuse more than one `--url` instead of silently keeping the first (#335).

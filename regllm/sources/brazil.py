@@ -424,12 +424,12 @@ class BcbAdapter:
         client: HttpClient | None = None,
         clock: Clock = utc_now,
     ) -> None:
-        if not path and not act:
+        self.acts = [parse_bcb_act(a) for a in (act or "").split(";") if a.strip()]
+        if not path and not self.acts:
             raise SourceError(
                 "--source br-bcb needs --act, e.g. 'Resolução BCB 1' or 'Resolução CMN 4893' "
                 "(several separated by ';'), or --path with saved responses"
             )
-        self.acts = [parse_bcb_act(a) for a in (act or "").split(";") if a.strip()]
         self.path = Path(path) if path else None
         if client is not None:
             client.min_interval = max(client.min_interval, BCB_MIN_INTERVAL)
