@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Added
 
+- Design note [How internal documents fit into regllm](docs/internal-documents.md), proposed for review before any code: the `Interpretation` row, the `internal-only` position, hashing for staleness, `schema_version` 2 for internal records, and what is out of scope (#49).
 - [Write your own provision files](docs/your-own-files.md) with a tested template for sources regllm reads from your own copies (#27).
 - Document external call-transcript compliance checks and add three synthetic Voicegate-style fixtures with offline build and grounding tests (#323).
 - Add an optional local Regulus adapter for redacting internal memo titles and text before hashing (#57). The build command is unchanged.
