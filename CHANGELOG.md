@@ -29,6 +29,7 @@ All notable changes to this project are recorded here.
 - Demo 5 traces a scored answer to its fictional source provision and checks the provenance hash offline (#239).
 
 ### Fixed
+- `regllm build` without `--crosswalk` removes a `crosswalk.json` left by an earlier build in the same folder, so `regllm validate` no longer checks it (#341).
 - `--source br-bcb` treats a blank or separator-only `--act` like a missing one, with the same actionable error (#339).
 - br-bcb, india-code and jp-egov read saved JSON responses (`--path`) that start with a UTF-8 BOM, and name the file when one is not valid UTF-8 (#336).
 

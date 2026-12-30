@@ -348,6 +348,34 @@ def test_cli_build_and_validate_detects_stale_provision(
     assert "UK FCA COBS 1.1.1" in captured.err
 
 
+def test_cli_build_without_crosswalk_removes_stale_crosswalk(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    corpus_dir = _copy_us_and_uk_corpus(tmp_path)
+    out_dir = tmp_path / "out"
+
+    rc = main(
+        [
+            "build",
+            str(corpus_dir),
+            "--crosswalk",
+            str(FIXTURE_CROSSWALK),
+            "-o",
+            str(out_dir),
+        ]
+    )
+    assert rc == 0
+    assert (out_dir / "crosswalk.json").is_file()
+
+    rc = main(["build", str(EXAMPLES_CORPUS), "-o", str(out_dir)])
+    assert rc == 0
+    assert not (out_dir / "crosswalk.json").exists()
+
+    capsys.readouterr()
+    assert main(["validate", str(out_dir)]) == 0
+    assert "crosswalk" not in capsys.readouterr().out
+
+
 def test_build_rejects_stale_handwritten_hash(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

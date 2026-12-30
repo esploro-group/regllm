@@ -601,8 +601,11 @@ def build(
         out = Path(out_dir)
         write_jsonl(out / PROVISIONS_FILE, provisions)
         write_jsonl(out / RECORDS_FILE, report.passed)
+        crosswalk_path = out / CROSSWALK_FILE
         if crosswalk is not None:
-            write_crosswalk(out / CROSSWALK_FILE, crosswalk)
+            write_crosswalk(crosswalk_path, crosswalk)
+        elif crosswalk_path.exists():
+            crosswalk_path.unlink()
         rejected = [
             {
                 "record": r.to_dict(),
