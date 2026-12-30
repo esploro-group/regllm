@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<act id="act-2013-069">
+  <cover>
+    <title>Financial Markets Conduct Act 2013</title>
+  </cover>
+  <body>
+    <part id="pt-2">
+      <heading>Fair dealing</heading>
+      <prov id="s-22">
+        <label>22</label>
+        <heading>False or misleading representations</heading>
+        <prov.body>
+          <subprov><label>1</label><para><text>A person must not make a false or misleading representation in trade.</text></para></subprov>
+        </prov.body>
+      </prov>
+      <prov id="s-23" status="repealed">
+        <label>23</label>
+        <heading>Repealed provision</heading>
+        <prov.body><para><text>Repealed.</text></para></prov.body>
+      </prov>
+    </part>
+  </body>
+</act>

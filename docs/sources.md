@@ -30,6 +30,7 @@ use a different `-o` folder to keep both.
 | `jp-fsa` | FSA notices and supervisory guidelines, from your files | `ships`: art. 13 and the FSA's PDL 1.0-based terms | 出典：金融庁ウェブサイト（{url}）を加工して作成 | No network access |
 | `jp-jlt` | Japanese Law Translation (English), from your files | `user-files`, labelled unofficial translation | Source: Japanese Law Translation Database System (Ministry of Justice), {url}, PDL1.0 (edited). Unofficial translation: ... | No network access (the site needs an interactive session) |
 | `au-frl` | Australian Commonwealth Acts, and instruments drafted in numbered sections, on the Federal Register of Legislation | `ships`: CC BY 4.0 | Based on content from the Federal Register of Legislation at {download date}. For the latest information on Australian Government law please go to https://www.legislation.gov.au. Licensed under CC BY 4.0. | Two API requests per title, at most one a second; 10 second crawl delay for www.legislation.gov.au (not contacted today); never `/assets/` (robots.txt); backs off on 429/503 |
+| `nz-legislation` | New Zealand Acts and secondary legislation via the Parliamentary Counsel Office (PCO) API | `ships`: Copyright Act 1994, s 27 (material flagged as third-party copyright is `user-files`) | Source: New Zealand Legislation (Parliamentary Counsel Office), https://www.legislation.govt.nz, retrieved {download date}. No copyright in New Zealand legislation (Copyright Act 1994, s 27). | Requires your own `REGLLM_NZ_LEGISLATION_KEY`; `api.legislation.govt.nz` only, at most one request a second; stops immediately on AWS WAF challenge (HTTP 202) |
 | `uae-federal` | UAE federal laws and decree-laws, from your files | `user-files`; `ships` with `--law-text-ships` | {instrument}, unofficial English translation via uaelegislation.gov.ae; the Arabic text prevails. | No network access (the portal blocks automated clients) |
 | `cbuae` | Central Bank of the UAE Rulebook, from your files | `user-files` | Source: Central Bank of the UAE Rulebook (rulebook.centralbank.ae), ...; the official text is in the UAE Official Gazette. ... | No network access (the site refuses automated access) |
 | `uae-cma` | UAE Capital Market Authority (formerly SCA) pages | `fetch-for-user` | Source: UAE Capital Market Authority (uaecma.gov.ae), {url}. The official version is the signed original. ... | uaecma.gov.ae pages you name; never `/cp/` (robots.txt); one request every 3 seconds |
@@ -95,6 +96,8 @@ Everything can then run from local files:
   `uae-cma`, `vara` and `ksa-cma` read saved HTML pages.
 - `au-frl` has no `--path`: fetch on a connected machine and build from the
   JSONL it writes.
+- `nz-legislation` has no `--path`: fetch on a connected machine and build
+  from the JSONL it writes.
 - `lexcore`, `fca`, `mas`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`,
   `uae-federal`, `cbuae`, `dfsa`, `difc`, `adgm`, `ksa-boe` and `sama` only
   ever read local files.
@@ -572,3 +575,18 @@ A plug-in source is responsible for its own text: its `position` must match
 the rights you actually hold, and regllm's rule that it never fetches text
 from sources marked user-supplied in [legal-positions.md](legal-positions.md)
 applies to plug-ins too.
+
+## New Zealand
+
+### Parliamentary Counsel Office API (`nz-legislation`)
+
+```sh
+export REGLLM_NZ_LEGISLATION_KEY=...   # personal key requested by email from the PCO
+regllm fetch --source nz-legislation --select act-2013-069 -o out/nz
+regllm fetch --source nz-legislation --select act-2013-069 --date 2020-06-01 -o out/nz
+```
+
+- Request a free personal API key from the Parliamentary Counsel Office (PCO) and export it as `REGLLM_NZ_LEGISLATION_KEY`. Keys are personal and must not be shared or committed.
+- Fetches from `https://api.legislation.govt.nz` only (never scrapes `www.legislation.govt.nz`).
+- Splits version XML into sections (`<title>, s <num>`), skips repealed sections, and marks works flagged with third-party copyright as `user-files`.
+- Stops immediately with a clear error if the upstream responds with an AWS WAF challenge (HTTP 202 with `x-amzn-waf-action`).
