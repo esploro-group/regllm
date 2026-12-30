@@ -3,7 +3,7 @@
 from regllm.sources.australia import FrlAdapter
 from regllm.sources.base import SourceAdapter
 from regllm.sources.brazil import BcbAdapter, CvmFilesAdapter, PlanaltoAdapter
-from regllm.sources.documents import DocumentFilesAdapter, DocumentSource, FetchedPagesAdapter
+from regllm.sources.documents import DocumentFilesAdapter, DocumentSource
 from regllm.sources.ecfr import EcfrAdapter, EcfrSelection
 from regllm.sources.eurlex import EurLexAdapter
 from regllm.sources.fca import FcaHandbookAdapter
@@ -27,7 +27,6 @@ __all__ = [
     "EcfrSelection",
     "EurLexAdapter",
     "FcaHandbookAdapter",
-    "FetchedPagesAdapter",
     "FrlAdapter",
     "IndiaCodeAdapter",
     "LexcoreCorpusAdapter",

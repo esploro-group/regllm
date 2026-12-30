@@ -53,7 +53,7 @@ def test_every_source_declares_a_position():
         "fca": "user-files",
         "mas": "user-files",
         "lexcore": "user-files",
-        "india-code": "fetch-for-user",
+        "india-code": "user-files",
         "sebi": "user-files",
         "rbi": "user-files",
         "ifsca": "user-files",
@@ -66,14 +66,14 @@ def test_every_source_declares_a_position():
         "au-frl": "ships",
         "uae-federal": "user-files",
         "cbuae": "user-files",
-        "uae-cma": "fetch-for-user",
-        "vara": "fetch-for-user",
+        "uae-cma": "user-files",
+        "vara": "user-files",
         "dfsa": "user-files",
         "difc": "user-files",
         "adgm": "user-files",
         "ksa-boe": "user-files",
         "sama": "user-files",
-        "ksa-cma": "fetch-for-user",
+        "ksa-cma": "user-files",
     }
     assert {name: spec.position for name, spec in SOURCES.items()} == expected
 

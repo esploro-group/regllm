@@ -1,22 +1,15 @@
-"""India: India Code (fetched for the user) and SEBI, RBI and IFSCA (your files only).
+"""India: India Code, SEBI, RBI and IFSCA (your files only).
 
 India Code (indiacode.gov.in) runs DSpace. Each section of a central Act is an
 item in the ``SECTION`` collection whose metadata holds the section number
 (``dc.identifier.section_number``), its heading (``dc.title``), its order in the
 Act (``dc.identifier.order_number``) and its text as HTML
-(``dc.identifier.section_page_note``). This adapter asks the DSpace discovery
-API for the sections of one Act::
-
-    GET https://indiacode.gov.in/server/api/discover/search/objects
-        ?query=dc.identifier.act_id:"AC_CEN_..." AND dc.identifier.collection:SECTION
-        &dsoType=ITEM&size=100&page=0
+(``dc.identifier.section_page_note``).
 
 The portal's copyright policy forbids copying, republishing and systematic
-extraction without written permission, so the position is ``fetch-for-user``:
-one Act at a time, on the user's request, at most one request every
-:data:`MIN_INTERVAL` seconds. India Code publishes no rate limit and its
-robots.txt answers with an error, so regllm stays well below any plausible
-limit. Saved search responses (``.json``) can be read with ``path=``.
+extraction without written permission, so regllm never contacts indiacode.gov.in
+and reads saved DSpace discovery search responses (``.json``) supplied with
+``--path`` (``user-files``).
 
 SEBI, RBI and IFSCA material is read only from files the user supplies: SEBI
 requires permission by email to reproduce, RBI's site blocks honest automated
@@ -26,46 +19,34 @@ rights.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlencode
 
 from regllm.errors import SourceError
 from regllm.schema import Provision
 from regllm.sources._util import (
-    Clock,
     clean,
     html_to_text,
-    iso_date,
     read_json_file,
     user_files,
-    utc_now,
 )
 from regllm.sources.documents import DocumentSource
-from regllm.sources.http import HttpClient
 
 #: Redistribution position of India Code (docs/legal-positions.md).
-POSITION = "fetch-for-user"
+POSITION = "user-files"
 BASE = "https://indiacode.gov.in"
-SEARCH = f"{BASE}/server/api/discover/search/objects"
-PAGE_SIZE = 100
-MIN_INTERVAL = 2.0
-MAX_PAGES = 50
 ATTRIBUTION = (
     "IndiaCode Portal, Legislative Department, Ministry of Law and Justice, Government of "
-    "India, {url}. Fetched for the user's own use; not for republication without the "
-    "Legislative Department's written permission."
+    "India, {url}. Supplied by the user; not for republication without the Legislative "
+    "Department's written permission."
 )
 WARNING = (
-    "India Code text was fetched for your own use. The portal's policy forbids copying or "
-    "republishing it without the Legislative Department's written permission; keep output "
-    "derived from it inside your firm."
+    "India Code material was read from user-supplied files. The portal's policy forbids "
+    "copying or republishing it without the Legislative Department's written permission; "
+    "keep output derived from it inside your firm."
 )
-
-_ACT_ID = re.compile(r"^AC_[A-Z0-9_]+$")
 
 
 def _meta(item: dict[str, Any], key: str) -> str:
@@ -90,7 +71,12 @@ def search_items(data: dict[str, Any], where: str) -> tuple[list[dict[str, Any]]
     return items, pages
 
 
-def parse_sections(items: list[dict[str, Any]], retrieved_at: str | None = None) -> list[Provision]:
+def parse_sections(
+    items: list[dict[str, Any]],
+    retrieved_at: str | None = None,
+    *,
+    text_ref: str | None = None,
+) -> list[Provision]:
     """Turn India Code ``SECTION`` items into provisions, in the Act's order."""
     out: list[Provision] = []
     seen: set[str] = set()
@@ -121,6 +107,7 @@ def parse_sections(items: list[dict[str, Any]], retrieved_at: str | None = None)
                 source_licence=ATTRIBUTION.format(url=url),
                 position=POSITION,
                 text=text,
+                text_ref=None if retrieved_at else text_ref,
                 retrieved_at=retrieved_at,
                 language="en",
                 translation=False,
@@ -130,70 +117,25 @@ def parse_sections(items: list[dict[str, Any]], retrieved_at: str | None = None)
 
 
 class IndiaCodeAdapter:
-    """Sections of one central Act from India Code, fetched for the user's own use."""
+    """Sections of central Acts from user-supplied India Code JSON files; no network access."""
 
     name = "india-code"
     redistribution_warning = WARNING
 
-    def __init__(
-        self,
-        act: str | None,
-        *,
-        path: str | Path | None = None,
-        client: HttpClient | None = None,
-        clock: Clock = utc_now,
-    ) -> None:
-        act = (act or "").strip()
-        if not path and not act:
-            raise SourceError(
-                "--source india-code needs --act with the Act's India Code id "
-                "(AC_CEN_...) or its exact name, e.g. "
-                "'The Securities and Exchange Board of India Act, 1992'"
-            )
-        if '"' in act:
-            raise SourceError("--act must not contain double quotes")
-        self.act = act
-        self.path = Path(path) if path else None
-        if client is not None:
-            client.min_interval = max(client.min_interval, MIN_INTERVAL)
-        self.client = client
-        self.clock = clock
-
-    def query(self) -> str:
-        field = "dc.identifier.act_id" if _ACT_ID.match(self.act) else "dc.identifier.act_name"
-        return f'{field}:"{self.act}" AND dc.identifier.collection:SECTION'
-
-    def url(self, page: int) -> str:
-        params = {"query": self.query(), "dsoType": "ITEM", "size": PAGE_SIZE, "page": page}
-        return f"{SEARCH}?{urlencode(params, quote_via=quote)}"
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
 
     def provisions(self) -> Iterator[Provision]:
+        root = self.path if self.path.is_dir() else self.path.parent
+        files = user_files(self.path, (".json",))
         items: list[dict[str, Any]] = []
-        retrieved = None
-        if self.path is not None:
-            for file in user_files(self.path, (".json",)):
-                data = read_json_file(file)
-                items.extend(search_items(data, str(file))[0])
-        else:
-            client = self.client or HttpClient(min_interval=MIN_INTERVAL)
-            page, pages = 0, 1
-            while page < min(pages, MAX_PAGES):
-                url = self.url(page)
-                resp = client.get(url, {"Accept": "application/json"})
-                try:
-                    data = json.loads(resp.body)
-                except json.JSONDecodeError as exc:
-                    raise SourceError(f"{url}: invalid JSON ({exc.msg})") from exc
-                found, pages = search_items(data, url)
-                items.extend(found)
-                page += 1
-            retrieved = iso_date(self.clock)
-        provs = parse_sections(items, retrieved)
+        for file in files:
+            data = read_json_file(file)
+            items.extend(search_items(data, str(file))[0])
+        ref = files[0].relative_to(root).as_posix() if len(files) == 1 else self.path.name
+        provs = parse_sections(items, text_ref=ref)
         if not provs:
-            raise SourceError(
-                f"India Code returned no sections for {self.act or self.path}; check the "
-                "Act's exact name or use its id (dc.identifier.act_id, AC_CEN_...)"
-            )
+            raise SourceError(f"India Code JSON at {self.path} contained no sections")
         yield from provs
 
 

@@ -22,8 +22,8 @@ version.
 
 | Command | Outbound connections | Data sent |
 | --- | --- | --- |
-| `regllm fetch --source` `ecfr`, `eurlex`, `uk-legislation`, `sg-statutes`, `india-code`, `br-planalto`, `br-bcb`, `jp-egov`, `au-frl`, `uae-cma`, `vara`, `ksa-cma` (or `build` with those flags and no `--path`) | That source's official site, through your proxy if set | HTTP GET requests for public pages; nothing about you except the `regllm` User-Agent |
-| `regllm fetch` / `build` with `--path`, or `--source` `fca`, `mas`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`, `uae-federal`, `cbuae`, `dfsa`, `difc`, `adgm`, `ksa-boe` or `sama` | None | None |
+| `regllm fetch --source` `ecfr`, `eurlex`, `uk-legislation`, `sg-statutes`, `br-planalto`, `br-bcb`, `jp-egov`, `au-frl` (or `build` with those flags and no `--path`) | That source's official site, through your proxy if set | HTTP GET requests for public pages; nothing about you except the `regllm` User-Agent |
+| `regllm fetch` / `build` with `--path`, or `--source` `fca`, `mas`, `india-code`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`, `uae-federal`, `cbuae`, `uae-cma`, `vara`, `dfsa`, `difc`, `adgm`, `ksa-boe`, `sama` or `ksa-cma` | None | None |
 | `regllm build` on a local corpus | None | None |
 | Any command with `--offline` or `REGLLM_OFFLINE=1` | None; network sources refuse to start | None |
 | `regllm build --llm-model <model>` (needs the `llm` extra) | The model API you name, via `litellm`. On import, `litellm` also fetches a model list from `raw.githubusercontent.com`; set `LITELLM_LOCAL_MODEL_COST_MAP=True` to stop that | Provision text and the prompt, to the model API |

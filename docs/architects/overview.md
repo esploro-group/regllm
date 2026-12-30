@@ -50,8 +50,8 @@ commit that added this page.
 
 | Code path | Network call | When |
 | --- | --- | --- |
-| `regllm fetch --source` `ecfr`, `eurlex`, `uk-legislation`, `sg-statutes`, `india-code`, `br-planalto`, `br-bcb`, `jp-egov`, `au-frl`, `uae-cma`, `vara`, `ksa-cma` (and `regllm build` with the same flags, without `--path`) | To that source's official site only, with an honest `regllm` User-Agent, rate limits and, for Singapore, the 03:00 to 07:00 SGT window. Honours `HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE` | Only when you name a network source and don't pass `--path` |
-| `regllm fetch` / `build --source` `fca`, `mas`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`, `uae-federal`, `cbuae`, `dfsa`, `difc`, `adgm`, `ksa-boe` or `sama`, or any `--path` | None. Reads your files | Always |
+| `regllm fetch --source` `ecfr`, `eurlex`, `uk-legislation`, `sg-statutes`, `br-planalto`, `br-bcb`, `jp-egov`, `au-frl` (and `regllm build` with the same flags, without `--path`) | To that source's official site only, with an honest `regllm` User-Agent, rate limits and, for Singapore, the 03:00 to 07:00 SGT window. Honours `HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE` | Only when you name a network source and don't pass `--path` |
+| `regllm fetch` / `build --source` `fca`, `mas`, `india-code`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`, `uae-federal`, `cbuae`, `uae-cma`, `vara`, `dfsa`, `difc`, `adgm`, `ksa-boe`, `sama` or `ksa-cma`, or any `--path` | None. Reads your files | Always |
 | `regllm build` on a local corpus (default) | None | Always. It reads local files and writes local files |
 | `regllm build --llm-model <name>` | To the model API you name, through `litellm`. Provision text is sent to that API. See [running a local model](local-model.md). On import, `litellm` also fetches a model list from `raw.githubusercontent.com` unless you set `LITELLM_LOCAL_MODEL_COST_MAP=True` | Only when you pass `--llm-model` and have installed the `llm` extra |
 | `regllm validate`, `stats`, `export`, `eval` | None | Always |

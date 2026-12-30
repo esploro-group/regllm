@@ -54,9 +54,8 @@ sources (--source NAME), with their redistribution position (docs/legal-position
   mas             user-files. MAS notices/guidelines, never fetched. --path
                   FILE_OR_DIR; optional --instrument "MAS Notice 626".
  India
-  india-code      fetch-for-user. Sections of a central Act from India Code.
-                  --act "The Securities and Exchange Board of India Act, 1992"
-                  (or its id AC_CEN_...); one request every 2 seconds.
+  india-code      user-files, never fetched. Saved India Code DSpace JSON
+                  responses via --path FILE_OR_DIR.
   sebi, rbi,      user-files, never fetched. --path FILE_OR_DIR of .txt/.md/.html;
   ifsca           optional --instrument and --url (the page you copied from).
  Brazil (all ships: official acts are not protected, Lei 9.610/1998 art. 8, IV)
@@ -81,16 +80,14 @@ sources (--source NAME), with their redistribution position (docs/legal-position
   uae-federal     user-files; federal laws from --path. --law-text-ships marks the
                   law's own words 'ships' and strips portal headings and notes
                   (Federal Decree-Law No. 38 of 2021, Art. 3(2)).
-  cbuae, dfsa,    user-files, never fetched. --path FILE_OR_DIR.
+  cbuae, uae-cma, user-files, never fetched. --path FILE_OR_DIR of .txt/.md/.html
+  vara, dfsa,     (saved rulebook pages for vara; convert PDFs to text first).
   difc, adgm
-  uae-cma         fetch-for-user. uaecma.gov.ae (formerly SCA) HTML pages, --url.
-  vara            fetch-for-user. rulebooks.vara.ae pages, --url (one per section).
  Saudi Arabia (Arabic governs; English recorded as a translation)
   ksa-boe         user-files; laws from --path. --law-text-ships as for uae-federal
                   (Copyright Law, Royal Decree M/41, Art. 4).
-  sama            user-files, never fetched. --path FILE_OR_DIR.
-  ksa-cma         fetch-for-user. cma.gov.sa HTML pages, --url; convert PDFs to
-                  text yourself and pass them with --path.
+  sama, ksa-cma   user-files, never fetched. --path FILE_OR_DIR; convert PDFs to
+                  text yourself.
   --language ar|en|pt|ja sets the language of user files when the script alone
   does not tell (Arabic and Japanese are detected).
 
@@ -100,9 +97,8 @@ only; build and export print a warning, and 'regllm stats' counts them.
 local files and air-gapped use:
   --path also reads files saved earlier for ecfr (eCFR full-text .xml, needs
   --date), eurlex (CELLAR .xhtml; one file with one --celex, or a directory of
-  files named <CELEX>.xhtml), uk-legislation (data.xml files), india-code,
-  jp-egov and br-bcb (saved JSON responses), br-planalto, uae-cma, vara and
-  ksa-cma (saved pages).
+  files named <CELEX>.xhtml), uk-legislation (data.xml files), jp-egov and
+  br-bcb (saved JSON responses), and br-planalto (saved pages).
   --offline (or REGLLM_OFFLINE=1) refuses all network access.
   REGLLM_OFFLINE accepts 1/true/yes/on (offline) or 0/false/no/off, empty or
   unset (online). Case is ignored and surrounding whitespace is stripped;
@@ -164,7 +160,7 @@ def _add_source_args(p: argparse.ArgumentParser, required: bool, plugins: dict[s
         "--url",
         action="append",
         default=[],
-        help="uk-legislation, br-planalto, uae-cma, vara, ksa-cma: page URL (repeatable); "
+        help="uk-legislation, br-planalto: page URL (repeatable); "
         "file sources: the page your copy came from",
     )
     g.add_argument(
@@ -181,7 +177,7 @@ def _add_source_args(p: argparse.ArgumentParser, required: bool, plugins: dict[s
     g.add_argument(
         "--act",
         default=None,
-        help="sg-statutes: SSO act code (SFA2001); india-code: Act name or id; jp-egov: law "
+        help="sg-statutes: SSO act code (SFA2001); jp-egov: law "
         "id, title or shortcut; br-bcb: 'Resolução BCB 1'",
     )
     g.add_argument(

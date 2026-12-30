@@ -197,20 +197,19 @@ you have obtained yourself.
 | European Union | EUR-Lex | |
 | United Kingdom | legislation.gov.uk | FCA Handbook |
 | Singapore | Singapore Statutes Online, 03:00 to 07:00 Singapore time | MAS notices and guidelines |
-| India | India Code, for your own use | SEBI, RBI, IFSCA |
+| India | | India Code, SEBI, RBI, IFSCA |
 | Brazil | Planalto, Banco Central do Brasil | CVM (the text may be shared) |
 | Japan | e-Gov law search | FSA (the text may be shared), Japanese Law Translation |
 | Australia | Federal Register of Legislation (tested on Commonwealth Acts; other instruments not yet) | |
-| United Arab Emirates | UAE Capital Market Authority and VARA, for your own use | Federal laws, Central Bank of the UAE, DFSA, DIFC, ADGM |
-| Saudi Arabia | Capital Market Authority, for your own use | Bureau of Experts laws, SAMA |
+| United Arab Emirates | | Federal laws, Central Bank of the UAE, UAE Capital Market Authority, VARA, DFSA, DIFC, ADGM |
+| Saudi Arabia | | Bureau of Experts laws, SAMA, Capital Market Authority |
 
-For most Gulf sources (the UAE and Saudi law portals, the Central Bank of the
-UAE, DFSA, DIFC, ADGM and SAMA), and for the FCA, MAS, SEBI, RBI and IFSCA,
-regllm never contacts the site and ships none of the text. You supply the
-files. Sources marked "for your own use" are fetched on your request, and the
-data built from them stays inside your firm. Every provision
-records whether its text may be shared, and `regllm stats` shows which records
-should stay inside your firm. This is our reading of each source's terms, not
+For India, the UAE and Saudi Arabia, and for the FCA and MAS, regllm never
+contacts the site and ships none of the text. You supply the files, and the
+data built from them stays inside your firm (except UAE federal and Saudi law
+text marked with `--law-text-ships`). Every provision records whether its text
+may be shared, and `regllm stats` shows which records should stay inside your
+firm. This is our reading of each source's terms, not legal advice.
 legal advice: see [docs/legal-positions.md](docs/legal-positions.md) and
 [docs/sources.md](docs/sources.md).
 

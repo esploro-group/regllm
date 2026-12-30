@@ -32,7 +32,7 @@ from regllm.sources import (
 )
 from regllm.sources._util import Clock, check_language, utc_now
 from regllm.sources.base import SourceAdapter
-from regllm.sources.documents import DocumentFilesAdapter, DocumentSource, FetchedPagesAdapter
+from regllm.sources.documents import DocumentFilesAdapter, DocumentSource
 from regllm.sources.ecfr import EcfrAdapter
 from regllm.sources.eurlex import EurLexAdapter
 from regllm.sources.fca import FcaHandbookAdapter
@@ -129,7 +129,9 @@ def _one_url(o: SourceOptions, source: str) -> str | None:
     return o.url[0] if o.url else None
 
 
-def _files(spec: DocumentSource) -> Callable[[SourceOptions, HttpClient, Clock], SourceAdapter]:
+def _files(
+    spec: DocumentSource, parse: Any = None
+) -> Callable[[SourceOptions, HttpClient, Clock], SourceAdapter]:
     """Factory for a your-files-only source: the HTTP client is never passed on."""
 
     def make(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
@@ -140,27 +142,6 @@ def _files(spec: DocumentSource) -> Callable[[SourceOptions, HttpClient, Clock],
             language=o.language,
             law_text_ships=o.law_text_ships,
             source_url=_one_url(o, spec.name),
-        )
-
-    return make
-
-
-def _pages(spec: DocumentSource, parse: Any = None) -> Callable[..., SourceAdapter]:
-    """Factory for a fetch-for-user source that reads HTML pages named with --url."""
-
-    def make(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
-        if o.path:
-            _one_url(o, spec.name)
-        else:
-            _need(o.url, "--url (or --path)", spec.name)
-        return FetchedPagesAdapter(
-            spec,
-            o.url,
-            path=o.path,
-            instrument=o.instrument,
-            language=o.language,
-            client=client,
-            clock=clock,
             parse=parse,
         )
 
@@ -168,7 +149,7 @@ def _pages(spec: DocumentSource, parse: Any = None) -> Callable[..., SourceAdapt
 
 
 def _india_code(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
-    return india.IndiaCodeAdapter(o.act, path=o.path, client=client, clock=clock)
+    return india.IndiaCodeAdapter(_need(o.path, "--path", "india-code"))
 
 
 def _planalto(o: SourceOptions, client: HttpClient, clock: Clock) -> SourceAdapter:
@@ -237,7 +218,13 @@ SOURCES: dict[str, SourceSpec] = {
             "lexcore", "lexcore pinned corpus, local files", False, lexcore.POSITION, _lexcore
         ),
         # India
-        SourceSpec("india-code", "India Code central Acts", True, india.POSITION, _india_code),
+        SourceSpec(
+            "india-code",
+            "India Code central Acts, local files",
+            False,
+            india.POSITION,
+            _india_code,
+        ),
         SourceSpec("sebi", "SEBI, local files", False, "user-files", _files(india.SEBI)),
         SourceSpec("rbi", "RBI, local files", False, "user-files", _files(india.RBI)),
         SourceSpec("ifsca", "IFSCA, local files", False, "user-files", _files(india.IFSCA)),
@@ -276,17 +263,17 @@ SOURCES: dict[str, SourceSpec] = {
         ),
         SourceSpec(
             "uae-cma",
-            "UAE Capital Market Authority pages",
-            True,
-            "fetch-for-user",
-            _pages(uae.UAE_CMA),
+            "UAE Capital Market Authority, local files",
+            False,
+            "user-files",
+            _files(uae.UAE_CMA),
         ),
         SourceSpec(
             "vara",
-            "Dubai VARA rulebook pages",
-            True,
-            "fetch-for-user",
-            _pages(uae.VARA, uae.parse_vara_page),
+            "Dubai VARA rulebook, local files",
+            False,
+            "user-files",
+            _files(uae.VARA, uae.parse_vara_page),
         ),
         SourceSpec(
             "dfsa", "DFSA Rulebook (DIFC), local files", False, "user-files", _files(uae.DFSA)
@@ -304,10 +291,10 @@ SOURCES: dict[str, SourceSpec] = {
         SourceSpec("sama", "SAMA Rulebook, local files", False, "user-files", _files(saudi.SAMA)),
         SourceSpec(
             "ksa-cma",
-            "Saudi Capital Market Authority pages",
-            True,
-            "fetch-for-user",
-            _pages(saudi.KSA_CMA),
+            "Saudi Capital Market Authority, local files",
+            False,
+            "user-files",
+            _files(saudi.KSA_CMA),
         ),
     )
 }

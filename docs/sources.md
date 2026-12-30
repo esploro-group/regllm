@@ -23,7 +23,7 @@ For sources marked `user-files`, [write a provision file from your own copy](you
 | `sg-statutes` | Singapore Acts on Singapore Statutes Online (sso.agc.gov.sg) | `ships`, with conditions set by the Attorney-General's Chambers | © Government of Singapore, reproduced with the permission of the Attorney-General's Chambers. Unofficial text from Singapore Statutes Online; check https://sso.agc.gov.sg for the latest version. | Fetches only between 03:00 and 07:00 Singapore Time and refuses otherwise; a saved local copy (`--path`) can be read at any time |
 | `mas` | MAS notices and guidelines | `user-files`: MAS terms forbid redistribution; regllm never fetches them | MAS material © Monetary Authority of Singapore; supplied by the user. Do not redistribute without MAS permission. | No network access at all; the CLI warns that output must not be redistributed without MAS permission |
 | `lexcore` | lexcore's pinned corpus (US, EU, UK, Japan, Canada, Australia, Hong Kong), from a local checkout | Per document: `ships` for `public-domain`, `OGL-3.0`, `EUR-Lex-reuse`, `PDL-1.0` and `CC-BY-4.0`; `user-files` for any other licence | The manifest's `attribution` for each document | No network access; every row's hash must match its lexcore pin |
-| `india-code` | Sections of Indian central Acts on India Code | `fetch-for-user`: the portal forbids copying and systematic extraction without permission | IndiaCode Portal, Legislative Department, Ministry of Law and Justice, Government of India, {url}. Fetched for the user's own use; ... | One Act per run; one request every 2 seconds |
+| `india-code` | Sections of Indian central Acts on India Code, from your files | `user-files`: the portal forbids copying and systematic extraction without permission | IndiaCode Portal, Legislative Department, Ministry of Law and Justice, Government of India, {url}. Supplied by the user; ... | No network access |
 | `sebi`, `rbi`, `ifsca` | SEBI, RBI and IFSCA regulations, directions and circulars | `user-files`: SEBI needs permission, RBI blocks honest bots (and allows only unmodified quotes), IFSCA reserves all rights | e.g. Source: Reserve Bank of India, {url}. Reproduced without modification. | No network access at all |
 | `br-planalto` | Brazilian laws and decrees on planalto.gov.br | `ships`: official acts are not protected (Lei 9.610/1998, art. 8, IV) | Fonte: Planalto – Presidência da República, {url}. Texto não substitui o publicado no DOU. | Pages you name only; one request every 2 seconds |
 | `br-bcb` | Banco Central do Brasil normativos (Resolução BCB, Resolução CMN, Circular, ...) | `ships` (art. 8, IV) | Fonte: Banco Central do Brasil, {url}. Texto não substitui o publicado no DOU. | One request per normativo, at most one a second |
@@ -34,12 +34,12 @@ For sources marked `user-files`, [write a provision file from your own copy](you
 | `au-frl` | Australian Commonwealth Acts, and instruments drafted in numbered sections, on the Federal Register of Legislation | `ships`: CC BY 4.0 | Based on content from the Federal Register of Legislation at {download date}. For the latest information on Australian Government law please go to https://www.legislation.gov.au. Licensed under CC BY 4.0. | Two API requests per title, at most one a second; 10 second crawl delay for www.legislation.gov.au (not contacted today); never `/assets/` (robots.txt); backs off on 429/503 |
 | `uae-federal` | UAE federal laws and decree-laws, from your files | `user-files`; `ships` with `--law-text-ships` | {instrument}, unofficial English translation via uaelegislation.gov.ae; the Arabic text prevails. | No network access (the portal blocks automated clients) |
 | `cbuae` | Central Bank of the UAE Rulebook, from your files | `user-files` | Source: Central Bank of the UAE Rulebook (rulebook.centralbank.ae), ...; the official text is in the UAE Official Gazette. ... | No network access (the site refuses automated access) |
-| `uae-cma` | UAE Capital Market Authority (formerly SCA) pages | `fetch-for-user` | Source: UAE Capital Market Authority (uaecma.gov.ae), {url}. The official version is the signed original. ... | uaecma.gov.ae pages you name; never `/cp/` (robots.txt); one request every 3 seconds |
-| `vara` | Dubai VARA rulebooks (rulebooks.vara.ae) | `fetch-for-user`: personal, non-commercial copies only | Source: Dubai Virtual Assets Regulatory Authority (VARA) Rulebooks, {url}. ... | Pages you name; robots.txt paths refused; one request every 3 seconds |
+| `uae-cma` | UAE Capital Market Authority (formerly SCA), from your files | `user-files` | Source: UAE Capital Market Authority (uaecma.gov.ae), {url}. The official version is the signed original. ... | No network access |
+| `vara` | Dubai VARA rulebooks (rulebooks.vara.ae), from your files | `user-files`: personal, non-commercial copies only | Source: Dubai Virtual Assets Regulatory Authority (VARA) Rulebooks, {url}. ... | No network access |
 | `dfsa`, `difc`, `adgm` | DFSA Rulebook, DIFC laws, ADGM / FSRA rulebook, from your files | `user-files` | © Dubai Financial Services Authority. ... / {instrument}, difc.com. ... / © Abu Dhabi Global Market. ... | No network access |
 | `ksa-boe` | Saudi laws (Bureau of Experts), from your files | `user-files`; `ships` with `--law-text-ships` | {instrument}; Bureau of Experts at the Council of Ministers, unofficial translation; the governing text is the Arabic text. | No network access |
 | `sama` | SAMA Rulebook, from your files | `user-files` | Source: Saudi Central Bank (SAMA), www.sama.gov.sa, {url}. ... | No network access (robots.txt bars all crawlers) |
-| `ksa-cma` | Saudi Capital Market Authority pages | `fetch-for-user` | © The Capital Market Authority. Source: {url}. ... | cma.gov.sa HTML pages you name; PDFs refused; one request every 3 seconds |
+| `ksa-cma` | Saudi Capital Market Authority, from your files | `user-files` | © The Capital Market Authority. Source: {url}. ... | No network access; convert PDFs to text yourself |
 
 Text ending in "..." above is abbreviated; the full strings are in each
 adapter module (`regllm/sources/india.py`, `brazil.py`, `japan.py`, `uae.py`,
@@ -92,14 +92,14 @@ Everything can then run from local files:
   `<CELEX>.xhtml` files), legislation.gov.uk `data.xml` (`--source
   uk-legislation --path FILE_OR_DIR`) and saved SSO pages (`--source
   sg-statutes --act SFA2001 --path FILE`).
-- `india-code`, `jp-egov` and `br-bcb` read the JSON responses they would
-  fetch (save them from the API URLs in the sections below); `br-planalto`,
-  `uae-cma`, `vara` and `ksa-cma` read saved HTML pages.
+- `jp-egov` and `br-bcb` read the JSON responses they would fetch (save them
+  from the API URLs in the sections below); `br-planalto` reads saved HTML
+  pages.
 - `au-frl` has no `--path`: fetch on a connected machine and build from the
   JSONL it writes.
-- `lexcore`, `fca`, `mas`, `sebi`, `rbi`, `ifsca`, `br-cvm`, `jp-fsa`, `jp-jlt`,
-  `uae-federal`, `cbuae`, `dfsa`, `difc`, `adgm`, `ksa-boe` and `sama` only
-  ever read local files.
+- `lexcore`, `fca`, `mas`, `india-code`, `sebi`, `rbi`, `ifsca`, `br-cvm`,
+  `jp-fsa`, `jp-jlt`, `uae-federal`, `cbuae`, `uae-cma`, `vara`, `dfsa`,
+  `difc`, `adgm`, `ksa-boe`, `sama` and `ksa-cma` only ever read local files.
 
 Provisions read from saved files have no `retrieved_at`, since regllm did not
 fetch them.
@@ -288,25 +288,22 @@ page numbers if they land between an article heading and its text.
 
 ## India
 
-### India Code (`india-code`), fetched for your own use
+### India Code (`india-code`), your files only
 
 ```sh
-regllm fetch --source india-code --act "The Securities and Exchange Board of India Act, 1992" -o corpus/
-regllm fetch --source india-code --act AC_CEN_2_11_00014_199215_1517807319932 -o corpus/
+regllm build --source india-code --path sebi-act-search.json -o out/
 ```
 
 - India Code runs DSpace. Each section of an Act is an item in the `SECTION`
-  collection; regllm asks the discovery API
-  (`/server/api/discover/search/objects?query=dc.identifier.act_name:"..." AND
-  dc.identifier.collection:SECTION`) 100 items at a time and orders them by
+  collection; save the DSpace discovery JSON response(s) yourself and pass the
+  file or directory with `--path`. regllm orders sections by
   `dc.identifier.order_number`.
 - Provisions are cited as `The Securities and Exchange Board of India Act,
   1992, section 15D`; the text is `dc.identifier.section_page_note` without
   footnote markers. Amendment brackets (`[...]`) stay as displayed.
 - The portal forbids copying and systematic extraction without written
-  permission, so each run fetches one Act on your request, one request every
-  2 seconds, and output is for use inside your firm.
-- Verified live in December 2026 (91 sections of the SEBI Act).
+  permission, so regllm never connects to indiacode.gov.in and output is for
+  use inside your firm.
 
 ### SEBI, RBI, IFSCA (`sebi`, `rbi`, `ifsca`), your files only
 
@@ -457,8 +454,8 @@ robots.txt rule.
 regllm build --source uae-federal --path aml-law/ --law-text-ships -o out/
 # Rules from the DFSA Rulebook you exported
 regllm build --source dfsa --path dfsa-gen/ -o out/
-# A VARA rulebook section, fetched for your own use
-regllm fetch --source vara --url https://rulebooks.vara.ae/rulebook/company-ownership-structure -o corpus/
+# A VARA rulebook page you saved
+regllm build --source vara --path company-ownership-structure.html -o out/
 ```
 
 Practical guidance for Gulf firms:
@@ -485,11 +482,10 @@ Practical guidance for Gulf firms:
   article headings (`Article (5)`, `المادة (5)`, `المادة الخامسة`). Check the output
   before sharing it: only the law's own words should remain.
 - **Regulators' rulebooks stay inside the firm.** The Central Bank of the
-  UAE, DFSA, DIFC, ADGM and SAMA forbid reproduction, storage in retrieval
-  systems or text mining without written permission; those sources are
-  `user-files` and the CLI warns on every build. The UAE Capital Market
-  Authority, VARA and the Saudi Capital Market Authority allow viewing or
-  in-firm copies, so regllm fetches pages you name (`fetch-for-user`).
+  UAE, UAE Capital Market Authority, VARA, DFSA, DIFC, ADGM, SAMA and Saudi
+  Capital Market Authority restrict copying, redistribution or automated access;
+  all of these sources are `user-files` (no network access) and the CLI warns
+  on every build.
 - **PDFs.** CBUAE, UAE CMA, Saudi CMA and SAMA documents are mostly PDFs:
   convert them to text first (see above).
 - **Arabic headings.** Articles are recognised as `المادة (12)`, `مادة ١٢`,
@@ -501,9 +497,7 @@ Practical guidance for Gulf firms:
 
 | Source | Result |
 | --- | --- |
-| `vara` | rulebooks.vara.ae answered 200; robots.txt allows rulebook pages. Verified live. |
-| `uae-cma` | uaecma.gov.ae answers 200; robots.txt disallows only `/cp/`. Regulation listings load with JavaScript and documents are PDFs, so the HTML parser was tested on made-up pages only. |
-| `ksa-cma` | cma.gov.sa answers 200 and serves PDFs; robots.txt disallows nothing. HTML parsing tested on made-up pages only. |
+| `vara`, `uae-cma`, `ksa-cma` | Switched to your files only (no network access). |
 | `uae-federal`, `cbuae`, `adgm`, `difc` | Research checks found them blocked or challenged for automated clients (Cloudflare 403, AWS 403, Vercel checkpoint); your files only. |
 | `dfsa`, `sama` | Their robots.txt bars all crawlers except search engines; your files only. |
 | `ksa-boe` | laws.boe.gov.sa did not answer from the development network; your files only. |

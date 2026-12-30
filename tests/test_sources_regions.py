@@ -329,7 +329,7 @@ def _india_page(objects, page, pages):
     ).encode()
 
 
-def test_india_code_fetches_sections_in_order():
+def test_india_code_reads_saved_sections_in_order(tmp_path, monkeypatch):
     page0 = _india_page(
         [
             _india_item(
@@ -341,48 +341,39 @@ def test_india_code_fetches_sections_in_order():
         2,
     )
     page1 = _india_page([_india_item("3", 3, "")], 1, 2)  # empty sections are skipped
-    fetch = FakeFetch(
-        {
-            "https://indiacode.gov.in/server/api/discover/search/objects": [
-                HttpResponse(200, page0),
-                HttpResponse(200, page1),
-            ]
-        }
-    )
-    timer = FakeTime()
-    a = adapter("india-code", fetch, timer, act="The Example Act, 2030")
+    write(tmp_path, "page0.json", page0.decode())
+    write(tmp_path, "page1.json", page1.decode())
+
+    def no_default_fetch(*args, **kwargs):
+        raise AssertionError("default network fetcher called")
+
+    monkeypatch.setattr(http, "urllib_fetch", no_default_fetch)
+    fetch = FakeFetch()
+    a = create_adapter("india-code", SourceOptions(path=str(tmp_path)), client=client(fetch))
     provs = list(a.provisions())
+    assert fetch.calls == []
+    assert not hasattr(a, "client")
+    assert SOURCES["india-code"].network is False
+    assert SOURCES["india-code"].position == "user-files"
     assert [p.provision_id for p in provs] == [
         "The Example Act, 2030, section 1",
         "The Example Act, 2030, section 2",
     ]
     assert provs[1].text == "[2. Example.--A firm shall keep made-up records.]"  # no footnote "1"
-    assert provs[0].position == "fetch-for-user" and provs[0].language == "en"
+    assert provs[0].position == "user-files" and provs[0].language == "en"
+    assert provs[0].retrieved_at is None
     assert provs[0].source_url == "https://indiacode.gov.in/handle/123456789/1"
     assert provs[0].source_licence.startswith("IndiaCode Portal, Legislative Department")
+    assert "Supplied by the user" in provs[0].source_licence
     assert a.redistribution_warning
-    first = unquote(fetch.calls[0][0])
-    assert (
-        'query=dc.identifier.act_name:"The Example Act, 2030" AND dc.identifier.collection:SECTION'
-        in first
-    )
-    assert first.endswith("page=0") and unquote(fetch.calls[1][0]).endswith("page=1")
-    assert min(timer.sleeps) >= 2.0 - 1e-9
 
 
-def test_india_code_act_id_and_errors(tmp_path):
-    a = adapter("india-code", act="AC_CEN_0_0_00000_203001_1")
-    assert "dc.identifier.act_id:" in unquote(a.url(0))
-    with pytest.raises(SourceError, match="--act"):
+def test_india_code_requires_path_and_non_empty_sections(tmp_path):
+    with pytest.raises(SourceError, match="--path"):
         adapter("india-code")
-    with pytest.raises(SourceError, match="--offline"):
-        adapter("india-code", act="X", offline=True)
-    write(
-        tmp_path,
-        "saved.json",
-        _india_page([_india_item("1", 1, "A saved test section.")], 0, 1).decode(),
-    )
-    assert len(list(adapter("india-code", path=str(tmp_path), offline=True).provisions())) == 1
+    write(tmp_path, "empty.json", _india_page([_india_item("1", 1, "")], 0, 1).decode())
+    with pytest.raises(SourceError, match="no sections"):
+        list(adapter("india-code", path=str(tmp_path)).provisions())
 
 
 # ------------------------------------------------- user-files-only sources
@@ -459,11 +450,14 @@ FILE_SOURCES = {
     "jp-jlt": JLT_TEXT,
     "uae-federal": AR_LAW,
     "cbuae": EN_LAW,
+    "uae-cma": EN_LAW,
+    "vara": EN_LAW,
     "dfsa": DFSA_TEXT,
     "difc": JLT_TEXT,
     "adgm": DFSA_TEXT,
     "ksa-boe": KSA_AR,
     "sama": KSA_AR,
+    "ksa-cma": KSA_AR,
     "br-cvm": "Art. 1º O participante de teste deve manter registros inventados.",
 }
 
@@ -698,22 +692,22 @@ def test_pdf_only_directory_is_refused(tmp_path):
         list(adapter("sama", path=str(tmp_path)).provisions())
 
 
-# ------------------------------------------------------ fetched HTML pages
+# ------------------------------------------------------ saved HTML pages (user-files)
 
 
-def test_vara_page(fixtures_dir):
-    page = (fixtures_dir / "vara_synthetic_page.html").read_bytes()
-    fetch = FakeFetch(
-        {
-            "https://rulebooks.vara.ae/": HttpResponse(
-                200, page, {"Content-Type": "text/html; charset=UTF-8"}
-            )
-        }
-    )
+def test_vara_saved_page_parses_rules_without_network(fixtures_dir, monkeypatch):
+    def no_default_fetch(*args, **kwargs):
+        raise AssertionError("default network fetcher called")
+
+    monkeypatch.setattr(http, "urllib_fetch", no_default_fetch)
+    path = str(fixtures_dir / "vara_synthetic_page.html")
     url = "https://rulebooks.vara.ae/rulebook/a-example-structure"
-    timer = FakeTime()
-    a = adapter("vara", fetch, timer, url=[url, url])
+    fetch = FakeFetch()
+    a = create_adapter("vara", SourceOptions(path=path, url=[url]), client=client(fetch))
     provs = list(a.provisions())
+    assert fetch.calls == []
+    assert not hasattr(a, "client")
+    assert SOURCES["vara"].network is False
     assert [p.provision_id for p in provs[:2]] == [
         "VARA Example Rulebook, Rule I.A.1",
         "VARA Example Rulebook, Rule I.A.2",
@@ -724,55 +718,42 @@ def test_vara_page(fixtures_dir):
         "b. each new director.",
     ]
     assert provs[0].title == "A. Example Structure"
-    assert provs[0].position == "fetch-for-user" and provs[0].retrieved_at == "2026-12-20"
+    assert provs[0].position == "user-files" and provs[0].retrieved_at is None
+    assert provs[0].text_ref == "vara_synthetic_page.html"
     assert (provs[0].language, provs[0].translation) == ("en", True)
     assert provs[0].source_licence.startswith("Source: Dubai Virtual Assets Regulatory Authority")
     assert "Copyright notice" not in " ".join(p.text for p in provs)
-    assert fetch.calls[0][1]["User-Agent"] == DEFAULT_USER_AGENT
-    assert min(timer.sleeps) >= 3.0 - 1e-9
     assert a.redistribution_warning
 
 
-@pytest.mark.parametrize(
-    "name, url, match",
-    [
-        ("vara", "https://www.vara.ae/en/x", "fetches only from rulebooks.vara.ae"),
-        ("vara", "https://rulebooks.vara.ae/search/node?keys=x", "robots.txt"),
-        ("uae-cma", "https://www.uaecma.gov.ae/cp/page", "robots.txt"),
-        ("ksa-cma", "https://example.com/x", "fetches only from cma.gov.sa"),
-    ],
-)
-def test_fetched_pages_respect_hosts_and_robots(name, url, match):
-    with pytest.raises(SourceError, match=match):
-        adapter(name, url=[url])
+@pytest.mark.parametrize("name", ["india-code", "uae-cma", "vara", "ksa-cma"])
+def test_india_and_gulf_sources_require_path_and_never_fetch(name):
+    assert SOURCES[name].network is False
+    assert SOURCES[name].position == "user-files"
+    with pytest.raises(SourceError, match="--path"):
+        adapter(name)
 
 
-def test_ksa_cma_refuses_pdf_and_reads_arabic_html():
-    pdf = HttpResponse(200, b"%PDF-1.7 ...", {"Content-Type": "application/pdf"})
-    fetch = FakeFetch({"https://cma.gov.sa/": pdf})
+def test_ksa_cma_refuses_pdf_and_reads_saved_arabic_html(tmp_path):
+    pdf = tmp_path / "rules.pdf"
+    pdf.write_bytes(b"%PDF-1.7 ...")
     with pytest.raises(SourceError, match="pdftotext"):
-        list(adapter("ksa-cma", fetch, url=["https://cma.gov.sa/en/x.pdf"]).provisions())
+        list(adapter("ksa-cma", path=str(pdf)).provisions())
     html = (
         "<html lang='ar'><body><nav>القائمة</nav><h1>لائحة الاختبار الافتراضية</h1>"
         "<p>المادة الأولى: تعريفات</p><p>يقصد بالمؤسسة كل منشأة افتراضية مرخصة.</p>"
         "<p>المادة الثانية</p><p>يجب على المؤسسة الاحتفاظ بالسجلات.</p></body></html>"
     )
-    fetch = FakeFetch(
-        {
-            "https://cma.gov.sa/": HttpResponse(
-                200, html.encode(), {"Content-Type": "text/html; charset=utf-8"}
-            )
-        }
+    page = write(tmp_path / "html", "rules.html", html)
+    provs = list(
+        adapter("ksa-cma", path=str(page), url=["https://cma.gov.sa/ar/test"]).provisions()
     )
-    provs = list(adapter("ksa-cma", fetch, url=["https://cma.gov.sa/ar/test"]).provisions())
     assert [p.provision_id for p in provs] == [
         "لائحة الاختبار الافتراضية، المادة (1)",
         "لائحة الاختبار الافتراضية، المادة (2)",
     ]
     assert provs[0].title == "تعريفات"
-    assert {(p.language, p.translation, p.position) for p in provs} == {
-        ("ar", False, "fetch-for-user")
-    }
+    assert {(p.language, p.translation, p.position) for p in provs} == {("ar", False, "user-files")}
     assert provs[0].source_licence.startswith("© The Capital Market Authority.")
 
 
@@ -785,7 +766,7 @@ def test_uae_cma_reads_saved_page_offline(tmp_path):
     )
     provs = list(adapter("uae-cma", path=str(tmp_path), offline=True).provisions())
     assert provs[0].provision_id == "Decision No. (99/R.M) of 2030, Article 1"
-    assert provs[0].position == "fetch-for-user" and provs[0].translation is True
+    assert provs[0].position == "user-files" and provs[0].translation is True
 
 
 # ------------------------------------------------------------------- CLI

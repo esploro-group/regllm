@@ -32,7 +32,7 @@ challenge, and follows each source's published rate limits and access windows.
 | United Kingdom | FCA Handbook | Your files only | The FCA cites the Open Government Licence, but the Handbook site's own terms ban bots and republication, and there is no public API. Unresolved until the FCA confirms in writing. |
 | Singapore | Singapore Statutes Online | Ships text, with conditions | The Attorney-General's Chambers permits reuse of legislation with acknowledgement; automated extraction only 03:00 to 07:00 Singapore time. |
 | Singapore | MAS notices and guidelines | Your files only | MAS terms forbid reproduction or redistribution without written permission. |
-| India | India Code | Fetch for the user | The portal's policy prohibits copying and systematic extraction without permission. Gazetted rules and regulations may be reproduced (Copyright Act 1957, s.52(1)(q)(i)). |
+| India | India Code | Your files only | The portal's policy prohibits copying and systematic extraction without permission; regllm never contacts the site. Gazetted rules and regulations may be reproduced (Copyright Act 1957, s.52(1)(q)(i)). |
 | India | SEBI | Your files only | Reproduction requires permission by email. |
 | India | RBI | Your files only | RBI allows exact, unmodified quotes with credit, but its site blocks honest automated clients, so regllm reads your copies. Quotes must stay unmodified. |
 | India | IFSCA | Your files only | All rights reserved; no reuse policy published. |
@@ -43,26 +43,26 @@ challenge, and follows each source's published rate limits and access windows.
 | Australia | Federal Register of Legislation (legislation.gov.au): Acts and legislative instruments, including ASIC instruments and APRA prudential standards registered there | Ships text | CC BY 4.0, except the Commonwealth Coat of Arms and where otherwise noted (terms of use, opened 23 December 2026). The attribution wording is prescribed and carries the download date. robots.txt asks for a 10 second crawl delay on www.legislation.gov.au and disallows `/assets/`; regllm reads the keyless API at api.prod.legislation.gov.au instead, at most one request a second. No published rate limit for the API was found (unverified). |
 | United Arab Emirates | Federal laws (uaelegislation.gov.ae) | Your files only; the law's own text may ship | Official texts, including translations, are not protected (Federal Decree-Law No. 38 of 2021, Art. 3(2)). The portal blocks automated clients, so regllm reads your copies. You may mark quotes of the law itself as `ships`; leave out the portal's headings and notes. The Arabic text prevails. |
 | United Arab Emirates | Central Bank of the UAE Rulebook | Your files only | The site refuses automated access, and its documents forbid reproduction without written permission. The Official Gazette text prevails. |
-| United Arab Emirates | Capital Market Authority (formerly SCA) | Fetch for the user | Its terms prohibit unauthorised reproduction. The language a document was first issued in is the official one. |
-| United Arab Emirates | VARA rulebooks | Fetch for the user | Copies allowed for personal, non-commercial use. |
+| United Arab Emirates | Capital Market Authority (formerly SCA) | Your files only | Its terms prohibit unauthorised reproduction and the official version is the signed original. The language a document was first issued in is the official one. |
+| United Arab Emirates | VARA rulebooks | Your files only | Copies allowed for personal, non-commercial use only. |
 | United Arab Emirates | DFSA Rulebook (DIFC) | Your files only | robots.txt bars all crawlers except search engines, and the terms forbid storing the text in any retrieval system without permission. Firms may share short extracts when advising, marked © Dubai Financial Services Authority. |
 | United Arab Emirates | DIFC laws | Your files only | The site's terms forbid storing any of its content electronically, and it runs a bot check. |
 | United Arab Emirates | ADGM and FSRA Rulebook | Your files only | The terms expressly ban text mining, scraping and automated querying. |
 | Saudi Arabia | Bureau of Experts (laws.boe.gov.sa) | Your files only; the law's own text may ship | Laws, official documents and their official translations are not protected (Copyright Law, Royal Decree M/41, Art. 4). We could not reach the site reliably and found no terms of use, so regllm reads your copies. The Arabic text governs. |
 | Saudi Arabia | SAMA Rulebook | Your files only | robots.txt bars all crawlers. The terms allow personal use only, and say the rulebook has no legal effect and some translations are under review. |
-| Saudi Arabia | Capital Market Authority | Fetch for the user | The terms allow copies for personal use or use within your company, keeping © The Capital Market Authority. English texts are translations of the official Arabic. |
+| Saudi Arabia | Capital Market Authority | Your files only | © The Capital Market Authority. The terms allow copies for personal use or use within your company only. English texts are translations of the official Arabic. |
 
 ## The UAE and Saudi Arabia
 
 Both countries' copyright laws exclude official legal texts, so the words of a
-law can be used freely. The regulators' portals are a separate matter: almost
-all of them restrict reuse in their terms, and most block automated access.
-regllm therefore reads files you download yourself for nearly every Gulf
-source, and never works around a block or a robots.txt rule. For federal UAE
-laws and Saudi laws, quotes of the law itself may be shared; the portals'
-headings, numbering and annotations should not be. In both countries the
-Arabic text is authoritative and English versions are translations, so keep
-the Arabic source alongside any English training data where you can.
+law can be used freely. The regulators' portals are a separate matter: they
+restrict reuse in their terms, and most block automated access. regllm
+therefore reads files you download yourself for every Gulf source, and never
+works around a block or a robots.txt rule. For federal UAE laws and Saudi
+laws, quotes of the law itself may be shared; the portals' headings, numbering
+and annotations should not be. In both countries the Arabic text is
+authoritative and English versions are translations, so keep the Arabic source
+alongside any English training data where you can.
 
 Before any regllm dataset can include text from the DFSA, SAMA or Central
 Bank of the UAE rulebooks, that regulator must give written permission. We

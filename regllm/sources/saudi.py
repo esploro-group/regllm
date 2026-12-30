@@ -12,10 +12,9 @@ the words of a Saudi law are free to use. The portals are a separate matter
 * ``sama``: the SAMA Rulebook's robots.txt bars all crawlers and its terms
   allow personal use only (the rulebook has no legal effect, and some
   translations are under review). Your files only.
-* ``ksa-cma``: cma.gov.sa allows copies for personal use or use within your
-  company, keeping "© The Capital Market Authority". Fetched for your own use
-  from HTML pages you name; its rules are mostly PDFs, which you convert to
-  text yourself and pass with ``--path``.
+* ``ksa-cma``: cma.gov.sa carries "© The Capital Market Authority" and allows
+  copies for personal use or use within your company only. Your files only;
+  convert PDFs to text yourself and pass them with ``--path``.
 
 Arabic is the governing text; English versions are recorded as translations.
 """
@@ -85,15 +84,13 @@ KSA_CMA = DocumentSource(
     jurisdiction="SA",
     regulator="Capital Market Authority",
     source_url="https://cma.gov.sa/",
-    attribution="© The Capital Market Authority. Source: {url}. Fetched for the user's own use.",
-    position="fetch-for-user",
+    attribution="© The Capital Market Authority. Source: {url}. Supplied by the user.",
+    position="user-files",
     official_languages=("ar",),
     warning=(
-        "Saudi Capital Market Authority material was fetched for your own use. Its terms "
+        "Saudi Capital Market Authority material was read from user-supplied files. Its terms "
         "allow copies for personal use or use within your company only; keep output inside "
         "your firm."
     ),
     instrument_patterns=_KSA_LAW,
-    hosts=("cma.gov.sa", "cma.org.sa"),
-    min_interval=3.0,
 )

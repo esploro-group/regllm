@@ -13,11 +13,12 @@ separate matter (docs/legal-positions.md):
 * ``cbuae``: the Central Bank Rulebook site refuses automated access and its
   documents forbid reproduction without written permission. Your files only.
 * ``uae-cma``: the Capital Market Authority (formerly SCA, uaecma.gov.ae)
-  allows viewing but not reproduction. Fetched for your own use from pages you
-  name; its regulations are mostly PDFs, which you convert to text yourself.
+  allows viewing but not reproduction, and the official version is the signed
+  original. Your files only; its regulations are mostly PDFs, which you convert
+  to text yourself.
 * ``vara``: the Dubai Virtual Assets Regulatory Authority rulebooks
-  (rulebooks.vara.ae) may be copied for personal, non-commercial use. Fetched
-  for your own use, page by page.
+  (rulebooks.vara.ae) allow personal, non-commercial copies only. Your files
+  only.
 * ``dfsa``, ``difc``, ``adgm``: the DIFC and ADGM are English common-law
   financial free zones. The DFSA Rulebook's robots.txt bars crawlers and its
   terms forbid storing the text in a retrieval system; DIFC's terms forbid
@@ -111,12 +112,12 @@ UAE_CMA = DocumentSource(
     source_url="https://www.uaecma.gov.ae/",
     attribution=(
         "Source: UAE Capital Market Authority (uaecma.gov.ae), {url}. The official version is "
-        "the signed original. Fetched for the user's own use."
+        "the signed original. Supplied by the user."
     ),
-    position="fetch-for-user",
+    position="user-files",
     official_languages=("ar",),
     warning=(
-        "UAE Capital Market Authority material was fetched for your own use. Its terms "
+        "UAE Capital Market Authority material was read from user-supplied files. Its terms "
         "prohibit unauthorised reproduction; keep output derived from it inside your firm."
     ),
     instrument_patterns=(
@@ -130,9 +131,6 @@ UAE_CMA = DocumentSource(
             r"(?:/ر\.م)?\s*\)?\s+لسنة\s+\d{4})"
         ),
     ),
-    hosts=("uaecma.gov.ae", "sca.gov.ae"),
-    disallowed_paths=("/cp/",),
-    min_interval=3.0,
 )
 
 DFSA = DocumentSource(
@@ -199,29 +197,15 @@ VARA = DocumentSource(
     regulator="VARA",
     source_url="https://rulebooks.vara.ae/",
     attribution=(
-        "Source: Dubai Virtual Assets Regulatory Authority (VARA) Rulebooks, {url}. Fetched "
-        "for the user's personal use."
+        "Source: Dubai Virtual Assets Regulatory Authority (VARA) Rulebooks, {url}. Supplied "
+        "by the user."
     ),
-    position="fetch-for-user",
+    position="user-files",
     official_languages=("ar",),
     warning=(
-        "VARA rulebook pages were fetched for your own use. VARA's terms allow copies for "
-        "personal, non-commercial use only; keep output derived from them inside your firm."
+        "VARA rulebook material was read from user-supplied files. VARA's terms allow copies "
+        "for personal, non-commercial use only; keep output derived from them inside your firm."
     ),
-    hosts=("rulebooks.vara.ae",),
-    disallowed_paths=(
-        "/admin/",
-        "/search/",
-        "/user/",
-        "/node/add/",
-        "/comment/",
-        "/filter/",
-        "/media/oembed",
-        "/core/",
-        "/profiles/",
-        "/index.php/",
-    ),
-    min_interval=3.0,
 )
 
 _VARA_RULE = re.compile(r"^(?P<num>\d{1,3})\.\s+(?=\S)")

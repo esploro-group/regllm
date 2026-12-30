@@ -1,17 +1,13 @@
-"""Document sources: regulation read from user-supplied files or fetched pages.
+"""Document sources: regulation read from user-supplied files.
 
 Many regulators publish their texts only as web pages or PDFs, with terms that
 allow personal or in-firm use but not redistribution, or that forbid automated
 access altogether (docs/legal-positions.md). Each such source is described by a
 :class:`DocumentSource` (who issued it, how to attribute it, which language is
-authoritative) and read by one of two adapters:
-
-* :class:`DocumentFilesAdapter` reads ``.txt``, ``.md`` or ``.html`` files the
-  user obtained themselves and never touches the network;
-* :class:`FetchedPagesAdapter` fetches HTML pages the user names (``--url``),
-  politely and with regllm's own User-Agent, for sources whose position is
-  ``fetch-for-user``. It refuses PDFs: convert them to text yourself and pass
-  the text with ``--path``.
+authoritative) and read by :class:`DocumentFilesAdapter`, which reads ``.txt``,
+``.md`` or ``.html`` files the user obtained themselves and never touches the
+network. It refuses PDFs: convert them to text yourself and pass the text with
+``--path``.
 
 The text is split into articles, rule references or numbered paragraphs by
 :mod:`regllm.sources._split`, in English, Arabic or Japanese. The language is
@@ -25,24 +21,18 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from regllm.errors import SourceError
 from regllm.schema import Provision
 from regllm.sources._split import split_units, strip_annotations, unit_citation
 from regllm.sources._util import (
     PDF_HELP,
-    Clock,
     ascii_digits,
     clean,
     detect_language,
-    html_to_text,
-    iso_date,
     read_user_text,
     user_files,
-    utc_now,
 )
-from regllm.sources.http import HttpClient
 
 SUFFIXES = (".txt", ".md", ".markdown", ".html", ".htm")
 
@@ -74,11 +64,6 @@ class DocumentSource:
     default_instrument: str | None = None
     paragraph_word: str = "paragraph"
     title_note: str = ""
-    #: Hosts a fetch-for-user source may fetch from, and path prefixes it must
-    #: not fetch (robots.txt).
-    hosts: tuple[str, ...] = ()
-    disallowed_paths: tuple[str, ...] = ()
-    min_interval: float = 2.0
     extra_help: str = ""
 
     def instrument_from(self, lines: list[str], fallback: str) -> str:
@@ -180,6 +165,7 @@ class DocumentFilesAdapter:
         language: str | None = None,
         law_text_ships: bool = False,
         source_url: str | None = None,
+        parse: Callable[..., list[Provision]] | None = None,
     ) -> None:
         if law_text_ships and not spec.ships_attribution:
             raise SourceError(
@@ -192,6 +178,7 @@ class DocumentFilesAdapter:
         self.language = language
         self.law_text_ships = law_text_ships
         self.source_url = _check_url(source_url)
+        self.parse = parse
         self.redistribution_warning = None if law_text_ships else spec.warning
 
     def provisions(self) -> Iterator[Provision]:
@@ -209,15 +196,26 @@ class DocumentFilesAdapter:
         found = False
         for file in user_files(self.path, SUFFIXES):
             rel = file.relative_to(root).as_posix()
-            provs = provisions_from_text(
-                self.spec,
-                read_user_text(file),
-                rel,
-                instrument=self.instrument,
-                language=self.language,
-                law_text_ships=self.law_text_ships,
-                source_url=self.source_url,
-            )
+            if self.parse is not None and file.suffix.lower() in (".html", ".htm"):
+                raw = file.read_text(encoding="utf-8-sig", errors="replace")
+                provs = self.parse(
+                    raw,
+                    rel,
+                    url=self.source_url or self.spec.source_url,
+                    retrieved_at=None,
+                    instrument=self.instrument,
+                    language=self.language,
+                )
+            else:
+                provs = provisions_from_text(
+                    self.spec,
+                    read_user_text(file),
+                    rel,
+                    instrument=self.instrument,
+                    language=self.language,
+                    law_text_ships=self.law_text_ships,
+                    source_url=self.source_url,
+                )
             for prov in provs:
                 if prov.provision_id in seen:
                     raise SourceError(
@@ -231,120 +229,3 @@ class DocumentFilesAdapter:
                 f"no articles, rule references or numbered paragraphs found in {self.path}"
                 + (f" ({self.spec.extra_help})" if self.spec.extra_help else "")
             )
-
-
-class FetchedPagesAdapter:
-    """Fetch HTML pages for a ``fetch-for-user`` source, or read saved copies.
-
-    Only hosts in ``spec.hosts`` are fetched, never paths robots.txt disallows,
-    at most one request every ``spec.min_interval`` seconds, with regllm's own
-    User-Agent. A PDF response is refused with instructions to convert it.
-    """
-
-    def __init__(
-        self,
-        spec: DocumentSource,
-        urls: list[str],
-        *,
-        path: str | Path | None = None,
-        instrument: str | None = None,
-        language: str | None = None,
-        client: HttpClient | None = None,
-        clock: Clock = utc_now,
-        parse: Callable[..., list[Provision]] | None = None,
-    ) -> None:
-        self.spec = spec
-        self.name = spec.name
-        self.redistribution_warning = spec.warning
-        self.urls = [self._allowed(u) for u in urls]
-        self.path = Path(path) if path else None
-        self.instrument = instrument
-        self.language = language
-        if client is not None:
-            client.min_interval = max(client.min_interval, spec.min_interval)
-        self.client = client
-        self.clock = clock
-        self.parse = parse
-
-    def _allowed(self, url: str) -> str:
-        parts = urlsplit(url)
-        host = (parts.hostname or "").lower()
-        if parts.scheme not in ("https", "http") or not any(
-            host == h or host.endswith("." + h) for h in self.spec.hosts
-        ):
-            raise SourceError(
-                f"--source {self.spec.name} fetches only from {', '.join(self.spec.hosts)}; "
-                f"got {url!r}"
-            )
-        if any(parts.path.startswith(p) for p in self.spec.disallowed_paths):
-            raise SourceError(f"{url}: robots.txt for {host} disallows this path")
-        return url
-
-    def _parse(self, html: str, where: str, url: str, retrieved: str | None) -> list[Provision]:
-        if self.parse is not None:
-            return self.parse(
-                html,
-                where,
-                url=url,
-                retrieved_at=retrieved,
-                instrument=self.instrument,
-                language=self.language,
-            )
-        return provisions_from_text(
-            self.spec,
-            html_to_text(html, wrap=True),
-            where,
-            instrument=self.instrument,
-            language=self.language,
-            source_url=url,
-            retrieved_at=retrieved,
-        )
-
-    def provisions(self) -> Iterator[Provision]:
-        found = False
-        if self.path is not None:
-            if self.path.suffix.lower() == ".pdf":
-                raise SourceError(f"{self.path} is a PDF. {PDF_HELP}")
-            root = self.path if self.path.is_dir() else self.path.parent
-            for file in user_files(self.path, SUFFIXES):
-                raw = file.read_text(encoding="utf-8-sig", errors="replace")
-                rel = file.relative_to(root).as_posix()
-                url = self.urls[0] if self.urls else self.spec.source_url
-                if file.suffix.lower() in (".html", ".htm"):
-                    provs = self._parse(raw, rel, url, None)
-                else:
-                    provs = provisions_from_text(
-                        self.spec,
-                        read_user_text(file),
-                        rel,
-                        instrument=self.instrument,
-                        language=self.language,
-                        source_url=url,
-                    )
-                for prov in provs:
-                    found = True
-                    yield prov
-        else:
-            if not self.urls:
-                raise SourceError(f"--source {self.spec.name} needs --url (or --path)")
-            client = self.client or HttpClient(min_interval=self.spec.min_interval)
-            for url in self.urls:
-                resp = client.get(url, {"Accept": "text/html"})
-                ctype = (resp.header("Content-Type") or "").lower()
-                if "pdf" in ctype or resp.body[:5] == b"%PDF-":
-                    raise SourceError(
-                        f"{url} is a PDF. Download it yourself and convert it: {PDF_HELP}"
-                    )
-                html = resp.body.decode(_charset(ctype) or "utf-8", errors="replace")
-                for prov in self._parse(html, url, url, iso_date(self.clock)):
-                    found = True
-                    yield prov
-        if not found:
-            raise SourceError(
-                f"no articles, rules or numbered paragraphs found for --source {self.spec.name}"
-            )
-
-
-def _charset(content_type: str) -> str | None:
-    m = re.search(r"charset=([\w-]+)", content_type)
-    return m.group(1) if m else None

@@ -4,6 +4,10 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- `india-code`, `uae-cma`, `vara` and `ksa-cma` are now `user-files` sources and read only local files supplied via `--path`, with no network access (#364).
+
 ### Added
 
 - [Write your own provision files](docs/your-own-files.md) with a tested template for sources regllm reads from your own copies (#27).
