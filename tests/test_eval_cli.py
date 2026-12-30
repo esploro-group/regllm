@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +16,14 @@ def built(examples_dir, tmp_path):
     out = tmp_path / "build"
     assert main(["build", str(examples_dir), "-o", str(out)]) == 0
     return out
+
+
+def test_integrations_doc_lists_eval_keys():
+    doc = (Path(__file__).resolve().parents[1] / "docs" / "integrations.md").read_text(
+        encoding="utf-8"
+    )
+    missing = [key for key in (*ID_KEYS, *ANSWER_KEYS) if f"`{key}`" not in doc]
+    assert missing == []
 
 
 def test_evaluate_matches_grader(built):

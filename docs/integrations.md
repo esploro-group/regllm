@@ -368,8 +368,8 @@ Docs: https://pydantic.dev/docs/ai/evals/
 1. Run the tuned model on the eval records.
 2. Write one JSON object per line with the record id and the answer:
    `{"id": "<regllm id>", "answer": "..."}`. The keys `output`, `completion`,
-   `response` or `prediction` also work for the answer, and `regllm_id`,
-   `record_id` or `task_id` for the id.
+   `response` or `prediction` also work for the answer, and `id`, `regllm_id`,
+   `record_id`, `task_id` or `probe_id` (used by Serum scorecards) for the id.
 3. Score the answers:
 
 ```bash

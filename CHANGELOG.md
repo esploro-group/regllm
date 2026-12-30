@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- docs/integrations.md lists `probe_id` among the id keys that `regllm eval` accepts, and a test keeps the documented keys in step with the code (#371).
 - `RecordIndex.resolve` names the record id when a rollout's `record_id` is not in the loaded records, instead of saying no id was given (#374).
 
 ### Added
