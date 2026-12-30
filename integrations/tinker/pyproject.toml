@@ -5,7 +5,7 @@ description = "Community tinker-cookbook glue for regllm records: SFT conversati
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-authors = [{ name = "Esploro Group" }]
+authors = [{ name = "Skelf Research Limited" }]
 # tinker-cookbook is not listed: install it the way its README says, in the
 # same environment. The data exporters below need only regllm.
 dependencies = [

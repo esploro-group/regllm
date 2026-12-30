@@ -50,7 +50,8 @@ AGENT_NAME = "regllm_agent"
 EXAMPLE_ROWS = 5
 
 REGLLM_HEADER = (
-    "# SPDX-FileCopyrightText: Copyright (c) 2026 Esploro Group\n# SPDX-License-Identifier: MIT\n"
+    "# SPDX-FileCopyrightText: Copyright (c) 2026 Skelf Research Limited\n"
+    "# SPDX-License-Identifier: MIT\n"
 )
 NVIDIA_HEADER = (
     "# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. "
@@ -109,7 +110,7 @@ def source_commit() -> str:
     return out.stdout.strip() or "unknown"
 
 
-ESPLORO_COPYRIGHT = "# SPDX-FileCopyrightText: Copyright (c) 2026 Esploro Group\n"
+ESPLORO_COPYRIGHT = "# SPDX-FileCopyrightText: Copyright (c) 2026 Skelf Research Limited\n"
 
 
 def scoring_core_file(header: str, commit: str) -> str:
@@ -122,9 +123,9 @@ def scoring_core_file(header: str, commit: str) -> str:
         + "# Generated from regllm's grader (regllm.graders.grade)\n"
         + "# by regllm.export.scoring_source.\n"
         + f"# Source: https://github.com/esploro-group/regllm at commit {commit} (MIT licence),\n"
-        + "# contributed by its copyright holder, Esploro Group. Regenerate it with regllm's\n"
-        + "# integrations/nemo-gym/install.py rather than editing it, so that rewards stay\n"
-        + "# identical to regllm.graders.grade.\n"
+        + "# contributed by its copyright holder, Skelf Research Limited. Regenerate it with\n"
+        + "# regllm's integrations/nemo-gym/install.py rather than editing it, so that\n"
+        + "# rewards stay identical to regllm.graders.grade.\n"
         + scoring_core_source()
     )
 

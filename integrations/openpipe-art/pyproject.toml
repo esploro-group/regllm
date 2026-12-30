@@ -5,7 +5,7 @@ description = "Community OpenPipe ART rollout and reward for regllm records, sco
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-authors = [{ name = "Esploro Group" }]
+authors = [{ name = "Skelf Research Limited" }]
 dependencies = [
     "regllm @ git+https://github.com/esploro-group/regllm",
 ]

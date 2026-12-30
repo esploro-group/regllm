@@ -79,7 +79,7 @@ def test_install_copies_tree_and_swaps_header(records_dir, tmp_path, script):
 def test_every_python_file_has_the_regllm_header():
     for path in TREE.rglob("*.py"):
         assert path.read_text().startswith(
-            "# SPDX-FileCopyrightText: Copyright (c) 2026 Esploro Group\n"
+            "# SPDX-FileCopyrightText: Copyright (c) 2026 Skelf Research Limited\n"
         ), path
 
 

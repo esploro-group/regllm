@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2026 Esploro Group
+# SPDX-FileCopyrightText: Copyright (c) 2026 Skelf Research Limited
 # SPDX-License-Identifier: MIT
 """Resources server that scores answers to financial-regulation questions with regllm's grader.
 

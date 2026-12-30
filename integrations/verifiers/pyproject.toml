@@ -5,7 +5,7 @@ description = "Community verifiers environment for regllm records: rewards from 
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-authors = [{ name = "Esploro Group" }]
+authors = [{ name = "Skelf Research Limited" }]
 # `verifiers` itself is supplied by the host (prime-rl, tinker-cookbook's
 # verifiers_rl recipe, NeMo Gym's verifiers_agent or the Nova Forge starter
 # kit), each of which pins its own version, so it is not listed here.

@@ -6,7 +6,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-authors = [{ name = "Esploro Group" }]
+authors = [{ name = "Skelf Research Limited" }]
 keywords = ["regulation", "compliance", "fine-tuning", "dataset", "evaluation", "finance"]
 classifiers = [
     "Development Status :: 3 - Alpha",
