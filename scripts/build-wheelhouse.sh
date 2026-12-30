@@ -17,6 +17,7 @@
 #   UV_DEFAULT_INDEX / PIP_INDEX_URL   your internal package mirror, if any
 #   HTTPS_PROXY, SSL_CERT_FILE / PIP_CERT   proxy and CA bundle, if needed
 #
+# A rerun replaces the regllm wheel and leaves the dependency wheels alone.
 # The script reads uv.lock (--frozen) and never changes it. It writes:
 #   OUT_DIR/regllm-<version>-py3-none-any.whl
 #   OUT_DIR/requirements.txt   hash-pinned runtime dependencies from uv.lock
@@ -35,6 +36,11 @@ platforms=()
 for p in $PLATFORMS; do platforms+=(--platform "$p"); done
 
 mkdir -p "$OUT"
+# Drop a regllm wheel left by an earlier run so the install glob matches one file.
+if compgen -G "$OUT/regllm-*.whl" > /dev/null; then
+  rm -f "$OUT"/regllm-*.whl
+  echo "removed older regllm wheel(s) from wheelhouse"
+fi
 uv build --wheel --out-dir "$OUT"
 uv export --frozen --no-dev --no-emit-project --format requirements.txt \
   ${extras[@]+"${extras[@]}"} -o "$OUT/requirements.txt" >/dev/null

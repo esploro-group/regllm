@@ -43,6 +43,8 @@ The script:
    (uv has no download command, so the script runs pip through `uvx`);
 4. writes `SHA256SUMS` for every file.
 
+A rerun replaces the regllm wheel, so the folder keeps only the version just built.
+
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `TARGET_PYTHON` | `3.12` | Python version on the target machines (3.10 to 3.13 are supported) |
