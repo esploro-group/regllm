@@ -69,8 +69,42 @@ def write_snowflake(ctx: ExportContext) -> None:
         names.append(stem)
     require_rows(ctx, "snowflake", len(names))
     ctx.write_text("cortex_training/reward.py", trl_reward_source(ctx.verdict_gate))
-    val = "validation" in names
-    val_query = ",\n  'SELECT prompt, completion FROM regllm_validation'" if val else ""
+    has_train = "train" in names
+    has_validation = "validation" in names
+    val_query = ",\n  'SELECT prompt, completion FROM regllm_validation'" if has_validation else ""
+    put_lines = []
+    if has_train:
+        put_lines.append("PUT file://train.csv @regllm_stage AUTO_COMPRESS=FALSE;")
+    if has_validation:
+        put_lines.append("PUT file://validation.csv @regllm_stage AUTO_COMPRESS=FALSE;")
+    puts = "\n".join(put_lines)
+    table_cols = (
+        "prompt STRING, completion STRING, regllm_id STRING, task STRING, "
+        "citations STRING, provenance STRING"
+    )
+    train_sql = ""
+    if has_train:
+        train_sql = f"""CREATE OR REPLACE TABLE regllm_train ({table_cols});
+COPY INTO regllm_train FROM @regllm_stage/train.csv FILE_FORMAT = regllm_csv
+  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
+"""
+    validation_sql = ""
+    if has_validation:
+        table = "LIKE regllm_train" if has_train else f"({table_cols})"
+        validation_sql = f"""CREATE OR REPLACE TABLE regllm_validation {table};
+COPY INTO regllm_validation FROM @regllm_stage/validation.csv FILE_FORMAT = regllm_csv
+  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
+"""
+    if has_train:
+        finetune_sql = f"""SELECT SNOWFLAKE.CORTEX.FINETUNE(
+  'CREATE', 'regllm_llama31', 'llama3.1-8b',
+  'SELECT prompt, completion FROM regllm_train'{val_query}
+);
+-- then: SELECT SNOWFLAKE.CORTEX.FINETUNE('DESCRIBE', '<job id>');"""
+    else:
+        finetune_sql = (
+            "Only evaluation records were exported; export with `--split all` to fine-tune."
+        )
     ctx.finish(
         f"""# Snowflake Cortex
 
@@ -93,28 +127,12 @@ replacement. regllm writes files for both.
 ```sql
 CREATE OR REPLACE STAGE regllm_stage;
 -- from SnowSQL / Snowflake CLI on your machine:
-PUT file://train.csv @regllm_stage AUTO_COMPRESS=FALSE;
-{"PUT file://validation.csv @regllm_stage AUTO_COMPRESS=FALSE;" if val else ""}
+{puts}
 
 CREATE OR REPLACE FILE FORMAT regllm_csv TYPE = CSV PARSE_HEADER = TRUE
   FIELD_OPTIONALLY_ENCLOSED_BY = '"';
-CREATE OR REPLACE TABLE regllm_train (prompt STRING, completion STRING, regllm_id STRING,
-  task STRING, citations STRING, provenance STRING);
-COPY INTO regllm_train FROM @regllm_stage/train.csv FILE_FORMAT = regllm_csv
-  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
-{
-            '''CREATE OR REPLACE TABLE regllm_validation LIKE regllm_train;
-COPY INTO regllm_validation FROM @regllm_stage/validation.csv FILE_FORMAT = regllm_csv
-  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;'''
-            if val
-            else ""
-        }
-
-SELECT SNOWFLAKE.CORTEX.FINETUNE(
-  'CREATE', 'regllm_llama31', 'llama3.1-8b',
-  'SELECT prompt, completion FROM regllm_train'{val_query}
-);
--- then: SELECT SNOWFLAKE.CORTEX.FINETUNE('DESCRIBE', '<job id>');
+{train_sql}{validation_sql}
+{finetune_sql}
 ```
 
 ## Cortex Training

@@ -269,5 +269,6 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- export --to snowflake --split eval: the README no longer stages or fine-tunes on train.csv, which was not written (#327).
 - Local sources skip files inside hidden folders (such as
   `.ipynb_checkpoints`) and README files in any letter case (#9).

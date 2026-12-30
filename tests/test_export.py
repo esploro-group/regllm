@@ -394,6 +394,23 @@ def test_snowflake(records, tmp_path):
     assert (out / "cortex_training" / "reward.py").is_file()
 
 
+@pytest.mark.parametrize("split", ["train", "eval", "all"])
+def test_snowflake_readme_uses_only_written_split_files(split, records, tmp_path):
+    out, _ = run(records, "snowflake", tmp_path, split=split)
+    readme = (out / "README.md").read_text(encoding="utf-8")
+    has_train = (out / "train.csv").is_file()
+    has_validation = (out / "validation.csv").is_file()
+    assert has_train == (split in ("train", "all"))
+    assert has_validation == (split in ("eval", "all"))
+    assert ("train.csv" in readme) == has_train
+    assert ("validation.csv" in readme) == has_validation
+    assert ("'CREATE', 'regllm_llama31'" in readme) == has_train
+    if not has_train:
+        assert "--split all" in readme and "Only evaluation records" in readme
+    else:
+        assert "Only evaluation records" not in readme
+
+
 def test_mlflow(records, tmp_path):
     out, _ = run(records, "mlflow", tmp_path)
     data = rows(out / "eval_mlflow.jsonl")
