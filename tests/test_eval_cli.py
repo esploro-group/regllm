@@ -262,3 +262,38 @@ def test_serum_battery_and_scorecard(built, tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["scored"] == len(probes)
     assert report["overall"]["score"] == 1.0
+
+
+def test_eval_reads_scorecard_with_bom(built, tmp_path, capsys):
+    out = tmp_path / "serum"
+    assert main(["export", str(built), "--to", "serum-battery", "-o", str(out)]) == 0
+    probes = json.loads((out / "battery.json").read_text())["probes"]
+    results = [{"probe_id": p["id"], "response": p["expected_output"]} for p in probes]
+    plain = tmp_path / "plain.json"
+    plain.write_text(json.dumps({"probe_results": results}, indent=2), encoding="utf-8")
+    bom = tmp_path / "bom.json"
+    bom.write_text("\ufeff" + json.dumps({"probe_results": results}, indent=2), encoding="utf-8")
+    capsys.readouterr()
+    assert main(["eval", str(plain), "--records", str(built), "--json"]) == 0
+    expected = json.loads(capsys.readouterr().out)
+    assert main(["eval", str(bom), "--records", str(built), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == expected
+
+
+def test_eval_reads_json_array_of_predictions(built, tmp_path, capsys):
+    records = [r for r in read_records(built / "records.jsonl") if r.split == "eval"]
+    rows = [{"id": r.id, "answer": r.reference} for r in records]
+    jsonl = tmp_path / "preds.jsonl"
+    jsonl.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    capsys.readouterr()
+    assert main(["eval", str(jsonl), "--records", str(built), "--json"]) == 0
+    expected = json.loads(capsys.readouterr().out)
+    pretty = tmp_path / "preds.json"
+    pretty.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    assert main(["eval", str(pretty), "--records", str(built), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == expected
+    one_line = tmp_path / "one-line.json"
+    one_line.write_text(json.dumps(rows), encoding="utf-8")
+    assert main(["eval", str(one_line), "--records", str(built), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == expected
+    assert expected["scored"] == len(rows)

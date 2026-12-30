@@ -453,7 +453,7 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument(
         "predictions",
         type=Path,
-        help="JSONL prediction rows or a Serum scorecard JSON file",
+        help="JSONL prediction rows, a JSON array of rows, or a Serum scorecard JSON file",
     )
     ev.add_argument("--records", type=Path, required=True, help="records JSONL or build directory")
     ev.add_argument("--json", action="store_true", help="print machine-readable JSON")
@@ -732,7 +732,7 @@ def _cmd_export(args: argparse.Namespace) -> int:
 def _prediction_rows(path: Path):
     if path.suffix.lower() == ".json":
         try:
-            document = json.loads(path.read_text(encoding="utf-8"))
+            document = json.loads(path.read_text(encoding="utf-8-sig"))
         except json.JSONDecodeError:
             # Existing callers may use .json for line-delimited predictions.
             return iter_jsonl(path)
@@ -740,6 +740,8 @@ def _prediction_rows(path: Path):
             if not isinstance(document["probe_results"], list):
                 raise RegllmError("scorecard probe_results must be an array")
             return document["probe_results"]
+        if isinstance(document, list):
+            return document
     return iter_jsonl(path)
 
 

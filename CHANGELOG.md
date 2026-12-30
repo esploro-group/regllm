@@ -269,5 +269,6 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- regllm eval reads a .json scorecard saved with a UTF-8 BOM, and accepts a .json file holding a JSON array of prediction rows (#285).
 - Local sources skip files inside hidden folders (such as
   `.ipynb_checkpoints`) and README files in any letter case (#9).
