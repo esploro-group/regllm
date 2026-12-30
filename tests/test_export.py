@@ -360,10 +360,13 @@ def test_together_without_verdicts_writes_sft_only(records, tmp_path):
     assert any("no preference files" in w for w in ctx.warnings)
 
 
-def test_dpo_without_verdicts_fails(records, tmp_path):
+@pytest.mark.parametrize("target", ["trl-dpo", "azure-foundry-dpo", "vertex-gemini-preference"])
+def test_dpo_without_verdicts_fails(records, tmp_path, target):
     qa = [r for r in records if r.task != "compliance_check"]
-    with pytest.raises(ExportError, match="nothing to export"):
-        export(qa, "trl-dpo", tmp_path)
+    with pytest.raises(ExportError, match="compliance_check") as exc_info:
+        export(qa, target, tmp_path)
+    assert target in str(exc_info.value)
+    assert "nothing to export" not in str(exc_info.value)
 
 
 def test_nebius(records, tmp_path):

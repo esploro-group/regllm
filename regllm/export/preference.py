@@ -126,7 +126,7 @@ def write_pair_files(
     With ``required=False`` an export without any verdict records writes no
     preference files and warns instead of failing.
     """
-    from regllm.export.base import require_rows
+    from regllm.export.base import ExportError, require_rows
 
     names = []
     total_skipped = 0
@@ -137,6 +137,12 @@ def write_pair_files(
             ctx.write_jsonl(name, (row_fn(p) for p in pairs), [p.record for p in pairs])
             names.append(name)
     if required:
+        if not names and total_skipped:
+            raise ExportError(
+                f"{target}: preference pairs come from compliance_check records with a "
+                f"verdict; none of the {total_skipped} input records qualify "
+                "(build with the compliance_check template)"
+            )
         require_rows(ctx, target, len(names))
     elif not names:
         ctx.warn(
