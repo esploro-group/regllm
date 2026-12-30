@@ -190,17 +190,26 @@ class RecordIndex:
                 info = json.loads(info)
             except json.JSONDecodeError:
                 info = None
+        unknown_id = None
         if isinstance(info, Mapping):
             if info.get("record"):
                 return record_from_json(info["record"])
             rid = info.get("record_id")
             if rid in self.by_id:
                 return self.by_id[rid]
+            if rid is not None:
+                unknown_id = rid
         text = _prompt_text(prompt).strip()
         if text in self._ambiguous_prompts:
             raise KeyError("prompt matches more than one record; info must carry the record_id")
         if text in self.by_prompt:
             return self.by_prompt[text]
+        if unknown_id is not None:
+            raise KeyError(
+                f"record id {unknown_id!r} is not in the loaded records "
+                f"({len(self.by_id)} records); check that the rollout and the "
+                "index come from the same records file"
+            )
         raise KeyError("cannot find the regllm record for this rollout (no info, id or prompt)")
 
 

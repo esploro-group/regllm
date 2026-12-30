@@ -4,6 +4,10 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `RecordIndex.resolve` names the record id when a rollout's `record_id` is not in the loaded records, instead of saying no id was given (#374).
+
 ### Added
 
 - DSPy metric and dspy.Example loader backed by the regllm grader.

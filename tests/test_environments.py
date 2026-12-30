@@ -140,6 +140,16 @@ def test_record_index_resolves_info_then_id_then_prompt():
         index.resolve(info={}, prompt="something else")
 
 
+def test_record_index_names_an_unknown_record_id():
+    record = _rec()
+    index = RecordIndex([record])
+    with pytest.raises(KeyError, match="'nope'"):
+        index.resolve(info={"record_id": "nope"})
+    assert index.resolve(info={"record_id": "nope"}, prompt=record.prompt) == record
+    with pytest.raises(KeyError, match="no info, id or prompt"):
+        index.resolve(info={}, prompt="something else")
+
+
 def test_record_index_resolves_a_single_user_message_prompt():
     record = _rec()
     index = RecordIndex([record])
