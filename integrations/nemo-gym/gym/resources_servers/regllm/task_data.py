@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: MIT
 """Task-data schema for the regllm server.
 
-``task_type``, ``reference`` and ``citations`` are the fields ``verify()`` reads; they mirror
-``RegllmRunRequest`` (app.py). ``record_id`` and ``citation_hashes`` trace a row back to the regllm
-record and the exact provision text it was built from; nothing reads them.
+``task_type``, ``reference``, ``citations``, ``labels``, ``expected_label`` and
+``citation_jurisdictions`` are the fields ``verify()`` reads; they mirror ``RegllmRunRequest``
+(app.py). ``record_id`` and ``citation_hashes`` trace a row back to the regllm record and the exact
+provision text it was built from; nothing reads them.
 """
 
 from typing import Dict, List, Optional
@@ -18,7 +19,8 @@ class TaskData(BaseModel):
     task_type: str = Field(
         description=(
             "regllm task type: 'qa', 'definition', 'compliance_check' or 'comparison'. Only "
-            "'compliance_check' rows whose reference opens with Yes or No are scored on the verdict."
+            "'compliance_check' rows whose reference opens with Yes or No, or that have labels and "
+            "expected_label, are scored on the verdict."
         ),
         json_schema_extra={"consumed_by": ["verify"]},
     )
@@ -28,6 +30,21 @@ class TaskData(BaseModel):
     )
     citations: List[str] = Field(
         description="Provision ids the reply must name, such as '17 CFR 240.10b-5'.",
+        json_schema_extra={"consumed_by": ["verify"]},
+    )
+    labels: Optional[List[str]] = Field(
+        default=None,
+        description="Allowed verdict labels for a labelled compliance check.",
+        json_schema_extra={"consumed_by": ["verify"]},
+    )
+    expected_label: Optional[str] = Field(
+        default=None,
+        description="Expected verdict label for a labelled compliance check.",
+        json_schema_extra={"consumed_by": ["verify"]},
+    )
+    citation_jurisdictions: Optional[Dict[str, str]] = Field(
+        default=None,
+        description="Jurisdiction for each citation when citations span jurisdictions.",
         json_schema_extra={"consumed_by": ["verify"]},
     )
     record_id: Optional[str] = Field(

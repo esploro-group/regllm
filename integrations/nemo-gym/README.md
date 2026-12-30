@@ -73,9 +73,10 @@ config. Check the trained model on the held-out split with `regllm eval`.
 
 - `resources_servers/regllm/`
   - `app.py`: `RegllmResourcesServer`. Its `verify()` reads the row's
-    `task_type`, `reference` and `citations`, and scores the reply's output
-    text. It returns `reward` with `citation`, `grounding` and `verdict`; the
-    verdict is `null` for tasks without a Yes/No verdict.
+    `task_type`, `reference`, `citations`, and optional `labels`, `expected_label`
+    and `citation_jurisdictions`, and scores the reply's output text. It returns
+    `reward` with `citation`, `grounding` and `verdict`; the verdict is `null`
+    for tasks without a Yes/No or labelled verdict.
   - `task_data.py`: the row schema.
   - `configs/regllm.yaml`: the resources server.
   - `tests/`: the server's tests and the verifier fixture (`verifier_cases.jsonl`).
@@ -96,7 +97,9 @@ are generated:
 
 Each row is `responses_create_params.input` (the record's messages) plus
 `record_id`, `task_type`, `reference`, `citations` and `citation_hashes` (the
-record's provenance hashes).
+record's provenance hashes), with optional `labels` and `expected_label` for
+labelled compliance checks and `citation_jurisdictions` for cross-jurisdiction
+records.
 
 ```bash
 regllm build examples/corpus -o out

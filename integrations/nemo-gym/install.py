@@ -15,7 +15,8 @@ Each task row is a Responses API request plus the fields the resources server re
     {"responses_create_params": {"input": [...record messages...]},
      "agent_ref": {"type": "responses_api_agents", "name": "regllm_agent"},
      "record_id": "...", "task_type": "compliance_check", "reference": "...",
-     "citations": [...], "citation_hashes": {...}}
+     "citations": [...], "citation_hashes": {...}, "labels": [...],
+     "expected_label": "...", "citation_jurisdictions": {...}}
 
 ``--nvidia-header`` swaps regllm's MIT SPDX header for the Apache-2.0 header Gym requires on new
 files; use it when preparing the upstream contribution.

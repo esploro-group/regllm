@@ -11,8 +11,9 @@ record is cited back to the provisions it was built from. There are four task ty
 | `compliance_check` | Does a statement comply with a provision? | `Yes.` or `No.`, then the provision quoted |
 | `comparison` | How do two provisions differ? | Both provisions, quoted and cited |
 
-Each row carries `task_type`, `reference` and `citations`, plus `record_id` and `citation_hashes` (the SHA-256 of
-each cited provision's text). The last two let you trace a reward back to the exact text it was graded against.
+Each row carries `task_type`, `reference` and `citations`, with optional `labels` and `expected_label` for labelled
+compliance checks and `citation_jurisdictions` when citations span jurisdictions. `record_id` and `citation_hashes`
+(the SHA-256 of each cited provision's text) let you trace a reward back to the exact text it was graded against.
 
 ## Verification
 
@@ -23,7 +24,8 @@ next to it:
 - `citation`: the fraction of the row's citations that the reply names. When a row has `citation_jurisdictions`
   (its citations span two or more jurisdictions), this is the lowest fraction of any one jurisdiction.
 - `grounding`: the recall of the reference answer's content words (words longer than three characters) in the reply.
-- `verdict`: for a Yes/No `compliance_check`, 1.0 when the reply opens with the right Yes or No and 0.0 otherwise.
+- `verdict`: for a `compliance_check` with a Yes/No reference or `labels` and `expected_label`, 1.0 when the reply
+  gives the right verdict and 0.0 otherwise.
   For other task types it is `null`.
 
 For compliance checks, the reward is 0.4 × verdict + 0.3 × citation + 0.3 × grounding. A wrong verdict therefore

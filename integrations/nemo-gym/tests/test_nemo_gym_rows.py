@@ -187,6 +187,30 @@ def test_cross_jurisdiction_rows_score_like_grade(records_dir, tmp_path, script)
         assert got["citation"] == citation
 
 
+def test_gym_row_fields_are_declared_by_task_data(records_dir, script):
+    import pytest
+
+    pytest.importorskip("pydantic")
+    from dataclasses import replace
+
+    schema = script(f"nemo-gym/gym/{SERVER.as_posix()}/task_data.py", "regllm_nemo_task_data")
+    install = script("nemo-gym/install.py", "regllm_nemo_install_schema")
+    records = load_split(records_dir, "all")
+    compliance = next(r for r in records if r.task == "compliance_check")
+    plain = next(r for r in records if len(r.citations) == 2)
+    labelled = replace(
+        compliance,
+        metadata=dict(compliance.metadata, labels=["approve", "escalate"], expected_label="escalate"),
+    )
+    cross_jurisdiction = replace(
+        plain,
+        metadata={"citation_jurisdictions": dict(zip(plain.citations, ("UK", "AE"), strict=True))},
+    )
+
+    for row in (install.gym_row(labelled), install.gym_row(cross_jurisdiction)):
+        assert set(row) - {"responses_create_params", "agent_ref"} <= set(schema.TaskData.model_fields)
+
+
 def test_install_reports_missing_records(tmp_path, capsys, script):
     install = script("nemo-gym/install.py", "regllm_nemo_install_missing")
     missing = tmp_path / "missing"

@@ -10,6 +10,7 @@ All notable changes to this project are recorded here.
 
 ### Changed
 
+- NeMo Gym: `task_data.py` and the READMEs now list the optional `labels`, `expected_label` and `citation_jurisdictions` row fields that `verify()` reads (#355).
 - `india-code`, `uae-cma`, `vara` and `ksa-cma` are now `user-files` sources and read only local files supplied via `--path`, with no network access (#364).
 
 ### Added
