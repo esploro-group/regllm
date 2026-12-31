@@ -67,8 +67,9 @@ class TemplateConfig:
     """Options for deterministic generation.
 
     ``include_context`` puts the provision text in the user prompt (open-book);
-    set it to ``False`` for closed-book items. ``max_items_per_template`` bounds
-    how many definition and compliance-check items one provision can produce.
+    set it to ``False`` for closed-book items. ``max_items_per_template`` limits
+    definitions and obligation sentences per provision. Each obligation yields
+    a Yes check and, if it can be flipped, a No check.
     """
 
     templates: Sequence[str] = ALL_TEMPLATES
