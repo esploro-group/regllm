@@ -12,6 +12,7 @@ from regllm.sources.japan import EgovAdapter
 from regllm.sources.legislation_uk import UkLegislationAdapter
 from regllm.sources.lexcore import LexcoreCorpusAdapter
 from regllm.sources.local import LocalTextAdapter
+from regllm.sources.internal import InternalDocumentsReader, Interpretation
 from regllm.sources.mas import MasAdapter
 from regllm.sources.registry import SOURCES, SourceOptions, SourceSpec, create_adapter
 from regllm.sources.sg_statutes import SgStatutesAdapter
@@ -29,6 +30,8 @@ __all__ = [
     "FcaHandbookAdapter",
     "FrlAdapter",
     "IndiaCodeAdapter",
+    "InternalDocumentsReader",
+    "Interpretation",
     "LexcoreCorpusAdapter",
     "LocalTextAdapter",
     "MasAdapter",

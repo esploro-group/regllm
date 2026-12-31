@@ -568,3 +568,14 @@ A plug-in source is responsible for its own text: its `position` must match
 the rights you actually hold, and regllm's rule that it never fetches text
 from sources marked user-supplied in [legal-positions.md](legal-positions.md)
 applies to plug-ins too.
+
+
+## Internal firm interpretations and policies (`internal`)
+
+The internal-document reader accepts firm-supplied `.md` and `.txt` files
+with YAML front matter, plus `.json` and `.jsonl` records. Each document
+must identify the provision IDs it interprets and include a
+`confidentiality` value. The reader validates those IDs against the loaded
+provision corpus, records the corpus SHA-256 values, and marks every row
+`position: internal-only`. It reads local files only and never makes network
+requests. PDFs are refused; convert them to text before supplying them.
