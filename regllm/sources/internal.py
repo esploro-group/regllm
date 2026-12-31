@@ -69,7 +69,7 @@ class InternalDocumentsReader:
             if suffix in {".md", ".txt"}:
                 raw = path.read_text(encoding="utf-8-sig")
                 data, body = self._front_matter(path, raw)
-                if "text" in data and body:
+                if ("text" in data or "text_ref" in data) and body:
                     raise SourceError(
                         f"{path}: give interpretation text either as 'text:' "
                         "in the front matter or below it, not both"
@@ -171,9 +171,9 @@ class InternalDocumentsReader:
         for field in ("doc_id", "title", "owner"):
             if not isinstance(data[field], str) or not data[field].strip():
                 raise SourceError(f"{where}: {field} must be a non-empty string")
-        if data["kind"] not in {"opinion", "policy", "memo", "decision"}:
+        if not isinstance(data["kind"], str) or data["kind"] not in {"opinion", "policy", "memo", "decision"}:
             raise SourceError(f"{where}: kind must be opinion, policy, memo or decision")
-        if data["status"] not in {"current", "superseded"}:
+        if not isinstance(data["status"], str) or data["status"] not in {"current", "superseded"}:
             raise SourceError(f"{where}: status must be current or superseded")
         for field in ("issued", "reviewed"):
             value = data.get(field)
@@ -212,7 +212,7 @@ class InternalDocumentsReader:
         ):
             raise SourceError(f"{where}: jurisdictions must be a non-empty list of strings")
         confidentiality = data["confidentiality"]
-        if confidentiality not in {"internal", "restricted"}:
+        if not isinstance(confidentiality, str) or confidentiality not in {"internal", "restricted"}:
             raise SourceError(f"{where}: confidentiality must be internal or restricted")
 
         text_value, text_ref = data.get("text"), data.get("text_ref")

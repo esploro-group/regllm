@@ -583,3 +583,18 @@ must identify the provision IDs it interprets and include a
 provision corpus, records the corpus SHA-256 values, and marks every row
 `position: internal-only`. It reads local files only and never makes network
 requests. PDFs are refused; convert them to text before supplying them.
+
+
+## Internal firm interpretations and policies (`internal`)
+
+The internal-document reader accepts firm-supplied `.md` and `.txt` files
+with YAML front matter, plus `.json` and `.jsonl` records. Each
+interpretation must identify at least one loaded provision ID and include
+`confidentiality: internal` or `confidentiality: restricted`. A record may
+use `text` directly or `text_ref` to read a separate text file relative to
+the referring document; referenced files must remain inside the source folder.
+The reader records a SHA-256 hash for each interpretation and the loaded
+corpus hash for every provision it interprets. Each row is marked
+`position: internal-only`. The reader uses local files only and never makes
+network requests. PDFs are refused; convert them to text before supplying
+them. See [scope](scope.md#what-it-cannot-do) and [issue #50](https://github.com/esploro-group/regllm/issues/50).

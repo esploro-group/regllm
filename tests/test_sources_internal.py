@@ -129,7 +129,7 @@ def test_rejects_front_matter_text_and_body(tmp_path):
         "confidentiality: internal", "confidentiality: internal\ntext: inline"
     )
     (tmp_path / "bad.md").write_text(content, encoding="utf-8")
-    with pytest.raises(SourceError, match="either text"):
+    with pytest.raises(SourceError, match="not both"):
         InternalDocumentsReader(tmp_path, [provision()]).interpretations()
 
 
