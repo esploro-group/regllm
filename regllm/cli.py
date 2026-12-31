@@ -364,7 +364,10 @@ def _parser() -> argparse.ArgumentParser:
         "--max-items",
         type=int,
         default=3,
-        help="max definition / compliance-check items per provision (default: 3)",
+        help=(
+            "max definitions and obligation sentences per provision (default: 3). "
+            "Each obligation yields a Yes check and, if it can be flipped, a No check"
+        ),
     )
     b.add_argument(
         "--llm-model",
