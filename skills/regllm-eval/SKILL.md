@@ -25,8 +25,8 @@ description: Evaluate a supplied predictions file against matching regllm record
    - `score`: combined deterministic grade for the task.
    - `citation`: whether the expected citations are named.
    - `grounding`: overlap of the reference answer's key words with the predicted answer.
-   - `verdict`: Yes/No verdict agreement for compliance checks; null means not applicable,
-     not zero.
+   - `verdict`: agreement with the expected Yes/No answer or explicit label for a
+     compliance check. Null means not applicable, not zero.
    These are averages over the scored rows, not a measure of legal accuracy. Check the
    [scope](https://github.com/esploro-group/regllm/blob/main/docs/scope.md) for limitations.
 5. Always state that a high score is not legal correctness. Wrong answers can use the right
