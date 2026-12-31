@@ -138,10 +138,11 @@ def verdict_score(record: Record, answer: str) -> float | None:
 def grade(record: Record, answer: str, *, verdict_gate: bool = False) -> Grade:
     """Score ``answer`` against ``record``.
 
-    For compliance checks the verdict carries most of the weight. A wrong
-    verdict caps the score at the citation and grounding share, and an answer
-    that names no citation loses the citation share. For other tasks the
-    verdict weight is spread over citation and grounding.
+    For compliance checks the verdict is the largest single part (0.4)
+    and citation and grounding make up the other 0.6. A wrong verdict caps the score
+    at the citation and grounding share, and an answer that names no citation loses
+    the citation share. For other tasks the verdict weight is spread over
+    citation and grounding.
 
     With ``verdict_gate``, an answer whose verdict is wrong or missing scores 0
     whatever its citation and grounding. Those components are still reported,

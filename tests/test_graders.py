@@ -34,6 +34,16 @@ def test_wrong_verdict_loses_verdict_share():
     assert g.score <= WEIGHTS["citation"] + WEIGHTS["grounding"]
 
 
+def test_right_verdict_alone_scores_verdict_weight():
+    r = _rec(
+        "compliance_check", "Yes. 17 CFR 240.10b-5 states: it is unlawful to employ any device"
+    )
+    g = grade(r, "Yes.")
+    assert g.verdict == 1.0
+    assert g.citation == 0.0
+    assert g.score == WEIGHTS["verdict"]
+
+
 @pytest.mark.parametrize("opening", ["Yes.", "Perhaps."])
 def test_verdict_gate_scores_a_wrong_or_missing_verdict_zero(opening):
     r = _rec("compliance_check", "No. 17 CFR 240.10b-5 states: it is unlawful to employ any device")
