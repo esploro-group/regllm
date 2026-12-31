@@ -190,8 +190,34 @@ NETWORK_NO_SAVED_FILES = ("au-frl",)
 #: Sources whose law text the user may mark ``ships`` with --law-text-ships.
 LAW_TEXT_SHIPS = ("uae-federal", "ksa-boe")
 
+#: Built-ins using _files accept the same document metadata options.
+_DOCUMENT_SOURCES = (
+    "sebi",
+    "rbi",
+    "ifsca",
+    "jp-fsa",
+    "jp-jlt",
+    "uae-federal",
+    "cbuae",
+    "uae-cma",
+    "vara",
+    "dfsa",
+    "difc",
+    "adgm",
+    "ksa-boe",
+    "sama",
+    "ksa-cma",
+)
+
 #: Source-specific flags: (flag name, sources that use it, SourceOptions attribute).
 SOURCE_ONLY_FLAGS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("--language", _DOCUMENT_SOURCES, "language"),
+    (
+        "--instrument",
+        (*_DOCUMENT_SOURCES, "sg-statutes", "mas", "br-planalto", "br-cvm"),
+        "instrument",
+    ),
+    ("--url", (*_DOCUMENT_SOURCES, "uk-legislation", "br-planalto", "br-cvm"), "url"),
     ("--select", ("ecfr", "au-frl"), "select"),
     ("--date", ("ecfr", "au-frl"), "date"),
     ("--celex", ("eurlex",), "celex"),
