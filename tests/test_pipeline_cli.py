@@ -285,6 +285,7 @@ def test_cli_build_rejects_empty_templates(examples_dir, tmp_path, capsys):
         ["--articles", "5", "--act", "FIEA"],
         ["--url", "https://example.org", "--instrument", "Act", "--language", "en"],
         ["--law-text-ships"],
+        ["--user-agent", "my-agent/1.0"],
     ],
 )
 def test_cli_build_rejects_options_without_source(examples_dir, tmp_path, capsys, options):
