@@ -102,6 +102,21 @@ def test_rejects_invalid_max_items(limit):
         TemplateGenerator(TemplateConfig(max_items_per_template=limit))
 
 
+def test_max_items_limits_obligation_sentences_before_pairing():
+    first = "A firm shall keep records."
+    second = "A firm must report changes."
+    provision = make_provision(text=f"{first} {second}")
+    config = TemplateConfig(templates=("compliance_check",), max_items_per_template=1)
+
+    checks = TemplateGenerator(config).generate([provision])
+
+    assert len(checks) == 2
+    assert {r.reference.split()[0] for r in checks} == {"Yes.", "No."}
+    for record in checks:
+        assert first in record.reference
+        assert second not in record.reference
+
+
 def test_rejects_empty_template_list():
     with pytest.raises(ValueError, match="at least one template"):
         TemplateGenerator(TemplateConfig(templates=()))
