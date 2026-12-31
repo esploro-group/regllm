@@ -1,8 +1,8 @@
 ---
-doc_id: northstar-opinion-001
+doc_id: example-firm-opinion-001
 title: Enhanced review of unusual transactions
 kind: opinion
-owner: Northstar Example Bank Compliance
+owner: Example Firm Compliance
 issued: "2026-10-15"
 reviewed: "2026-12-01"
 status: current
@@ -13,5 +13,5 @@ jurisdictions:
   - US
 confidentiality: internal
 ---
-This fictional opinion says that unusual transaction patterns require
-documented enhanced review before escalation. It is test material only.
+This fictional opinion says unusual transaction patterns require documented
+enhanced review before escalation. It is test material only.

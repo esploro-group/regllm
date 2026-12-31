@@ -8,39 +8,21 @@ from regllm.sources.ecfr import EcfrAdapter, EcfrSelection
 from regllm.sources.eurlex import EurLexAdapter
 from regllm.sources.fca import FcaHandbookAdapter
 from regllm.sources.india import IndiaCodeAdapter
+from regllm.sources.internal import InternalDocumentsReader, Interpretation
 from regllm.sources.japan import EgovAdapter
 from regllm.sources.legislation_uk import UkLegislationAdapter
 from regllm.sources.lexcore import LexcoreCorpusAdapter
 from regllm.sources.local import LocalTextAdapter
-from regllm.sources.internal import InternalDocumentsReader, Interpretation
 from regllm.sources.mas import MasAdapter
 from regllm.sources.registry import SOURCES, SourceOptions, SourceSpec, create_adapter
 from regllm.sources.sg_statutes import SgStatutesAdapter
 
 __all__ = [
-    "SOURCES",
-    "BcbAdapter",
-    "CvmFilesAdapter",
-    "DocumentFilesAdapter",
-    "DocumentSource",
-    "EcfrAdapter",
-    "EgovAdapter",
-    "EcfrSelection",
-    "EurLexAdapter",
-    "FcaHandbookAdapter",
-    "FetchedPagesAdapter",
-    "FrlAdapter",
-    "IndiaCodeAdapter",
-    "InternalDocumentsReader",
-    "Interpretation",
-    "LexcoreCorpusAdapter",
-    "LocalTextAdapter",
-    "MasAdapter",
-    "PlanaltoAdapter",
-    "SgStatutesAdapter",
-    "SourceAdapter",
-    "SourceOptions",
-    "SourceSpec",
-    "UkLegislationAdapter",
-    "create_adapter",
+    "SOURCES", "BcbAdapter", "CvmFilesAdapter", "DocumentFilesAdapter",
+    "DocumentSource", "EcfrAdapter", "EgovAdapter", "EcfrSelection",
+    "EurLexAdapter", "FcaHandbookAdapter", "FetchedPagesAdapter", "FrlAdapter",
+    "IndiaCodeAdapter", "InternalDocumentsReader", "Interpretation",
+    "LexcoreCorpusAdapter", "LocalTextAdapter", "MasAdapter", "PlanaltoAdapter",
+    "SgStatutesAdapter", "SourceAdapter", "SourceOptions", "SourceSpec",
+    "UkLegislationAdapter", "create_adapter",
 ]
