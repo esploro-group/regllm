@@ -62,45 +62,66 @@ class InternalDocumentsReader:
                     raise SourceError(f"{self.root} holds only PDF files. {PDF_HELP}") from exc
             raise
 
-        rows: list[Interpretation] = []
-        seen: dict[str, str] = {}
+        self._referenced_text_files: set[Path] = set()
+        parsed: list[tuple[Interpretation, Path]] = []
+        deferred_text_errors: list[tuple[Path, SourceError]] = []
         for path in files:
             suffix = path.suffix.lower()
-            if suffix in {".md", ".txt"}:
-                raw = path.read_text(encoding="utf-8-sig")
-                data, body = self._front_matter(path, raw)
-                if ("text" in data or "text_ref" in data) and body:
-                    raise SourceError(
-                        f"{path}: give interpretation text either as 'text:' "
-                        "in the front matter or below it, not both"
-                    )
-                if "text" not in data and "text_ref" not in data:
-                    data["text"] = body
-                row = self._build(path, data, raw)
-                self._append(rows, seen, row, str(path))
-            elif suffix == ".json":
-                raw = path.read_text(encoding="utf-8-sig")
-                try:
-                    loaded = json.loads(raw)
-                except json.JSONDecodeError as exc:
-                    raise SourceError(f"{path}:{exc.lineno}: invalid JSON ({exc.msg})") from exc
-                for index, data in enumerate(loaded if isinstance(loaded, list) else [loaded], 1):
-                    item_raw = json.dumps(
-                        data, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-                    )
-                    row = self._build(path, data, item_raw, index=index)
-                    self._append(rows, seen, row, f"{path} item {index}")
-            else:
-                raw = path.read_text(encoding="utf-8-sig")
-                for line_no, line in enumerate(raw.splitlines(), 1):
-                    if not line.strip():
-                        continue
+            try:
+                if suffix in {".md", ".txt"}:
+                    raw = path.read_text(encoding="utf-8-sig")
+                    data, body = self._front_matter(path, raw)
+                    if ("text" in data or "text_ref" in data) and body:
+                        raise SourceError(
+                            f"{path}: give interpretation text either as 'text:' "
+                            "in the front matter or below it, not both"
+                        )
+                    if "text" not in data and "text_ref" not in data:
+                        data["text"] = body
+                    parsed.append((self._build(path, data, raw), path))
+                elif suffix == ".json":
+                    raw = path.read_text(encoding="utf-8-sig")
                     try:
-                        data = json.loads(line)
+                        loaded = json.loads(raw)
                     except json.JSONDecodeError as exc:
-                        raise SourceError(f"{path}:{line_no}: invalid JSON ({exc.msg})") from exc
-                    row = self._build(path, data, line, line_no=line_no)
-                    self._append(rows, seen, row, f"{path}:{line_no}")
+                        raise SourceError(
+                            f"{path}:{exc.lineno}: invalid JSON ({exc.msg})"
+                        ) from exc
+                    items = loaded if isinstance(loaded, list) else [loaded]
+                    for index, data in enumerate(items, 1):
+                        item_raw = json.dumps(
+                            data, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                        )
+                        parsed.append((self._build(path, data, item_raw, index=index), path))
+                else:
+                    raw = path.read_text(encoding="utf-8-sig")
+                    for line_no, line in enumerate(raw.splitlines(), 1):
+                        if not line.strip():
+                            continue
+                        try:
+                            data = json.loads(line)
+                        except json.JSONDecodeError as exc:
+                            raise SourceError(
+                                f"{path}:{line_no}: invalid JSON ({exc.msg})"
+                            ) from exc
+                        parsed.append((self._build(path, data, line, line_no=line_no), path))
+            except SourceError as exc:
+                if suffix in {".md", ".txt"}:
+                    deferred_text_errors.append((path, exc))
+                else:
+                    raise
+
+        # A text_ref target is content, not a second interpretation document.
+        for path, error in deferred_text_errors:
+            if path.resolve() not in self._referenced_text_files:
+                raise error
+        rows: list[Interpretation] = []
+        seen: dict[str, str] = {}
+        for row, path in parsed:
+            if path.resolve() in self._referenced_text_files:
+                continue
+            location = str(path)
+            self._append(rows, seen, row, location)
         return rows
 
     @staticmethod
@@ -140,6 +161,7 @@ class InternalDocumentsReader:
             raise SourceError(f"{path}: text_ref {ref!r} points outside {self.root}")
         if not target.is_file():
             raise SourceError(f"{path}: text_ref {ref!r} not found")
+        self._referenced_text_files.add(target)
         try:
             return target.read_text(encoding="utf-8-sig").strip()
         except (OSError, UnicodeError) as exc:

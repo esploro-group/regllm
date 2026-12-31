@@ -92,6 +92,7 @@ def test_resolves_text_ref(tmp_path):
     result = InternalDocumentsReader(tmp_path, [provision()]).interpretations()[0]
     assert result.text == "Referenced text."
     assert result.text_ref == "body.txt"
+    assert len(InternalDocumentsReader(tmp_path, [provision()]).interpretations()) == 1
 
 
 def test_rejects_text_ref_outside_root(tmp_path):
