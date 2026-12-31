@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -90,3 +91,27 @@ def test_build_llm_max_failures_requires_llm_model(
     assert rc != 0
     err = capsys.readouterr().err
     assert "--llm-max-failures requires --llm-model" in err
+
+
+def test_build_records_from_rejects_same_out_dir(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    ext = tmp_path / "ext"
+    shutil.copytree(repo_root / "tests" / "fixtures" / "external", ext)
+    before = {p.relative_to(ext): p.read_bytes() for p in ext.rglob("*") if p.is_file()}
+
+    rc = main(
+        [
+            "build",
+            str(repo_root / "examples" / "corpus"),
+            "--records-from",
+            str(ext),
+            "-o",
+            str(ext),
+        ]
+    )
+    assert rc == 1
+    assert "--records-from" in capsys.readouterr().err
+    after = {p.relative_to(ext): p.read_bytes() for p in ext.rglob("*") if p.is_file()}
+    assert after == before

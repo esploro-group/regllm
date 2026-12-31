@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- regllm build refuses an -o folder that is also the --records-from folder instead of overwriting the imported records (#410).
 - A crosswalk file that is not valid UTF-8 is reported with its path instead of a bare codec message (#404).
 - `regllm build --records-from` rejects `--templates` and `--max-items` instead of silently ignoring them (#402).
 - `regllm fetch` and `build` reject `--language`, `--instrument` and `--url` for built-in sources that previously ignored them (#400).
