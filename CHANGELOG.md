@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- `regllm build --records-from` rejects `--templates` and `--max-items` instead of silently ignoring them (#402).
 - `regllm fetch` and `build` reject `--language`, `--instrument` and `--url` for built-in sources that previously ignored them (#400).
 - The regllm-eval skill, docs/environments.md and the verifiers README describe the verdict metric for labelled compliance checks as well as Yes/No ones, and a test covers score_metrics on a labelled record (#396).
 - The `--max-items` help, `TemplateConfig` docstring and README clarify that the compliance-check limit counts obligation sentences. Each yields a Yes check and, when possible, a No check (#388).
