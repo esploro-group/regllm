@@ -45,6 +45,9 @@ Bring finished records through the build checks and split assignment with:
 regllm build examples/corpus --records-from tests/fixtures/external -o out
 ```
 
+Importing finished records skips generation. Omit `--templates`, `--max-items`,
+`--closed-book`, `--llm-model` and `--llm-max-failures` when using `--records-from`.
+
 `--records-from DIR` reads the immediate `*.jsonl` files in sorted filename
 order (no recursive traversal). Each nonblank line must be a Record JSON
 object in the schema above. Required fields are `id`, `task`, `messages`,
