@@ -490,6 +490,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
             "--instrument": args.instrument is not None,
             "--language": args.language is not None,
             "--law-text-ships": args.law_text_ships,
+            "--user-agent": args.user_agent is not None,
         }
         ignored_options = [flag for flag, given in source_options.items() if given]
         if ignored_options:
