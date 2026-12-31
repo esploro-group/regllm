@@ -394,9 +394,12 @@ def record_position(record: Record) -> str:
     return value if value in POSITIONS else DEFAULT_POSITION
 
 
-def make_record_id(task: str, citations: Iterable[str], prompt: str) -> str:
-    """Deterministic record id derived from what the record asks about."""
-    payload = json.dumps([task, sorted(citations), prompt], ensure_ascii=False)
+def make_record_id(task: str, citations: Iterable[str], content: str) -> str:
+    """Derive an id from the task, citations, and content.
+
+    Pass the user turn and reference answer joined by a newline as content.
+    """
+    payload = json.dumps([task, sorted(citations), content], ensure_ascii=False)
     return f"{task}-{hashlib.sha256(payload.encode('utf-8')).hexdigest()[:16]}"
 
 
