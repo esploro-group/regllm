@@ -9,6 +9,19 @@ import pytest
 from regllm.cli import main
 
 
+@pytest.mark.parametrize(
+    ("flag", "value"),
+    [("--templates", "definition"), ("--max-items", "1"), ("--max-items", "3")],
+)
+def test_import_rejects_template_options_before_reading_inputs(flag, value, tmp_path, capsys):
+    out = tmp_path / "out"
+    args = ["build", "missing", "--records-from", "missing", flag, value, "-o", str(out)]
+    assert main(args) == 1
+    err = capsys.readouterr().err
+    assert flag in err and "--records-from" in err
+    assert not out.exists()
+
+
 def test_build_records_from_rejects_llm_model_and_closed_book(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
