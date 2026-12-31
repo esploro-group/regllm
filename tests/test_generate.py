@@ -21,6 +21,13 @@ def records(corpus):
     return TemplateGenerator().generate(corpus)
 
 
+def test_module_docstring_lists_all_templates():
+    from regllm.generate import templates
+
+    for name in templates.ALL_TEMPLATES:
+        assert f"``{name}``" in templates.__doc__
+
+
 def test_generates_every_template_task(records):
     assert {r.task for r in records} == {"qa", "definition", "compliance_check", "comparison"}
 
