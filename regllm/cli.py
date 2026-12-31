@@ -743,6 +743,9 @@ def _prediction_rows(path: Path):
                 raise RegllmError("scorecard probe_results must be an array")
             return document["probe_results"]
 
+        if isinstance(document, dict):
+            return [document]
+
     return iter_jsonl(path)
 
 

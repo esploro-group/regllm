@@ -11,6 +11,7 @@ All notable changes to this project are recorded here.
 - docs/integrations.md lists `probe_id` among the id keys that `regllm eval` accepts, and a test keeps the documented keys in step with the code (#371).
 - `RecordIndex.resolve` names the record id when a rollout's `record_id` is not in the loaded records, instead of saying no id was given (#374).
 - The `regllm.graders.grade` docstring gives the verdict its real share of the score (0.4), and a test checks that a right verdict alone scores that much (#380).
+- `regllm eval` scores a `.json` predictions file holding a single pretty-printed row instead of reporting invalid JSON (#384).
 
 ### Added
 

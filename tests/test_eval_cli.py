@@ -37,6 +37,37 @@ def test_prediction_rows_accepts_json_arrays(tmp_path: Path, bom: bool, indent: 
     assert list(_prediction_rows(path)) == rows
 
 
+@pytest.mark.parametrize("bom", [False, True], ids=["without-bom", "with-bom"])
+def test_prediction_rows_accepts_single_pretty_printed_object(tmp_path: Path, bom: bool):
+    row = {"id": "record-1", "answer": "Yes. ..."}
+    path = tmp_path / "predictions.json"
+    content = json.dumps(row, indent=2).encode("utf-8")
+    if bom:
+        content = b"\xef\xbb\xbf" + content
+    path.write_bytes(content)
+
+    assert list(_prediction_rows(path)) == [row]
+
+
+def test_prediction_rows_accepts_single_one_line_object(tmp_path: Path):
+    row = {"id": "record-1", "answer": "Yes. ..."}
+    path = tmp_path / "predictions.json"
+    path.write_text(json.dumps(row), encoding="utf-8")
+
+    assert list(_prediction_rows(path)) == [row]
+
+
+def test_prediction_rows_accepts_two_line_jsonl_in_json_file(tmp_path: Path):
+    rows = [
+        {"id": "record-1", "answer": "First answer"},
+        {"id": "record-2", "answer": "Second answer"},
+    ]
+    path = tmp_path / "predictions.json"
+    path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+
+    assert list(_prediction_rows(path)) == rows
+
+
 def test_integrations_doc_lists_eval_keys():
     doc = (Path(__file__).resolve().parents[1] / "docs" / "integrations.md").read_text(
         encoding="utf-8"
