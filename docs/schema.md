@@ -238,10 +238,11 @@ eval share of provisions far from `--eval-fraction`. The `time` and
 with `--crosswalk` warns that linked provisions can be split apart.
 - `time`: records are ordered by `metadata["timestamp"]`, an ISO 8601 date or
 datetime in the extended form
-`YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]` (a bare date counts as
-midnight; a date-only value may not carry `Z` or an offset). The same forms are
-accepted on Python 3.10 to 3.13, so `20240101`, `2024-W01-1` and comma
-fractions are rejected. A record gets `metadata["timestamp"]` from the
+`YYYY-MM-DD[(T| )HH:MM[:SS[.fff[fff]]]][Z|±HH:MM]` (the fraction has 3 or 6
+digits; a bare date counts as midnight; a date-only value may not carry `Z` or
+an offset). The same forms are accepted on Python 3.10 to 3.13, so `20240101`,
+`2024-W01-1`, comma fractions and 1-, 2-, 4- or 5-digit fractions are rejected.
+A record gets `metadata["timestamp"]` from the
 provisions it cites: when every cited provision has a `timestamp`, the record
 takes the latest one; if any cited provision has no date, or the dates mix
 timezone-aware and naive values, the key is left unset. A record that already

@@ -50,21 +50,23 @@ _LANGUAGE_RE = re.compile(r"^[a-z]{2}\Z")
 _WS_RE = re.compile(r"\s+")
 
 #: Extended ISO 8601 date or datetime forms accepted on every supported Python
-#: version: ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``. Python 3.11+
-#: ``fromisoformat`` also takes forms such as ``20240101``, ``2024-W01-1`` and
-#: comma fractions, so they are rejected here and a corpus validates the same
-#: way on Python 3.10 to 3.13.
+#: version: ``YYYY-MM-DD[(T| )HH:MM[:SS[.fff[fff]]]][Z|±HH:MM]``. The fraction
+#: has 3 or 6 digits — the only lengths Python 3.10's ``fromisoformat`` accepts.
+#: Python 3.11+ also takes forms such as ``20240101``, ``2024-W01-1``, comma
+#: fractions and 1/2/4/5-digit fractions, so they are rejected here and a corpus
+#: validates the same way on Python 3.10 to 3.13.
 _TIMESTAMP_RE = re.compile(
-    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:[Zz]|[+-]\d{2}:\d{2})?)?"
+    r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}"
+    r"(?::\d{2}(?:\.(?:\d{3}){1,2})?)?(?:[Zz]|[+-]\d{2}:\d{2})?)?"
 )
 
 
 def parse_timestamp(value: object) -> datetime | None:
     """Parse an ISO 8601 date or datetime; a bare date is midnight.
 
-    Accepts the extended form ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``
-    on every supported Python version. Returns None for anything else. A
-    date-only value may not carry a timezone: ``2024-01-01Z`` and
+    Accepts the extended form ``YYYY-MM-DD[(T| )HH:MM[:SS[.fff[fff]]]][Z|±HH:MM]``
+    on every supported Python version (fraction of 3 or 6 digits). Returns None for anything else.
+    A date-only value may not carry a timezone: ``2024-01-01Z`` and
     ``2024-01-01+05:00`` are rejected instead of being read as naive datetimes.
     A trailing ``Z`` is accepted on Python 3.10, whose
     ``datetime.fromisoformat`` does not know it.

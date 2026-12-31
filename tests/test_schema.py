@@ -388,6 +388,7 @@ def test_explicit_verdict_requires_compliance_check(provision):
         "2024-01-01 10:00:05",
         "2024-01-01T10:00:05.123456Z",
         "2024-01-01T10:00:05+09:00",
+        "2024-01-01T10:00:05.123",
     ],
 )
 def test_provision_accepts_extended_iso_timestamp(value):
@@ -407,6 +408,8 @@ def test_provision_accepts_extended_iso_timestamp(value):
         "2024-W01-1",
         "2024-01-01Z",
         "2024-01-01T10",
+        "2024-01-01T10:00:05.5",
+        "2024-01-01T10:00:05.1234",
         "last Tuesday",
         20240101,
     ],
