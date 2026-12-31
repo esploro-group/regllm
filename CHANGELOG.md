@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- The regllm-eval skill, docs/environments.md and the verifiers README describe the verdict metric for labelled compliance checks as well as Yes/No ones, and a test covers score_metrics on a labelled record (#396).
 - The `--max-items` help, `TemplateConfig` docstring and README clarify that the compliance-check limit counts obligation sentences. Each yields a Yes check and, when possible, a No check (#388).
 - The regllm/generate/templates.py module docstring describes the `xj_compare` and `xj_gap` templates, and a test keeps it in step with `ALL_TEMPLATES` (#379).
 - `make_record_id` now documents that the reference answer counts toward the ID. Keyword callers should use `content=` instead of `prompt=`. Existing IDs are unchanged (#386).
