@@ -140,6 +140,37 @@ def test_load_crosswalk_with_utf8_bom(tmp_path: Path, filename: str, content: st
     assert cw.links[0].relation == "no-equivalent"
 
 
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        (
+            "cw.yaml",
+            b"topic: test\n"
+            b"links:\n"
+            b"  - source_provision_id: a\n"
+            b"    target_provision_id: b\n"
+            b"    relation: equivalent\n"
+            b"    note: caf\xe9 rules\n"
+            b"    author_role: reviewer\n"
+            b"    reviewed: 2026-12-01\n",
+        ),
+        (
+            "cw.json",
+            b'{"topic": "test", "links": [{"note": "caf\xe9 rules"}]}',
+        ),
+    ],
+)
+def test_load_crosswalk_rejects_non_utf8(tmp_path: Path, filename: str, content: bytes) -> None:
+    cw_path = tmp_path / filename
+    cw_path.write_bytes(content)
+
+    with pytest.raises(SchemaError) as exc_info:
+        load_crosswalk(cw_path)
+    assert str(exc_info.value) == (
+        f"{cw_path}: not valid UTF-8 text (byte 0xe9); save the file as UTF-8"
+    )
+
+
 def test_load_crosswalk_json(tmp_path: Path) -> None:
     corpus_dir = _copy_us_and_uk_corpus(tmp_path)
     provisions = {p.citation: p for p in LocalTextAdapter(corpus_dir).provisions()}
@@ -270,6 +301,28 @@ def test_cli_invalid_yaml_date_names_crosswalk_file(
 
     error = capsys.readouterr().err
     assert f"{crosswalk}: invalid YAML" in error
+    assert "Traceback" not in error
+    assert not (tmp_path / "bad-out" / "records.jsonl").exists()
+
+
+@pytest.mark.parametrize("command", ["build", "validate"])
+def test_cli_non_utf8_crosswalk_names_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
+) -> None:
+    corpus = _copy_us_and_uk_corpus(tmp_path)
+    out = tmp_path / "out"
+    assert main(["build", str(corpus), "-o", str(out)]) == 0
+    crosswalk = tmp_path / "cw.yaml"
+    crosswalk.write_bytes(b"topic: test\nlinks:\n  - note: caf\xe9 rules\n")
+    capsys.readouterr()
+
+    args = [command, str(corpus if command == "build" else out), "--crosswalk", str(crosswalk)]
+    if command == "build":
+        args.extend(["-o", str(tmp_path / "bad-out")])
+    assert main(args) == 1
+
+    error = capsys.readouterr().err
+    assert f"{crosswalk}: not valid UTF-8 text (byte 0xe9); save the file as UTF-8" in error
     assert "Traceback" not in error
     assert not (tmp_path / "bad-out" / "records.jsonl").exists()
 

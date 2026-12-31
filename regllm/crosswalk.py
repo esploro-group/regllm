@@ -199,6 +199,14 @@ def load_crosswalk(path: str | Path) -> Crosswalk:
         raise SchemaError(f"{file_path}: crosswalk file not found")
     try:
         text = file_path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        # Name the file and the offending byte, like iter_jsonl does for
+        # records, instead of letting a bare codec message reach the CLI.
+        bad = exc.object[exc.start] if exc.start < len(exc.object) else None
+        detail = f"byte 0x{bad:02x}" if bad is not None else exc.reason
+        raise SchemaError(
+            f"{file_path}: not valid UTF-8 text ({detail}); save the file as UTF-8"
+        ) from exc
     except OSError as exc:
         raise SchemaError(f"{file_path}: could not read crosswalk file: {exc}") from exc
 
