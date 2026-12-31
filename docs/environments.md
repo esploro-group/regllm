@@ -100,8 +100,10 @@ python -c "import verifiers as vf; print(vf.load_environment('regllm-env', recor
   lookup raises `KeyError`; include `record_id` in `info` to select the right record.
 - `eval_dataset` is the `eval` split.
 - The rubric weights `regllm_score` at 1. It logs `citation`, `grounding` and
-  `verdict` as zero-weight metrics. `verdict` is 0 for tasks without a Yes/No
-  verdict.
+  `verdict` as zero-weight metrics. For compliance checks, `verdict` is 1
+  when the answer opens with the expected Yes/No response or
+  [explicit label](schema.md#explicit-compliance-verdicts) and 0 otherwise.
+  Tasks without a verdict score 0 on this metric.
 - `records_path` falls back to `$REGLLM_RECORDS`, then to records packaged with
   the environment.
 

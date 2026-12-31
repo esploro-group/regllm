@@ -15,7 +15,7 @@ fine-tuning services accept, and scores answers the same way on every service.
 |---|---|
 | Read regulation from public sources or your own files | Adapters for eCFR, EUR-Lex, legislation.gov.uk, Singapore Statutes Online, India Code, Planalto, the Banco Central do Brasil, Japan's e-Gov law API, Australia's Federal Register of Legislation and the VARA, UAE CMA and Saudi CMA sites. FCA, MAS, SEBI, RBI, IFSCA, CVM, FSA, Japanese Law Translation and most UAE and Saudi texts are read from files you supply. See [sources.md](sources.md). |
 | Record where every piece of text came from | Each provision keeps its source URL, licence, retrieval date and a content hash. Each exported file comes with a `provenance.jsonl`. |
-| Generate question-and-answer records from the text | Four fixed templates: requirement questions, definitions, Yes/No compliance checks and comparisons between neighbouring provisions. The same input always gives the same output. |
+| Generate question-and-answer records from the text | By default, regllm generates requirement questions, definitions, Yes/No compliance checks and comparisons between neighbouring provisions. With `--crosswalk`, two more templates use the links you supply. `xj_compare` compares linked provisions across jurisdictions. `xj_gap` asks about links marked `no-equivalent`. The same input always gives the same output. |
 | Generate extra scenario questions with a model, if you ask it to | Off by default. When you turn it on, provision text is sent to the model you configure. |
 | Filter out obviously bad records | Rule-based checks for missing citations, placeholder text, stale provenance and answers that drift from the source. |
 | Keep test data out of training data | Records are split into train and eval, and every exporter keeps the split. |
@@ -30,7 +30,7 @@ fine-tuning services accept, and scores answers the same way on every service.
 |---|---|
 | Train or host a model | Training runs on your chosen service, under your account and its terms. regllm only prepares the files. |
 | Make a model compliant, or certify one | A high score shows the model cites and repeats the source well. It doesn't show the model is right about the law. Your compliance and legal teams still decide whether a model is fit for use. |
-| Judge legal correctness | The grader is deliberately simple and deterministic. It checks whether the expected citations are named, how many of the reference answer's key words appear, and whether a Yes/No verdict matches. A wrong answer that uses the right words can score well. A correct answer in different words can score badly. |
+| Judge legal correctness | The grader is deliberately simple and deterministic. It checks whether the expected citations are named, how many of the reference answer's key words appear, and whether the answer starts with the expected Yes/No verdict or [explicit label](schema.md#explicit-compliance-verdicts). A wrong answer that uses the right words can score well. A correct answer in different words can score badly. |
 | Give legal advice | Nothing regllm produces, including [legal-positions.md](legal-positions.md), is legal advice. |
 | Cover every rule that applies to you | It covers only the provisions you point it at. Guidance, supervisory statements, enforcement decisions and internal policies are not included unless you supply them as files. |
 | Keep text up to date by itself | It fetches what the source publishes when you run it. Rebuild when the rules change; the retrieval date on each provision tells you how old it is. |

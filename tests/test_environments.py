@@ -121,6 +121,15 @@ def test_score_metrics_is_grade(answer):
     )
 
 
+def test_score_metrics_scores_labelled_compliance_verdict():
+    record = replace(
+        _rec(reference="escalate: A supervisor must review the request."),
+        metadata={"labels": ["approve", "reject", "escalate"], "expected_label": "escalate"},
+    )
+    assert score_metrics(record, "Escalate: Ask a supervisor.")["verdict"] == 1.0
+    assert score_metrics(record, "Approve: No review needed.")["verdict"] == 0.0
+
+
 def test_score_metrics_reports_zero_verdict_when_not_applicable():
     record = _rec(task="qa", reference="17 CFR 240.10b-5 prohibits fraud.")
     assert grade(record, "x").verdict is None

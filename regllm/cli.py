@@ -326,7 +326,6 @@ def _parser() -> argparse.ArgumentParser:
     )
     b.add_argument(
         "--templates",
-        default=",".join(ALL_TEMPLATES),
         help=f"comma-separated templates (default: {','.join(ALL_TEMPLATES)})",
     )
     b.add_argument(
@@ -363,7 +362,6 @@ def _parser() -> argparse.ArgumentParser:
     b.add_argument(
         "--max-items",
         type=int,
-        default=3,
         help=(
             "max definitions and obligation sentences per provision (default: 3). "
             "Each obligation yields a Yes check and, if it can be flipped, a No check"
@@ -500,6 +498,10 @@ def _cmd_build(args: argparse.Namespace) -> int:
 
     if args.records_from is not None:
         ignored = []
+        if args.templates is not None:
+            ignored.append("--templates")
+        if args.max_items is not None:
+            ignored.append("--max-items")
         if args.llm_model is not None:
             ignored.append("--llm-model")
         if args.llm_max_failures is not None:
@@ -519,12 +521,15 @@ def _cmd_build(args: argparse.Namespace) -> int:
             f"--eval-fraction must be at least 0 and less than 1, got {args.eval_fraction}"
         )
     _check_out_dir(args.out)
-    templates = tuple(t.strip() for t in args.templates.split(",") if t.strip())
+    # Apply defaults after checking which generation options were explicitly supplied.
+    templates = ALL_TEMPLATES
+    if args.templates is not None:
+        templates = tuple(t.strip() for t in args.templates.split(",") if t.strip())
     config = BuildConfig(
         templates=TemplateConfig(
             templates=templates,
             include_context=not args.closed_book,
-            max_items_per_template=args.max_items,
+            max_items_per_template=args.max_items if args.max_items is not None else 3,
         ),
         eval_fraction=args.eval_fraction,
         split_by=args.split_by,

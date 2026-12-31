@@ -91,6 +91,9 @@ def test_plugin_receives_source_specific_flags(install, tmp_path):
     )
     options = SourceOptions(
         path=str(tmp_path),
+        language="en",
+        instrument="Demo",
+        url=["https://example.org/"],
         select=["chapter=1"],
         date="2025-01-01",
         celex=["32016R0679"],
@@ -98,6 +101,9 @@ def test_plugin_receives_source_specific_flags(install, tmp_path):
     )
     assert isinstance(create_adapter("mybank", options), LocalTextAdapter)
     assert received == [options]
+    assert received[0].language == "en"
+    assert received[0].instrument == "Demo"
+    assert received[0].url == ["https://example.org/"]
     assert received[0].select == ["chapter=1"]
     assert received[0].date == "2025-01-01"
     assert received[0].celex == ["32016R0679"]

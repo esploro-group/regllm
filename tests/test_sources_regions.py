@@ -616,6 +616,12 @@ def test_law_text_ships_only_where_allowed(tmp_path):
 @pytest.mark.parametrize(
     ("name", "options", "flag"),
     [
+        ("ecfr", {"language": "ja"}, "--language"),
+        ("ecfr", {"instrument": "Demo"}, "--instrument"),
+        ("ecfr", {"url": ["https://example.org/"]}, "--url"),
+        ("mas", {"language": "en"}, "--language"),
+        ("mas", {"url": ["https://example.org/"]}, "--url"),
+        ("uk-legislation", {"instrument": "Demo"}, "--instrument"),
         ("ecfr", {"articles": ["1010.311"]}, "--articles"),
         ("ecfr", {"celex": ["DORA"]}, "--celex"),
         ("eurlex", {"select": ["title=17"]}, "--select"),
@@ -636,6 +642,13 @@ def test_source_flags_allowed_where_used(tmp_path):
         select=["title=31,part=1010,section=1010.311"],
         date="2026-12-01",
     )
+    url = ["https://example.org/"]
+    adapter("sebi", path=str(tmp_path), language="en", instrument="Demo", url=url)
+    adapter("mas", path=str(tmp_path), instrument="Demo")
+    adapter("sg-statutes", path=str(tmp_path), act="SFA2001", instrument="Demo")
+    adapter("br-cvm", path=str(tmp_path), instrument="Demo", url=url)
+    adapter("br-planalto", instrument="Demo", url=["https://www.planalto.gov.br/test.htm"])
+    adapter("uk-legislation", url=["https://www.legislation.gov.uk/ukpga/2000/8/section/19"])
     adapter("au-frl", select=["C2004A00818"], date="2026-12-01")
     adapter("eurlex", path=str(tmp_path), celex=["DORA"], articles=["6"])
     adapter("jp-egov", path=str(tmp_path), act="FIEA", articles=["1"])

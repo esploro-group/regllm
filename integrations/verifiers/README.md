@@ -17,7 +17,7 @@ AWS Nova Forge starter kit.
 | `regllm_score` | 1.0 | `regllm.graders.grade(record, reply).score`, from 0 to 1 |
 | `citation` | 0 (metric) | Share of the record's citations that the reply names |
 | `grounding` | 0 (metric) | Recall of the reference answer's content words |
-| `verdict` | 0 (metric) | 1 or 0 for Yes/No compliance checks; 0 when the task has no verdict |
+| `verdict` | 0 (metric) | 1 or 0 for compliance checks with Yes/No or explicit labels (`metadata.labels`). 0 when the task has no verdict |
 
 No LLM judge and no network calls are involved, so the same reply always gets
 the same score. This is the same score you get on every other platform regllm
