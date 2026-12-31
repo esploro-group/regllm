@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- The regllm/generate/templates.py module docstring describes the `xj_compare` and `xj_gap` templates, and a test keeps it in step with `ALL_TEMPLATES` (#379).
 - `make_record_id` now documents that the reference answer counts toward the ID. Keyword callers should use `content=` instead of `prompt=`. Existing IDs are unchanged (#386).
 - `scripts/build-wheelhouse.sh` removes a regllm wheel left by an earlier run, so the wheelhouse and `SHA256SUMS` hold only the version just built (#358).
 - A build with only `xj_compare` or `xj_gap` templates now asks for the missing `--crosswalk` before reading sources (#330).
