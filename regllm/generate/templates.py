@@ -18,6 +18,12 @@ Templates
 ``comparison``       Compare neighbouring provisions in the same instrument
                      (task ``comparison``). Ask what they "require" if both state
                      obligations, "provide" if neither does, or "say" if only one does.
+``xj_compare``       Compare two linked provisions on the crosswalk topic
+                     (task ``comparison``). Requires ``--crosswalk`` and quotes
+                     both provisions.
+``xj_gap``           Ask whether the target jurisdiction has an equivalent
+                     for a ``no-equivalent`` link (task ``qa``). Requires
+                     ``--crosswalk`` and quotes both linked provisions.
 
 The question wording is English. For provisions in another language (Arabic,
 Portuguese, Japanese) the English obligation and definition patterns do not
