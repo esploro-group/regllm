@@ -510,6 +510,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
             )
     if args.llm_max_failures is not None and args.llm_model is None:
         raise RegllmError("--llm-max-failures requires --llm-model")
+    if args.llm_model is not None and not args.llm_model.strip():
+        raise RegllmError("--llm-model needs a model name")
     if args.eval_fraction is not None and not 0 <= args.eval_fraction < 1:
         raise ValueError(
             f"--eval-fraction must be at least 0 and less than 1, got {args.eval_fraction}"

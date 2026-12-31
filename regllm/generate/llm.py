@@ -83,7 +83,7 @@ class LLMGenerator:
         temperature: float = 0.2,
         include_context: bool = True,
     ) -> None:
-        if not model:
+        if not isinstance(model, str) or not model.strip():
             raise RegllmError("an LLM model name is required for enrichment")
         self.model = model
         self.temperature = temperature

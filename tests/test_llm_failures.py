@@ -319,6 +319,25 @@ def test_invalid_failure_limit(limit):
         BuildConfig(llm_max_failures=limit)
 
 
+def test_llm_generator_rejects_blank_model_name():
+    with pytest.raises(RegllmError, match="model name is required"):
+        LLMGenerator("   ")
+
+
+@pytest.mark.parametrize("blank", ["", "   "], ids=["empty", "spaces"])
+def test_cli_rejects_blank_llm_model_before_calling(
+    source_dir, tmp_path, monkeypatch, capsys, blank
+):
+    completion = FakeCompletion([])
+    monkeypatch.setattr(llm, "_litellm_completion", lambda: completion)
+    out = tmp_path / "out"
+    assert main(["build", str(source_dir), "--llm-model", blank, "-o", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "--llm-model" in err and "needs a model name" in err
+    assert not completion.calls
+    assert not out.exists()
+
+
 def test_cli_rejects_negative_failure_limit_before_calling(
     source_dir, tmp_path, monkeypatch, capsys
 ):
