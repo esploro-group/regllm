@@ -171,7 +171,8 @@ class InternalDocumentsReader:
         for field in ("doc_id", "title", "owner"):
             if not isinstance(data[field], str) or not data[field].strip():
                 raise SourceError(f"{where}: {field} must be a non-empty string")
-        if not isinstance(data["kind"], str) or data["kind"] not in {"opinion", "policy", "memo", "decision"}:
+        valid_kinds = {"opinion", "policy", "memo", "decision"}
+        if not isinstance(data["kind"], str) or data["kind"] not in valid_kinds:
             raise SourceError(f"{where}: kind must be opinion, policy, memo or decision")
         if not isinstance(data["status"], str) or data["status"] not in {"current", "superseded"}:
             raise SourceError(f"{where}: status must be current or superseded")
@@ -187,7 +188,9 @@ class InternalDocumentsReader:
 
         interprets = data["interprets"]
         if not isinstance(interprets, list) or not interprets:
-            raise SourceError(f"{where}: interprets must be a non-empty list of provision_id values")
+            raise SourceError(
+                f"{where}: interprets must be a non-empty list of provision_id values"
+            )
         if any(not isinstance(item, str) or not item.strip() for item in interprets):
             raise SourceError(f"{where}: interprets entries must be non-empty strings")
         if len(set(interprets)) != len(interprets):
@@ -212,7 +215,9 @@ class InternalDocumentsReader:
         ):
             raise SourceError(f"{where}: jurisdictions must be a non-empty list of strings")
         confidentiality = data["confidentiality"]
-        if not isinstance(confidentiality, str) or confidentiality not in {"internal", "restricted"}:
+        if not isinstance(confidentiality, str) or confidentiality not in {
+            "internal", "restricted"
+        }:
             raise SourceError(f"{where}: confidentiality must be internal or restricted")
 
         text_value, text_ref = data.get("text"), data.get("text_ref")
