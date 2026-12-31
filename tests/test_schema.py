@@ -290,6 +290,16 @@ def test_record_id_is_deterministic():
     assert a.startswith("qa-")
 
 
+def test_record_id_includes_reference_answer():
+    yes = make_record_id("qa", ["A"], "Q\nyes")
+    no = make_record_id("qa", ["A"], "Q\nno")
+    assert yes != no
+
+
+def test_record_id_remains_stable():
+    assert make_record_id("qa", ["A"], "prompt") == "qa-b62081ba715f1764"
+
+
 @pytest.mark.parametrize("metadata", [None, [], "US", 1])
 def test_record_rejects_non_object_metadata(provision, metadata):
     with pytest.raises(SchemaError, match="metadata must be a JSON object"):
