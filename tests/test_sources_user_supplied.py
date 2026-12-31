@@ -272,6 +272,26 @@ def test_read_user_text_keeps_negative_numbers(tmp_path, suffix):
     assert read_user_text(path) == "Limits\n-5 degrees\n-0.25%\n-.5 units\nEnd"
 
 
+def test_read_user_text_rejects_non_utf8_bytes(tmp_path):
+    path = tmp_path / "rules.txt"
+    path.write_bytes(b"Article 1\nA firm shall keep a r\xe9sum\xe9.\n")
+
+    with pytest.raises(SourceError) as excinfo:
+        read_user_text(path)
+    message = str(excinfo.value)
+    assert str(path) in message
+    assert "not valid UTF-8" in message
+    assert "byte 0xe9" in message
+    assert "save the file as UTF-8" in message
+
+
+def test_read_user_text_accepts_utf8_with_bom(tmp_path):
+    path = tmp_path / "rules.txt"
+    path.write_bytes("\ufeffArticle 1\nA firm shall keep a résumé.\n".encode("utf-8"))
+
+    assert read_user_text(path) == "Article 1\nA firm shall keep a résumé."
+
+
 def test_read_user_text_strips_markdown_emphasis_only_for_markdown(tmp_path):
     md = write(
         tmp_path,

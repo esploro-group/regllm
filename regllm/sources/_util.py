@@ -231,7 +231,13 @@ def _strip_markdown_emphasis(line: str) -> str:
 
 def read_user_text(path: Path) -> str:
     """Read a user-supplied text, markdown or HTML file as plain text lines."""
-    raw = path.read_text(encoding="utf-8-sig", errors="replace")
+    try:
+        raw = path.read_bytes().decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        detail = f"byte 0x{exc.object[exc.start]:02x} at position {exc.start}"
+        raise SourceError(
+            f"{path}: not valid UTF-8 text ({detail}); save the file as UTF-8"
+        ) from exc
     suffix = path.suffix.lower()
     if suffix in (".html", ".htm", ".xhtml"):
         return html_to_text(raw)
