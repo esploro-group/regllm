@@ -63,12 +63,16 @@ env = vf.load_environment("regllm-env", records_path="out", split="train")
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `records_path` | `$REGLLM_RECORDS`, then records packaged with the env | A `regllm build` output directory or `records.jsonl` |
-| `split` | `"train"` | Records used for training: `train`, `eval` or `all` |
+| `split` | `"train"` | Records used for training: `train`, `eval` or `all` (`eval` and `all` include eval records in training, so use them only for smoke runs) |
 | other keywords | | Passed to `SingleTurnEnv`, for example `max_concurrent` |
 
-The `eval` split is always attached as the eval dataset. `regllm build` assigns
-splits per provision, so the provisions you evaluate on never appear in
-training.
+The `eval` split is always attached as the eval dataset. With the default
+`--split-by citation` and `split="train"`, `regllm build` assigns splits per
+provision so the provisions you evaluate on do not appear in training. With
+`--split-by time` or `--split-by group:<field>`, splits work per record and the
+same provision can appear in both splits. With `split="all"` or `split="eval"`,
+eval records are included in the training dataset, so the attached eval dataset
+is no longer held out.
 
 Each dataset row has these columns:
 

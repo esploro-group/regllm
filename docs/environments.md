@@ -28,8 +28,12 @@ regllm build examples/corpus -o out          # 1. records (train and eval splits
 regllm eval predictions.jsonl --records out/records.jsonl   # 4. same score as the reward
 ```
 
-`regllm build` assigns splits per provision, so eval provisions never appear in
-training. Every integration trains on `train` and evaluates on `eval`.
+With the default `--split-by citation`, `regllm build` assigns splits per
+provision, so eval provisions do not appear in training. With `--split-by time`
+or `--split-by group:<field>`, splits are assigned per record and the same
+provision can appear in both `train` and `eval`. Most integrations train on
+`train` and evaluate on `eval`; the verifiers environment accepts a `split`
+argument that can include `eval` records in training.
 
 ## Try any of them locally first
 

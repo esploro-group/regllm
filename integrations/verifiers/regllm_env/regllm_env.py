@@ -113,7 +113,10 @@ def load_environment(
             environment (the Nova Forge bundle ships them).
         split: records used as the training dataset: ``"train"``, ``"eval"`` or
             ``"all"``. The ``eval`` split is always attached as the eval
-            dataset when it has records, so held-out provisions stay held out.
+            dataset when it has records. Held-out provisions stay held out only
+            with the default ``--split-by citation`` and ``split="train"``;
+            ``"all"`` and ``"eval"`` put eval records in the training dataset,
+            so use them only for smoke runs.
         **kwargs: passed through to ``SingleTurnEnv`` (for example
             ``max_concurrent`` or ``sampling_args``).
     """
