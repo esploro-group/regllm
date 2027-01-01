@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- The citation split keeps at least one record in train when every record cites more than one provision, or when one held-out provision is cited by every record, and warns when no record can go to train (#413).
 - A crosswalk file that is not valid UTF-8 is reported with its path instead of a bare codec message (#404).
 - `regllm build --records-from` rejects `--templates` and `--max-items` instead of silently ignoring them (#402).
 - `regllm fetch` and `build` reject `--language`, `--instrument` and `--url` for built-in sources that previously ignored them (#400).
