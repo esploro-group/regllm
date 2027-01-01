@@ -34,11 +34,13 @@ KNOWN_JURISDICTIONS = ("US", "EU", "UK", "SG", "IN", "BR", "JP", "AE", "SA")
 #: Redistribution positions, from least to most restrictive. See
 #: docs/legal-positions.md: ``ships`` text may be redistributed with its
 #: attribution; ``fetch-for-user`` text is fetched for the user's own use;
-#: ``user-files`` text comes from copies the user obtained themselves.
-POSITIONS = ("ships", "fetch-for-user", "user-files")
-#: Position assumed when a provision does not state one. The most restrictive,
-#: so that text of unknown origin is never treated as redistributable.
+#: ``user-files`` text comes from copies the user obtained themselves;
+#: ``internal-only`` text is private firm material that must stay inside the firm.
+POSITIONS = ("ships", "fetch-for-user", "user-files", "internal-only")
+#: Position assumed when a provision does not state one. The most restrictive
+#: non-internal default, so unknown origin is never treated as redistributable.
 DEFAULT_POSITION = "user-files"
+INTERNAL_POSITION = "internal-only"
 POSITION_WARNING = "for use inside your firm only, see docs/legal-positions.md"
 
 TASK_TYPES = ("qa", "compliance_check", "scenario", "definition", "comparison")

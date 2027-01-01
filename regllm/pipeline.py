@@ -128,6 +128,8 @@ class BuildConfig:
     llm_model: str | None = None
     #: Allowed dropped model calls; None fails only when none are kept.
     llm_max_failures: int | None = None
+    #: Allow sending internal-only provisions to the configured model step.
+    allow_internal_to_model: bool = False
     #: Grounding threshold (0 to 1) per generator kind: ``template``, ``llm`` or
     #: ``human``. Kinds not named keep ``checks.GROUNDING_THRESHOLD``.
     grounding_thresholds: dict[str, float] = field(default_factory=dict)
@@ -582,7 +584,9 @@ def build(
             from regllm.generate.llm import LLMGenerator
 
             generator = LLMGenerator(
-                config.llm_model, include_context=config.templates.include_context
+                config.llm_model,
+                include_context=config.templates.include_context,
+                allow_internal_to_model=config.allow_internal_to_model,
             )
             records.extend(generator.generate(provisions))
             llm_report = generator.report

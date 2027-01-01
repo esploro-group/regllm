@@ -382,6 +382,11 @@ def _parser() -> argparse.ArgumentParser:
         "default: fail only if no model records are kept. Usable records are always written",
     )
     b.add_argument(
+        "--allow-internal-to-model",
+        action="store_true",
+        help="allow sending internal-only provision text to the configured --llm-model",
+    )
+    b.add_argument(
         "--crosswalk",
         type=Path,
         default=None,
@@ -444,6 +449,11 @@ def _parser() -> argparse.ArgumentParser:
         "--verdict-gate",
         action="store_true",
         help="exported graders score a wrong or missing verdict in a compliance check as 0",
+    )
+    e.add_argument(
+        "--include-internal",
+        action="store_true",
+        help="allow exporting internal-only records (adds an internal notice to README.md)",
     )
 
     ev = sub.add_parser("eval", help="score a model's answers against the records")
@@ -540,6 +550,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         split_at=args.split_at,
         llm_model=args.llm_model,
         llm_max_failures=args.llm_max_failures,
+        allow_internal_to_model=args.allow_internal_to_model,
         grounding_thresholds=_grounding_thresholds(args.grounding_threshold),
         crosswalk_path=args.crosswalk,
     )
@@ -634,8 +645,15 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         records, provisions, grounding_thresholds=_grounding_thresholds(args.grounding_threshold)
     )
     for record, fails in report.failed:
+        is_internal = record_position(record) == "internal-only"
+        doc_id = record.metadata.get("doc_id") or record.id
         for f in fails:
-            print(f"FAIL {record.id} [{f.check}] {f.detail}", file=sys.stderr)
+            detail = (
+                f"internal record doc_id={doc_id!r} provenance={record.provenance}"
+                if is_internal
+                else f.detail
+            )
+            print(f"FAIL {record.id} [{f.check}] {detail}", file=sys.stderr)
     stale_links: list[str] = []
     if has_crosswalk and not provisions:
         print(
@@ -731,6 +749,7 @@ def _cmd_export(args: argparse.Namespace) -> int:
         split=args.split,
         ignore_limits=args.ignore_limits,
         verdict_gate=args.verdict_gate,
+        include_internal=args.include_internal,
     )
     print(f"target:     {args.to}")
     print(f"written to: {ctx.out_dir}")

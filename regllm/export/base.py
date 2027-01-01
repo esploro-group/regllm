@@ -25,10 +25,14 @@ from typing import Any
 
 from regllm.errors import RegllmError
 from regllm.graders import _citation_jurisdictions
-from regllm.schema import Record
+from regllm.schema import INTERNAL_POSITION, Record, record_position
 
 EXPORT_SPLITS = ("train", "eval", "all")
 PROVENANCE_FILE = "provenance.jsonl"
+INTERNAL_EXPORT_README_LINE = (
+    "INTERNAL MATERIAL: These files contain the firm's internal material and must "
+    "stay within the firm's own environment."
+)
 
 VERDICT_GATE_README = """## Verdict gate
 
@@ -52,6 +56,8 @@ class ExportContext:
     ignore_limits: bool = False
     #: Generated graders score a wrong verdict as 0.
     verdict_gate: bool = False
+    #: Allow exporting records with position == "internal-only".
+    include_internal: bool = False
     written: list[Path] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     _provenance: list[dict[str, Any]] = field(default_factory=list)
@@ -124,6 +130,13 @@ class ExportContext:
             self.write_jsonl(PROVENANCE_FILE, self._provenance)
         if self.verdict_gate:
             readme = readme.rstrip() + "\n\n" + VERDICT_GATE_README
+        has_internal = any(
+            record_position(r) == INTERNAL_POSITION
+            for r in self.records
+            if self.split == "all" or r.split == self.split
+        )
+        if self.include_internal and has_internal:
+            readme = INTERNAL_EXPORT_README_LINE + "\n\n" + readme.lstrip()
         self.write_text("README.md", readme.rstrip() + "\n")
 
 
@@ -143,6 +156,13 @@ class Target:
 
 def provenance_fields(record: Record) -> dict[str, Any]:
     """Traceability fields carried with every exported row."""
+    if record_position(record) == INTERNAL_POSITION:
+        doc_id = record.metadata.get("doc_id") or record.id
+        return {
+            "regllm_id": record.id,
+            "doc_id": doc_id,
+            "provenance": dict(record.provenance),
+        }
     raw_urls = record.metadata.get("source_urls", [])
     source_urls = [raw_urls] if isinstance(raw_urls, str) else list(raw_urls or [])
     return {

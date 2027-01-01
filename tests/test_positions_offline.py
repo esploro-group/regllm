@@ -30,9 +30,10 @@ WARNING = "for use inside your firm only, see docs/legal-positions.md"
 
 
 def test_position_values_and_default():
-    assert POSITIONS == ("ships", "fetch-for-user", "user-files")
+    assert POSITIONS == ("ships", "fetch-for-user", "user-files", "internal-only")
     assert make_provision().position == "user-files"  # unknown origin: most restrictive
     make_provision(position="ships").validate()
+    make_provision(position="internal-only").validate()
     with pytest.raises(SchemaError, match="position"):
         make_provision(position="public").validate()
 
@@ -41,7 +42,8 @@ def test_strictest_position():
     assert strictest_position(["ships", "ships"]) == "ships"
     assert strictest_position(["ships", "fetch-for-user"]) == "fetch-for-user"
     assert strictest_position(["user-files", "ships"]) == "user-files"
-    assert strictest_position(["ships", "bogus"]) == "user-files"
+    assert strictest_position(["user-files", "internal-only"]) == "internal-only"
+    assert strictest_position(["ships", "bogus"]) == "internal-only"
 
 
 def test_every_source_declares_a_position():

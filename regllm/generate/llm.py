@@ -10,7 +10,9 @@ test uses real LiteLLM against a loopback server with outside sockets blocked.
 from __future__ import annotations
 
 import json
+import os
 import re
+import sys
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -18,7 +20,7 @@ from typing import Any
 
 from regllm.errors import RegllmError
 from regllm.generate.templates import SYSTEM_PROMPT
-from regllm.schema import Provision, Record, make_record_id
+from regllm.schema import INTERNAL_POSITION, Provision, Record, make_record_id
 
 Completion = Callable[..., Any]
 
@@ -73,6 +75,15 @@ def _litellm_completion() -> Completion:
     return litellm.completion
 
 
+def model_endpoint(model: str) -> str:
+    """Return the configured model endpoint label before any request is made."""
+    for var in ("LITELLM_API_BASE", "OPENAI_API_BASE", "OPENAI_BASE_URL"):
+        base = os.environ.get(var, "").strip()
+        if base:
+            return f"{base} ({model})"
+    return f"litellm:{model}"
+
+
 class LLMGenerator:
     """Generates scenario records with a chat model via litellm."""
 
@@ -82,12 +93,14 @@ class LLMGenerator:
         completion: Completion | None = None,
         temperature: float = 0.2,
         include_context: bool = True,
+        allow_internal_to_model: bool = False,
     ) -> None:
         if not model:
             raise RegllmError("an LLM model name is required for enrichment")
         self.model = model
         self.temperature = temperature
         self.include_context = include_context
+        self.allow_internal_to_model = allow_internal_to_model
         self._completion = completion
         self.report = LLMReport()
 
@@ -102,6 +115,14 @@ class LLMGenerator:
         return [r for p in provisions if (r := self.scenario(p)) is not None]
 
     def scenario(self, p: Provision) -> Record | None:
+        endpoint = model_endpoint(self.model)
+        print(f"regllm: model endpoint: {endpoint}", file=sys.stderr)
+        if p.position == INTERNAL_POSITION and not self.allow_internal_to_model:
+            raise RegllmError(
+                f"refusing to send internal-only provision (doc_id={p.citation!r}, "
+                f"hash={p.content_hash[:12]}) to model endpoint {endpoint} without "
+                "--allow-internal-to-model"
+            )
         prompt = PROMPT.format(
             citation=p.citation, title=p.title, instrument=p.instrument, text=p.text
         )
