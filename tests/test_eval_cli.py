@@ -349,3 +349,12 @@ def test_serum_battery_and_scorecard(
     bom_report = json.loads(capsys.readouterr().out)
     assert bom_report["scored"] == len(probes)
     assert bom_report["overall"]["score"] == 1.0
+
+
+def test_invalid_utf8_json_predictions_name_the_file_and_line(tmp_path):
+    path = tmp_path / "predictions.json"
+    path.write_bytes(b'[\n  {"answer": "bad \xff"}\n]')
+    with pytest.raises(RegllmError) as exc:
+        list(_prediction_rows(path))
+    assert f"{path}:2:" in str(exc.value)
+    assert "UTF-8" in str(exc.value)
