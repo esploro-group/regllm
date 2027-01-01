@@ -497,6 +497,10 @@ def _cmd_build(args: argparse.Namespace) -> int:
             raise RegllmError(f"these options require --source: {', '.join(ignored_options)}")
 
     if args.records_from is not None:
+        if args.out.resolve() == args.records_from.resolve():
+            raise RegllmError(
+                f"-o {args.out} is the --records-from folder; write the build to a separate folder"
+            )
         ignored = []
         if args.templates is not None:
             ignored.append("--templates")
