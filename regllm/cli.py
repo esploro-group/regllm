@@ -740,6 +740,11 @@ def _prediction_rows(path: Path):
     if path.suffix.lower() == ".json":
         try:
             document = json.loads(path.read_text(encoding="utf-8-sig"))
+        except UnicodeDecodeError as exc:
+            line = exc.object.count(b"\n", 0, exc.start) + 1
+            raise RegllmError(
+                f"{path}:{line}: not valid UTF-8 text; save the file as UTF-8"
+            ) from exc
         except json.JSONDecodeError:
             # Existing callers may use .json for line-delimited predictions.
             return iter_jsonl(path)
