@@ -371,6 +371,7 @@ Read the [announcement](https://github.com/orgs/esploro-group/discussions/19) fo
 - [Sources](docs/sources.md): every source adapter, its flags and its limits
 - [Record schema](docs/schema.md)
 - [Legal position by jurisdiction](docs/legal-positions.md)
+- [Internal documents](docs/internal-documents.md): design note (proposed, not built yet) for reading a firm's own opinions and policies
 
 <!-- contributors:start -->
 ## Contributors
