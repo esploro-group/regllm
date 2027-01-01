@@ -346,6 +346,42 @@ def _assign_group_splits(records: list[Record], eval_fraction: float, field: str
         r.split = "eval" if key in eval_groups else "train"
 
 
+def _keep_a_train_record(
+    records: list[Record],
+    groups: list[tuple[str, ...]],
+    eval_groups: set[tuple[str, ...]],
+) -> set[tuple[str, ...]]:
+    """Return ``eval_groups``, changed if needed so at least one record is train.
+
+    A record is eval when any unit it cites is held out. Keeping one unit in
+    train therefore gives no train record when every record citing that unit
+    also cites a held-out one (comparison records, or one provision cited by
+    every record). In that case the held-out units of one record go back to
+    train, as long as another unit stays held out. Every held-out unit is cited
+    by some record, so that record stays eval. The record chosen is the one
+    whose held-out units hash highest (closest to train), then by id.
+    """
+    unit_of = {citation: group for group in groups for citation in group}
+    held = [(r, {unit_of[c] for c in r.citations} & eval_groups) for r in records]
+    if any(not units for _, units in held):
+        return eval_groups  # some record is already train
+    candidates = [(r, units) for r, units in held if units != eval_groups]
+    if not candidates:
+        warnings.warn(
+            f"every one of the {len(records)} record(s) cites a held-out provision, so the "
+            "train split is empty; the records cite too few distinct provisions to split "
+            "them by citation",
+            UserWarning,
+            stacklevel=3,
+        )
+        return eval_groups
+    _, units = min(
+        candidates,
+        key=lambda item: (-min(_group_bucket(u) for u in item[1]), item[0].id),
+    )
+    return eval_groups - units
+
+
 def assign_splits(
     records: list[Record],
     eval_fraction: float,
@@ -362,7 +398,11 @@ def assign_splits(
     is given, each connected group of crosswalk-linked provisions is held out
     or kept as one unit instead, so linked provisions never land on opposite
     sides of the split; a warning is emitted when keeping groups together puts
-    the eval share of provisions far from ``eval_fraction``.
+    the eval share of provisions far from ``eval_fraction``. With
+    ``eval_fraction`` above 0, at least one record stays in train whenever the
+    records cite enough distinct provisions to allow it (even when every record
+    cites several provisions); otherwise a warning says the train split is
+    empty.
 
     ``split_by="time"`` orders records by ``metadata["timestamp"]`` (ISO 8601
     ``YYYY-MM-DD[(T| )HH:MM[:SS[.ffffff]]][Z|±HH:MM]``; a bare date is
@@ -422,6 +462,8 @@ def assign_splits(
     # A high fraction can hold out every unit; keep at least one for training.
     elif len(eval_groups) == len(groups) > 1:
         eval_groups.remove(max(groups, key=_group_bucket))
+    if eval_fraction > 0 and records:
+        eval_groups = _keep_a_train_record(records, groups, eval_groups)
     eval_set = {citation for group in eval_groups for citation in group}
     for r in records:
         r.split = "eval" if any(c in eval_set for c in r.citations) else "train"

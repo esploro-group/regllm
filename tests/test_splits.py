@@ -11,7 +11,7 @@ import pytest
 from regllm.cli import _parser, main
 from regllm.crosswalk import Crosswalk, CrosswalkLink
 from regllm.generate.templates import TemplateConfig, TemplateGenerator
-from regllm.pipeline import BuildConfig, assign_splits, build
+from regllm.pipeline import BuildConfig, _bucket, assign_splits, build
 from regllm.schema import Record, read_provisions, read_records
 from regllm.sources import LocalTextAdapter
 
@@ -217,6 +217,60 @@ def test_crosswalk_with_time_or_group_split_warns_groups_can_be_split_apart():
         )
     with pytest.warns(UserWarning, match="only kept together by the citation split"):
         assign_splits(records, 0.5, split_by="group:case_id", crosswalk=_crosswalk(("A", "B")))
+
+
+def _assert_split_keeps_eval_out_of_train(records):
+    assert set(_splits(records)) == {"train", "eval"}
+    train_cited = {c for r in records if r.split == "train" for c in r.citations}
+    # Every provision cited by an eval record but by no train record is held out;
+    # no train record may cite one.
+    held_out = {c for r in records if r.split == "eval" for c in r.citations} - train_cited
+    assert held_out
+    for record in records:
+        if record.split == "eval":
+            assert held_out.intersection(record.citations)
+
+
+def test_high_fraction_keeps_a_train_record_when_every_record_cites_two_provisions():
+    rules = ["Synthetic Rule 1", "Synthetic Rule 2", "Synthetic Rule 3"]
+    records = [
+        _rec_citing(0, rules[:2]),
+        _rec_citing(1, rules[1:]),
+        _rec_citing(2, [rules[0], rules[2]]),
+    ]
+    assign_splits(records, 0.9)
+    _assert_split_keeps_eval_out_of_train(records)
+
+
+def test_held_out_provision_cited_by_every_record_keeps_a_train_record():
+    hub = next(f"Synthetic Hub {i}" for i in range(1000) if _bucket(f"Synthetic Hub {i}") < 0.2)
+    records = [_rec_citing(i, [hub, f"Synthetic Other {i}"]) for i in range(6)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assign_splits(records, 0.2)
+    _assert_split_keeps_eval_out_of_train(records)
+
+
+def test_citation_split_keeps_a_train_record_deterministically():
+    rules = [f"Synthetic Rule {i}" for i in range(1, 6)]
+    pairs = [[a, b] for i, a in enumerate(rules) for b in rules[i + 1 :]]
+
+    def run(order):
+        records = [_rec_citing(i, pairs[i]) for i in order]
+        assign_splits(records, 0.9)
+        return {r.id: r.split for r in records}
+
+    forward = run(range(len(pairs)))
+    assert forward == run(reversed(range(len(pairs))))
+    assert set(forward.values()) == {"train", "eval"}
+
+
+def test_citation_split_warns_when_no_record_can_go_to_train():
+    hub = next(f"Synthetic Hub {i}" for i in range(1000) if _bucket(f"Synthetic Hub {i}") < 0.2)
+    records = [_rec(i, citation=hub) for i in range(3)]
+    with pytest.warns(UserWarning, match="train split is empty"):
+        assign_splits(records, 0.2)
+    assert set(_splits(records)) == {"eval"}
 
 
 def _write_crosswalk_corpus(tmp_path):
