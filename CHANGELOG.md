@@ -4,6 +4,15 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- `internal-only` position in `regllm.schema.POSITIONS` (strictest position) and four
+  leakage guards: exporters refuse `internal-only` records unless `--include-internal` is
+  passed (and mark `README.md` on its first line), `LLMGenerator` / `regllm build --llm-model`
+  prints the model endpoint and refuses `internal-only` provisions unless
+  `--allow-internal-to-model` is passed, `validate` and errors omit internal text, and
+  `provenance.jsonl` keeps `doc_id` and hashes only for internal rows (#54).
+
 ### Fixed
 
 - regllm build refuses an -o folder that is also the --records-from folder instead of overwriting the imported records (#410).

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from regllm.export import azure, bedrock, chat, serum, vertex, warehouse
 from regllm.export.base import EXPORT_SPLITS, ExportContext, ExportError, Target
-from regllm.schema import Record
+from regllm.schema import INTERNAL_POSITION, Record, record_position
 
 _ALL: list[Target] = [
     *azure.TARGETS,
@@ -47,12 +47,16 @@ def export(
     split: str = "all",
     ignore_limits: bool = False,
     verdict_gate: bool = False,
+    include_internal: bool = False,
 ) -> ExportContext:
     """Write ``records`` for ``target`` into ``out_dir``; returns the export context."""
     if split not in EXPORT_SPLITS:
         raise ExportError(f"split must be one of {EXPORT_SPLITS}, got {split!r}")
     if not records:
         raise ExportError("no records to export")
+    selected = [r for r in records if split == "all" or r.split == split]
+    if not include_internal and any(record_position(r) == INTERNAL_POSITION for r in selected):
+        raise ExportError("refusing to export internal-only records without --include-internal")
     spec = get_target(target)
     if verdict_gate and not spec.has_grader:
         graded = ", ".join(sorted(t.name for t in _ALL if t.has_grader))
@@ -65,6 +69,7 @@ def export(
         split=split,
         ignore_limits=ignore_limits,
         verdict_gate=verdict_gate,
+        include_internal=include_internal,
     )
     ctx.out_dir.mkdir(parents=True, exist_ok=True)
     # Snapshot existing files so we can warn about leftovers from an earlier
