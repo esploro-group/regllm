@@ -129,6 +129,19 @@ def test_citation_list_accepts_encoded_and_plain_strings(citations, expected):
     assert _citation_list(citations) == expected
 
 
+def test_blank_citation_does_not_count_as_found():
+    record = _rec("qa", "The rule applies.", citations=("Art 5",))
+    record.citations = ["Art 5", "  "]
+    assert citation_score(record, "nothing relevant") == 0.0
+    assert citation_score(record, "See Art 5 for details.") == 1.0
+
+
+def test_only_blank_citations_score_zero():
+    record = _rec("qa", "The rule applies.", citations=("Art 5",))
+    record.citations = ["", "   "]
+    assert citation_score(record, "See Art 5 for details.") == 0.0
+
+
 def test_citation_score_accepts_json_encoded_single_citation():
     record = _rec("qa", "Art 5 requires disclosure.")
     record.citations = '"Art 5"'
