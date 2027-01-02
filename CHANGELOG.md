@@ -15,6 +15,8 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- Graders: blank citations no longer count as found in citation_score (#236).
+
 - regllm build refuses an -o folder that is also the --records-from folder instead of overwriting the imported records (#410).
 - The citation split keeps at least one record in train when every record cites more than one provision, or when one held-out provision is cited by every record, and warns when no record can go to train (#413).
 - A crosswalk file that is not valid UTF-8 is reported with its path instead of a bare codec message (#404).
