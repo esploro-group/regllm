@@ -15,6 +15,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- The TRL GRPO and Snowflake Cortex Training README tables, and docs/integrations.md, list the `verdict_labels`, `expected_label` and `citation_jurisdictions` columns that `regllm_reward` reads (#373).
 - Graders: blank citations no longer count as found in citation_score (#236).
 - regllm build refuses an -o folder that is also the --records-from folder instead of overwriting the imported records (#410).
 - The citation split keeps at least one record in train when every record cites more than one provision, or when one held-out provision is cited by every record, and warns when no record can go to train (#413).

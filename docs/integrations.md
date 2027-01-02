@@ -160,7 +160,7 @@ there it depends on the judge. Targets that write no grader reject the flag.
 | `bedrock-*/lambda_grader/rlaif_handler.py` | Same contract; a Bedrock model (`JUDGE_MODEL_ID`) scores against a rubric via `converse`, and the deterministic score is the fallback |
 | `vertex-gemini-rlft/reward.py` | `evaluate(example, response) -> float` (code execution reward) |
 | `vertex-gemini-rlft/cloud_run/main.py` | POST `{example, response, metadata}` returns `{"reward": float}` |
-| `trl-grpo/reward.py` | `regllm_reward(completions, **kwargs) -> list[float]`, reading the `reference`, `citations` and `task` columns |
+| `trl-grpo/reward.py` | `regllm_reward(completions, **kwargs) -> list[float]`, reading `reference`, `citations`, `task`, `verdict_labels`, `expected_label` and optional `citation_jurisdictions` |
 | `mlflow/mlflow_scorer.py` | `@scorer def regllm_score(outputs, expectations) -> float`; a plain function when MLflow is absent |
 | `pydantic-evals/regllm_pydantic_evals.py` | `RegllmScore.evaluate(ctx)` returns the score, citation, grounding and (when applicable) verdict |
 

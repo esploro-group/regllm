@@ -330,6 +330,18 @@ def test_trl_files(records, tmp_path):
         assert isinstance(row["citations"], list) and row["reference"] and row["task"]
 
 
+@pytest.mark.parametrize(
+    ("target", "filename"),
+    [("trl-grpo", "train.jsonl"), ("snowflake", "cortex_training/grpo_*.jsonl")],
+)
+def test_grpo_readme_lists_grading_columns_in_file_table(target, filename, records, tmp_path):
+    out, _ = run(records, target, tmp_path)
+    lines = (out / "README.md").read_text().splitlines()
+    row = next(line for line in lines if line.startswith("| ") and filename in line)
+    for column in ("regllm_id", "verdict_labels", "expected_label", "citation_jurisdictions"):
+        assert f"`{column}`" in row
+
+
 def test_together(records, tmp_path):
     out, _ = run(records, "together", tmp_path)
     for row in rows(out / "sft_train.jsonl"):
