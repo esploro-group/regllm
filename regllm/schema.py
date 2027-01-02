@@ -238,6 +238,88 @@ class Provision:
         return _from_dict(cls, data, "provision")
 
 
+INTERPRETATION_KINDS = ("opinion", "policy", "memo", "decision")
+INTERPRETATION_STATUSES = ("current", "superseded")
+CONFIDENTIALITIES = ("internal", "restricted")
+
+
+@dataclass
+class Interpretation:
+    """A firm's internal reading of one or more regulatory provisions."""
+
+    doc_id: str
+    title: str
+    kind: str
+    owner: str
+    issued: str
+    status: str
+    interprets: list[str]
+    jurisdictions: list[str]
+    text: str = field(repr=False)
+    confidentiality: str
+    reviewed: str | None = None
+    supersedes: str | None = None
+    text_ref: str | None = None
+    position: str = INTERNAL_POSITION
+    provenance: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def content_hash(self) -> str:
+        return text_hash(self.text)
+
+    def validate(self) -> None:
+        for name in ("doc_id", "title", "owner", "issued"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise SchemaError(f"interpretation field {name!r} must be a non-empty string")
+        if self.kind not in INTERPRETATION_KINDS:
+            raise SchemaError(
+                f"interpretation {self.doc_id!r}: kind must be one of {INTERPRETATION_KINDS}, "
+                f"got {self.kind!r}"
+            )
+        if self.status not in INTERPRETATION_STATUSES:
+            raise SchemaError(
+                f"interpretation {self.doc_id!r}: status must be one of "
+                f"{INTERPRETATION_STATUSES}, got {self.status!r}"
+            )
+        if self.confidentiality not in CONFIDENTIALITIES:
+            raise SchemaError(
+                f"interpretation {self.doc_id!r}: confidentiality must be one of "
+                f"{CONFIDENTIALITIES}, got {self.confidentiality!r}"
+            )
+        if self.position != INTERNAL_POSITION:
+            raise SchemaError(
+                f"interpretation {self.doc_id!r}: position must be {INTERNAL_POSITION!r}, "
+                f"got {self.position!r}"
+            )
+        if not self.interprets or any(
+            not isinstance(p, str) or not p.strip() for p in self.interprets
+        ):
+            raise SchemaError(
+                f"interpretation {self.doc_id!r}: interprets must be a non-empty list "
+                "of provision ids"
+            )
+        if len(set(self.interprets)) != len(self.interprets):
+            raise SchemaError(
+                f"interpretation {self.doc_id!r}: duplicate provision id in interprets"
+            )
+        if not self.jurisdictions or any(
+            not isinstance(j, str) or not _JURISDICTION_RE.match(j) for j in self.jurisdictions
+        ):
+            raise SchemaError(
+                f"interpretation {self.doc_id!r}: jurisdictions must contain valid upper-case codes"
+            )
+        if not isinstance(self.text, str) or not self.text.strip():
+            raise SchemaError(f"interpretation {self.doc_id!r}: text must be a non-empty string")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Interpretation:
+        return _from_dict(cls, data, "interpretation")
+
+
 @dataclass
 class Record:
     """One training or evaluation item, always cited back to provisions.

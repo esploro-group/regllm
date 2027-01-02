@@ -6,6 +6,10 @@ All notable changes to this project are recorded here.
 
 ### Added
 
+- `firm_position`, `firm_reasoning`, and `superseded_check` templates in
+  `regllm.generate.templates` for internal `Interpretation` documents, setting
+  `metadata.position` to `internal-only` and never using superseded opinions as
+  references for `firm_position` or `firm_reasoning` (#52).
 - `internal-only` position in `regllm.schema.POSITIONS` (strictest position) and four
   leakage guards: exporters refuse `internal-only` records unless `--include-internal` is
   passed (and mark `README.md` on its first line), `LLMGenerator` / `regllm build --llm-model`

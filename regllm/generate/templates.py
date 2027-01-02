@@ -24,6 +24,14 @@ Templates
 ``xj_gap``           Ask whether the target jurisdiction has an equivalent
                      for a ``no-equivalent`` link (task ``qa``). Requires
                      ``--crosswalk`` and quotes both linked provisions.
+``firm_position``    "Under <provision>, what is our firm's position on <topic>?"
+                     answered by quoting the internal document's Conclusion and
+                     naming both the provision and ``doc_id`` (task ``qa``).
+``firm_reasoning``   "Why does the firm read <provision> this way?" answered by
+                     quoting the internal document's Reasoning section and
+                     naming both citations (task ``qa``).
+``superseded_check`` "Is <doc_id> still the firm's current position?" Yes/No
+                     from ``status`` / ``supersedes`` (task ``compliance_check``).
 
 The question wording is English. For provisions in another language (Arabic,
 Portuguese, Japanese) the English obligation and definition patterns do not
@@ -33,11 +41,12 @@ apply, so ``definition`` and ``compliance_check`` produce nothing and
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from regllm.crosswalk import Crosswalk
-from regllm.schema import Provision, Record, make_record_id
+from regllm.schema import INTERNAL_POSITION, Interpretation, Provision, Record, make_record_id
 from regllm.text import (
     find_definitions,
     negate_obligation,
@@ -59,6 +68,9 @@ ALL_TEMPLATES = (
     "comparison",
     "xj_compare",
     "xj_gap",
+    "firm_position",
+    "firm_reasoning",
+    "superseded_check",
 )
 
 
@@ -93,9 +105,14 @@ class TemplateGenerator:
     """Turns provisions into records using fixed templates only."""
 
     def __init__(
-        self, config: TemplateConfig | None = None, *, crosswalk: Crosswalk | None = None
+        self,
+        config: TemplateConfig | None = None,
+        *,
+        crosswalk: Crosswalk | None = None,
+        interpretations: Iterable[Interpretation] = (),
     ) -> None:
         self.crosswalk = crosswalk
+        self._interpretations = tuple(interpretations)
         self.config = config or TemplateConfig()
         limit = self.config.max_items_per_template
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
@@ -128,6 +145,8 @@ class TemplateGenerator:
                 records.extend(self.comparison(a, b))
         if self.crosswalk is not None:
             records.extend(self._crosswalk_records(provs, self.crosswalk))
+        if self._interpretations:
+            records.extend(self._interpretation_records(provs, self._interpretations))
         return _dedupe(records)
 
     # ------------------------------------------------------------- templates
@@ -275,6 +294,129 @@ class TemplateGenerator:
         user = f"{_context_block(p)}\n\n{question}" if self.config.include_context else question
         return self._make([p], task, template, user, reference, difficulty, extra)
 
+    def _interpretation_records(
+        self, provs: list[Provision], interpretations: Sequence[Interpretation]
+    ) -> Iterable[Record]:
+        """Pair provisions with internal Interpretation documents deterministically."""
+        by_id = {p.citation: p for p in provs}
+        superseded_by: dict[str, str] = {
+            interp.supersedes: interp.doc_id
+            for interp in interpretations
+            if interp.status == "current" and interp.supersedes
+        }
+        want_pos = "firm_position" in self.config.templates
+        want_reason = "firm_reasoning" in self.config.templates
+        want_super = "superseded_check" in self.config.templates
+        if not (want_pos or want_reason or want_super):
+            return
+
+        for interp in interpretations:
+            conclusion = _extract_section(interp.text, "Conclusion")
+            reasoning = _extract_section(interp.text, "Reasoning")
+            for pid in interp.interprets:
+                prov = by_id.get(pid)
+                if prov is None:
+                    continue
+                if want_pos and interp.status == "current" and conclusion:
+                    yield self._build_internal_record(
+                        prov=prov,
+                        interp=interp,
+                        task="qa",
+                        template="firm_position",
+                        question=(
+                            f"Under {prov.citation}, what is our firm's position on {interp.title}?"
+                        ),
+                        reference=(
+                            f"Under {prov.citation} (per {interp.doc_id}), {_quote(conclusion)}"
+                        ),
+                        difficulty=2,
+                    )
+                if want_reason and interp.status == "current" and reasoning:
+                    yield self._build_internal_record(
+                        prov=prov,
+                        interp=interp,
+                        task="qa",
+                        template="firm_reasoning",
+                        question=f"Why does the firm read {prov.citation} this way?",
+                        reference=(
+                            f"Under {prov.citation} (per {interp.doc_id}), {_quote(reasoning)}"
+                        ),
+                        difficulty=3,
+                    )
+                if want_super:
+                    snippet_src = conclusion or interp.text
+                    snippet = (split_sentences(snippet_src) or [snippet_src.strip()])[0]
+                    if interp.status == "current":
+                        ref = (
+                            f"Yes. {interp.doc_id} is current under {prov.citation}: "
+                            f"{_quote(snippet)}"
+                        )
+                        expected = "yes"
+                    else:
+                        replacement = superseded_by.get(interp.doc_id)
+                        suffix = f" by {replacement}" if replacement else ""
+                        ref = (
+                            f"No. {interp.doc_id} is superseded{suffix} under "
+                            f"{prov.citation}: {_quote(snippet)}"
+                        )
+                        expected = "no"
+                    yield self._build_internal_record(
+                        prov=prov,
+                        interp=interp,
+                        task="compliance_check",
+                        template="superseded_check",
+                        question=f"Is {interp.doc_id} still the firm's current position?",
+                        reference=ref,
+                        difficulty=2,
+                        extra={"labels": ["yes", "no"], "expected_label": expected},
+                    )
+
+    def _build_internal_record(
+        self,
+        *,
+        prov: Provision,
+        interp: Interpretation,
+        task: str,
+        template: str,
+        question: str,
+        reference: str,
+        difficulty: int,
+        extra: dict | None = None,
+    ) -> Record:
+        user = f"{_context_block(prov)}\n\n{question}" if self.config.include_context else question
+        citations = [prov.citation, interp.doc_id]
+        provenance = {prov.citation: prov.content_hash, interp.doc_id: interp.content_hash}
+        metadata = {
+            "template": template,
+            "template_version": TEMPLATE_VERSION,
+            "position": INTERNAL_POSITION,
+            "doc_id": interp.doc_id,
+            "interpretations": [interp.doc_id],
+            "confidentiality": interp.confidentiality,
+            "jurisdiction": prov.jurisdiction,
+            "regulator": prov.regulator,
+            "instrument": prov.instrument,
+            "context": "open_book" if self.config.include_context else "closed_book",
+            "source_urls": [prov.source_url],
+            **(extra or {}),
+        }
+        record = Record(
+            id=make_record_id(task, citations, user + "\n" + reference),
+            task=task,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user},
+            ],
+            reference=reference,
+            citations=citations,
+            provenance=provenance,
+            generator="template",
+            difficulty=difficulty,
+            metadata=metadata,
+        )
+        record.validate()
+        return record
+
     def _make(
         self,
         provs: list[Provision],
@@ -323,6 +465,19 @@ def _neighbour_pairs(provs: list[Provision]) -> list[tuple[Provision, Provision]
     for group in by_instrument.values():
         pairs.extend(zip(group, group[1:], strict=False))
     return pairs
+
+
+def _extract_section(text: str, heading: str) -> str | None:
+    """Return the body under ``## <heading>`` up to the next ``##`` heading or EOF."""
+    pattern = re.compile(
+        rf"^##\s+{re.escape(heading)}\s*$\n(.*?)(?=^##\s+|\Z)",
+        re.MULTILINE | re.DOTALL | re.IGNORECASE,
+    )
+    match = pattern.search(text)
+    if not match:
+        return None
+    body = match.group(1).strip()
+    return body or None
 
 
 def _dedupe(records: list[Record]) -> list[Record]:

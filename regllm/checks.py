@@ -16,7 +16,7 @@ from decimal import Decimal
 from functools import partial
 
 from regllm.errors import SchemaError
-from regllm.schema import Provision, Record
+from regllm.schema import Interpretation, Provision, Record
 from regllm.text import word_tokens
 
 PLACEHOLDER_RE = re.compile(
@@ -86,19 +86,29 @@ def check_schema(record: Record, provisions: Mapping[str, Provision]) -> str | N
     return None
 
 
-def check_citations_known(record: Record, provisions: Mapping[str, Provision]) -> str | None:
+def check_citations_known(
+    record: Record,
+    provisions: Mapping[str, Provision],
+    interpretations: Mapping[str, Interpretation] | None = None,
+) -> str | None:
     if not provisions:
         return None
-    unknown = [c for c in record.citations if c not in provisions]
+    known_docs = interpretations or {}
+    unknown = [c for c in record.citations if c not in provisions and c not in known_docs]
     return f"cites unknown provision(s): {unknown}" if unknown else None
 
 
-def check_provenance(record: Record, provisions: Mapping[str, Provision]) -> str | None:
-    stale = [
-        c
-        for c in record.citations
-        if c in provisions and provisions[c].content_hash != record.provenance.get(c)
-    ]
+def check_provenance(
+    record: Record,
+    provisions: Mapping[str, Provision],
+    interpretations: Mapping[str, Interpretation] | None = None,
+) -> str | None:
+    known_docs = interpretations or {}
+    stale = []
+    for c in record.citations:
+        target = provisions.get(c) or known_docs.get(c)
+        if target is not None and target.content_hash != record.provenance.get(c):
+            stale.append(c)
     return f"source text changed since generation for: {stale}" if stale else None
 
 
@@ -142,8 +152,13 @@ def check_grounded(
     record: Record,
     provisions: Mapping[str, Provision],
     thresholds: Mapping[str, float] = GROUNDING_THRESHOLD,
+    interpretations: Mapping[str, Interpretation] | None = None,
 ) -> str | None:
     sources = [provisions[c].text or "" for c in record.citations if c in provisions]
+    if interpretations:
+        sources.extend(
+            interpretations[c].text or "" for c in record.citations if c in interpretations
+        )
     if not sources:
         return None
     source_words = set(word_tokens(" ".join(sources)))
@@ -191,6 +206,7 @@ def run_checks(
     checks: Mapping[str, Check] | None = None,
     *,
     grounding_thresholds: Mapping[str, float] | None = None,
+    interpretations: Iterable[Interpretation] = (),
 ) -> CheckReport:
     """Run heuristic checks; records with any failure are moved to ``failed``.
 
@@ -198,13 +214,20 @@ def run_checks(
     generator kinds it names.
     """
     by_id = {p.citation: p for p in provisions}
+    by_doc_id = {i.doc_id: i for i in interpretations}
     checks = checks or DEFAULT_CHECKS
     thresholds = resolve_grounding_thresholds(grounding_thresholds)
     report = CheckReport()
     if check_grounded in checks.values():
         report.grounding_thresholds = thresholds
-        grounded = partial(check_grounded, thresholds=thresholds)
+        grounded = partial(check_grounded, thresholds=thresholds, interpretations=by_doc_id)
         checks = {n: grounded if c is check_grounded else c for n, c in checks.items()}
+    if check_citations_known in checks.values():
+        known_check = partial(check_citations_known, interpretations=by_doc_id)
+        checks = {n: known_check if c is check_citations_known else c for n, c in checks.items()}
+    if check_provenance in checks.values():
+        prov_check = partial(check_provenance, interpretations=by_doc_id)
+        checks = {n: prov_check if c is check_provenance else c for n, c in checks.items()}
     for record in records:
         fails = []
         for name, check in checks.items():
