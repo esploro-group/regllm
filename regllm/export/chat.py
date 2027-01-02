@@ -168,7 +168,7 @@ def write_trl_grpo(ctx: ExportContext) -> None:
 
 | File | What it is |
 | --- | --- |
-| {_files(names)} | Prompt-only rows (`prompt` as chat messages) plus `reference`, `citations`, `task`, `regllm_id` columns |
+| {_files(names)} | Prompt-only rows (`prompt` as chat messages) plus `reference`, `citations`, `task`, `verdict_labels`, `expected_label`, `regllm_id` and optional `citation_jurisdictions` |
 | `reward.py` | `regllm_reward(completions, **kwargs) -> list[float]`: the regllm scoring core, standard library only |
 | `provenance.jsonl` | One line per row: file, line, citations, provenance hashes, source URLs |
 

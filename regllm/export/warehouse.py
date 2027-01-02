@@ -110,7 +110,7 @@ replacement. regllm writes files for both.
             ", ".join(f"`{n}.csv` / `{n}.jsonl`" for n in names)
         } | `prompt`, `completion` columns for FINETUNE, plus `regllm_id`, `task`, `citations`, `provenance` (ignored by FINETUNE, kept for traceability) |
 | `cortex_training/sft_*.jsonl` | Chat `messages` rows (TRL conversational format) for Cortex Training SFT |
-| `cortex_training/grpo_*.jsonl`, `cortex_training/reward.py` | Prompt rows with `reference`, `citations`, `task` and the TRL-style `regllm_reward` function for GRPO recipes |
+| `cortex_training/grpo_*.jsonl`, `cortex_training/reward.py` | Prompt rows with `reference`, `citations`, `task`, `verdict_labels`, `expected_label`, `regllm_id` and optional `citation_jurisdictions`. The TRL-style `regllm_reward` function scores GRPO completions. |
 
 {citation_note()}
 
